@@ -8,6 +8,12 @@ Last updated: 27 November 2026
 
 This workflow covers viewing and editing bookings, completing housekeeping, updating meeting statuses, extending or cancelling meetings, and recording payments for external meetings.
 
+:::note
+
+The available cards, tabs, and actions depend on permissions. Some actions require a Manager or Top Management role.
+
+:::
+
 ### Common navigation
 
 1. Open **Meetings** and select the **Manage Meetings** card.

@@ -8,6 +8,12 @@ Last updated: 26 November 2026
 
 This workflow covers selecting a meeting room, choosing available dates and times, and submitting an internal or external booking.
 
+:::note
+
+The available cards, tabs, and actions depend on permissions. Some actions require a Manager or Top Management role.
+
+:::
+
 ### Common navigation
 
 1. User: Open Meetings and select the **Book a Meeting** card.

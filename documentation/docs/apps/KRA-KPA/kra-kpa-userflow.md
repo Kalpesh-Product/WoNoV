@@ -8,6 +8,12 @@ Last updated: 27 November 2026
 
 This workflow covers creating and approving KPAs, scheduling and completing tasks, reviewing performance, and managing self KRAs in BIZ Nest.
 
+:::note
+
+The available cards, tabs, and actions depend on permissions. Some actions require a Manager or Top Management role.
+
+:::
+
 ### KPA Creation and Approval
 
 Employees create KPAs, which require manager approval before work can begin.
