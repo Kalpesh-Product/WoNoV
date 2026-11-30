@@ -56,6 +56,7 @@ Administration Department employees have access to the Visitors module. The card
 
    :::note
    Administration Team has limited access to the edit fields while Tech Team can edit all the visitor fields.
+   :::
 
 3. User: Select **View History** from the row's action menu to see the previous visits for that visitor or client.
 
