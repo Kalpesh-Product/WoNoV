@@ -1,7 +1,6 @@
 import { useState } from "react";
 import useBaseUrl from "@docusaurus/useBaseUrl";
-import { FaTwitter, FaLinkedinIn } from "react-icons/fa";
-import { FaGlobe, FaRupeeSign, FaFacebookF, FaInstagram } from "react-icons/fa";
+import { FaGlobe, FaFacebookF, FaInstagram } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 import { AiOutlineClose } from "react-icons/ai";
 
@@ -31,36 +30,6 @@ const Footer = () => {
   const [selectedLang, setSelectedLang] = useState(languages[0]);
   const [selectedCurrency, setSelectedCurrency] = useState(currencies[0]);
 
-  const goToHostsPrivacy = () => {
-    if (window.location.hostname.includes("localhost")) {
-      window.location.href = "http://localhost:5173/privacy";
-    } else {
-      window.location.href = "https://wono.co/privacy";
-    }
-  };
-  const goToHostsTC = () => {
-    if (window.location.hostname.includes("localhost")) {
-      window.location.href = "http://localhost:5173/terms-and-conditions";
-    } else {
-      window.location.href = "https://wono.co/terms-and-conditions";
-    }
-  };
-  const goToHostsContentCopyright = () => {
-    if (window.location.hostname.includes("localhost")) {
-      window.location.href =
-        "http://localhost:5173/content-and-copyright";
-    } else {
-      window.location.href = "https://wono.co/content-and-copyright";
-    }
-  };
-  const goToHostsContentUseRemoval = () => {
-    if (window.location.hostname.includes("localhost")) {
-      window.location.href = "http://localhost:5173/content-use-removal";
-    } else {
-      window.location.href = "https://wono.co/content-use-removal";
-    }
-  };
-
   const footerSections = [
     {
       heading: "Services",
@@ -68,10 +37,6 @@ const Footer = () => {
         { name: "About", link: "https://wono.co/about" },
         { name: "Career", link: "https://wono.co/career" },
         { name: "FAQs", link: "https://wono.co/faq" },
-        // {
-        //   name: "Content and Copyright Policy",
-        //   link: goToHostsContentCopyright,
-        // },
       ],
     },
     {
@@ -80,23 +45,19 @@ const Footer = () => {
         { name: "Privacy", link: "https://wono.co/privacy" },
         { name: "T&C", link: "https://wono.co/terms-and-conditions" },
         { name: "Contact", link: "https://wono.co/contact" },
-        // {
-        //   name: "Content Use & Removal Policy",
-        //   link: goToHostsContentUseRemoval,
-        // },
       ],
     },
   ];
 
   return (
-    <footer className="w-full bg-gray-100 text-black flex flex-col justify-center items-center shadow-lg">
+    <footer className="wono-footer w-full bg-gray-100 text-black flex flex-col justify-center items-center shadow-lg">
       <div className="w-full flex flex-wrap justify-center lg:justify-between items-center pt-12 pb-8 px-4 md:px-[7.5rem]">
         {/* Left Section */}
         <div className="flex flex-col items-center lg:items-start mb-8 lg:mb-0 w-full lg:w-auto text-center lg:text-left">
           <img
             src={logo}
             className="w-36 cursor-pointer mb-4 mx-auto lg:mx-0"
-            alt="logo"
+            alt="WoNo"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           />
           <p className="text-sm leading-6">
@@ -119,27 +80,17 @@ const Footer = () => {
                 key={idx}
                 className="flex flex-col items-center lg:items-start"
               >
-                {section.links.map((linkObj, i) =>
-                  typeof linkObj.link === "function" ? (
-                    <span
-                      key={i}
-                      onClick={linkObj.link}
-                      className="text-sm opacity-80 hover:text-gray-500 cursor-pointer uppercase p-2"
-                    >
-                      {linkObj.name}
-                    </span>
-                  ) : (
-                    <a
-                      key={i}
-                      href={linkObj.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm opacity-80 hover:text-gray-500 uppercase p-2"
-                    >
-                      {linkObj.name}
-                    </a>
-                  )
-                )}
+                {section.links.map(({ name, link }) => (
+                  <a
+                    key={name}
+                    href={link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm opacity-80 hover:text-gray-500 cursor-pointer uppercase p-2"
+                  >
+                    {name}
+                  </a>
+                ))}
               </div>
             ))}
           </div>
@@ -147,10 +98,6 @@ const Footer = () => {
       </div>
 
       {/* Copyright */}
-      {/* <div className="w-full text-center py-4 border-t border-gray-200 text-sm">
-        © {new Date().getFullYear()} WONOCO PRIVATE LIMITED - SINGAPORE. All
-        Rights Reserved.
-      </div> */}
       {/* Copyright */}
       <div className="w-full flex flex-col items-center justify-center text-center py-6 border-t-2 border-white px-4 md:px-[7.5rem] lg:flex-row lg:justify-between lg:text-left">
         {/* Left side — Copyright */}
@@ -166,18 +113,18 @@ const Footer = () => {
 
         {/* Right side — Policy Links */}
         <div className="flex flex-col md:flex-row justify-center lg:justify-end items-center gap-4 text-[10px] md:text-xs text-gray-800 ">
-          <span
-            onClick={goToHostsContentCopyright}
+          <a
+            href="https://wono.co/content-and-copyright"
             className="hover:opacity-100 hover:text-gray-500 uppercase text-center lg:text-right cursor-pointer"
           >
             Content and Copyright Policy
-          </span>
-          <span
-            onClick={goToHostsContentUseRemoval}
+          </a>
+          <a
+            href="https://wono.co/content-use-removal"
             className="hover:opacity-100 hover:text-gray-500 uppercase text-center lg:text-right cursor-pointer"
           >
             Content Use & Removal Policy
-          </span>
+          </a>
         </div>
       </div>
 
@@ -197,7 +144,6 @@ const Footer = () => {
           onClick={() => setShowCurrencyModal(true)}
           className="px-2 py-[2px] border border-gray-700 rounded-md flex items-center gap-1 cursor-pointer hover:underline"
         >
-          {/* <FaRupeeSign className="text-[12px]" /> */}
           <span>{selectedCurrency.symbol}</span>
           <span>{selectedCurrency.code}</span>
         </div>
@@ -294,6 +240,20 @@ const Footer = () => {
           </div>
         </div>
       )}
+      <svg width="0" height="0" aria-hidden="true" className="wono-footer-logo-filter">
+        <defs>
+          <filter id="wono-footer-dark-logo" colorInterpolationFilters="sRGB">
+            {/* Lighten neutral pixels while preserving the logo blue (10, 169, 239). */}
+            <feColorMatrix
+              type="matrix"
+              values="2.113537 0 -1.113537 0 1
+                      1.113537 1 -1.113537 0 1
+                      1.113537 0 -0.113537 0 1
+                      0 0 0 1 0"
+            />
+          </filter>
+        </defs>
+      </svg>
     </footer>
   );
 };
