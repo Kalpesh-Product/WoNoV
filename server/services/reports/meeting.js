@@ -1,4 +1,5 @@
 const MeetingRevenue = require("../../models/sales/MeetingRevenue");
+const { getBatchInvoiceDate } = require("../../utils/meetingPaymentDetails");
 const Meeting = require("../../models/meetings/Meetings");
 const Review = require("../../models/meetings/Reviews");
 const UserData = require("../../models/hr/UserData");
@@ -385,6 +386,7 @@ const fetchMeetingReportService = async ({
   includeTotal = false,
   includeReviews = false,
   includeInternalPaymentRevenue = false,
+  includeInternalInvoiceDate = false,
   page,
   limit,
   search,
@@ -674,13 +676,15 @@ const fetchMeetingReportService = async ({
       reviewsByMeetingId[meeting._id?.toString()] || [];
 
     const paymentRevenueByMeeting = new Map();
-    if (includeInternalPaymentRevenue) {
+    if (includeInternalPaymentRevenue || includeInternalInvoiceDate) {
       const ids = meetings.filter((meeting) => meeting.meetingType === "Internal" && meeting.paymentStatus === true)
         .map((meeting) => meeting._id);
       if (ids.length) {
         const revenues = await MeetingRevenue.find({
           company, status: "Paid", $or: [{ meetingIds: { $in: ids } }, { meeting: { $in: ids } }],
-        }).select("meeting meetingIds paymentVerification totalAmount paymentProof").lean();
+        }).select(includeInternalPaymentRevenue
+          ? "meeting meetingIds paymentVerification totalAmount paymentProof date paymentDate invoiceDate"
+          : "meeting meetingIds date paymentDate invoiceDate").lean();
         for (const revenue of revenues) {
           const linkedIds = revenue.meetingIds?.length ? revenue.meetingIds : [revenue.meeting];
           for (const id of linkedIds) {
@@ -691,6 +695,7 @@ const fetchMeetingReportService = async ({
               totalAmount: revenue.totalAmount,
               proof: revenue.paymentProof?.link,
               verification: revenue.paymentVerification,
+              invoiceDate: getBatchInvoiceDate(revenue),
             });
           }
         }
@@ -723,6 +728,9 @@ const fetchMeetingReportService = async ({
       return {
         _id: meeting._id,
         ...(includeInternalPaymentRevenue && { paymentRevenue }),
+        ...((includeInternalPaymentRevenue || includeInternalInvoiceDate) && {
+          invoiceDate: paymentRevenue?.invoiceDate ?? null,
+        }),
          isCurrentUserInvolved,
         receptionist: isReceptionist
           ? formatPersonName(meeting.receptionist)

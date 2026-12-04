@@ -59,17 +59,18 @@ const AssignedAssets = () => {
     return `${datePart}, ${timePart}`;
   };
   //-----------------------API----------------------//
-  const { data: assignedAssets = [], isLoading: isAssignedPending } = useQuery({
-    queryKey: ["assignedAssets"],
+  const {
+    data: assignedAssets = [],
+    isLoading: isAssignedPending,
+    isError: isAssignmentListError,
+  } = useQuery({
+    queryKey: ["assignedAssets", departmentId, "Approved"],
+    enabled: Boolean(departmentId),
     queryFn: async () => {
-      try {
-        const response = await axios.get(
-          `/api/assets/get-asset-requests?department=${departmentId}&status=Approved`
-        );
-        return response.data;
-      } catch (error) {
-        console.error(error.response.data.message);
-      }
+      const response = await axios.get("/api/assets/get-asset-requests", {
+        params: { department: departmentId, status: "Approved" },
+      });
+      return response.data;
     },
   });
   //-----------------------API----------------------//
@@ -84,7 +85,9 @@ const AssignedAssets = () => {
     },
     onSuccess: (data) => {
       toast.success(data.message || "Revoked");
-      queryClient.invalidateQueries({ queryKey: ["assignedAssets"] });
+      queryClient.invalidateQueries({ queryKey: ["assignedAssets", departmentId] });
+      queryClient.invalidateQueries({ queryKey: ["assetsList", departmentId] });
+      queryClient.invalidateQueries({ queryKey: ["assignedAssetsInUse"] });
     },
     onError: (error) => {
       toast.error(
@@ -326,6 +329,9 @@ const AssignedAssets = () => {
   return (
     <div className="flex flex-col gap-8">
       <PageFrame>
+        {isAssignmentListError && (
+          <p role="alert" className="mb-3 text-red-700">Unable to load asset assignments.</p>
+        )}
         <AgTable
           loading={isAssignedPending}
           key={assignedAssets.length}

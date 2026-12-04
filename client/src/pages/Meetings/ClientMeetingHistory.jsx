@@ -52,7 +52,13 @@ export default function ClientMeetingHistory({
     ],
     queryFn: async () => {
       const response = await axios.get("/api/meetings/get-meetings", {
-        params: { type: "internal", clientId, startDate, endDate },
+        params: {
+          type: "internal",
+          clientId,
+          startDate,
+          endDate,
+          includeInternalInvoiceDate: true,
+        },
       });
       return response.data;
     },
@@ -210,6 +216,10 @@ export default function ClientMeetingHistory({
             {viewMeeting.creditsExceeded && viewMeeting.overageCredits > 0 && (
               <>
                 <div className="pt-4 font-bold">Payment Details</div>
+                <DetalisFormatted
+                  title="Invoice Date"
+                  detail={viewMeeting.invoiceDate ? formatDate(viewMeeting.invoiceDate.slice(0, 10)) : "N/A"}
+                />
                 <DetalisFormatted
                   title="Uncovered Credits"
                   detail={viewMeeting.overageCredits}

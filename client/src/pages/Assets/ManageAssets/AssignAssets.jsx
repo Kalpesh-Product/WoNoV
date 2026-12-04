@@ -60,7 +60,8 @@ const AssignAssets = ({ availableOnly = false, tableTitle = "Overall Asset" }) =
   });
 
   const { data: assetsList = [], isPending: isAssetsListPending } = useQuery({
-    queryKey: ["assetsList"],
+    queryKey: ["assetsList", departmentId],
+    enabled: Boolean(departmentId),
     queryFn: async () => {
       try {
         const response = await axios.get(
@@ -118,8 +119,16 @@ const AssignAssets = ({ availableOnly = false, tableTitle = "Overall Asset" }) =
       return response.data;
     },
     onSuccess: (data) => {
-      toast.success(data.message || "ASSIGNED");
-      queryClient.invalidateQueries({ queryKey: ["assetsList"] });
+      const status = data.assignEntry?.status;
+      const message = status === "Pending"
+        ? "Assignment sent to Approvals."
+        : status === "Approved"
+          ? "Asset added to Assigned Assets."
+          : data.message || "Asset assignment saved.";
+      toast.success(message);
+      queryClient.invalidateQueries({ queryKey: ["assetsList", departmentId] });
+      queryClient.invalidateQueries({ queryKey: ["assignedAssets", departmentId] });
+      queryClient.invalidateQueries({ queryKey: ["assignedAssetsInUse"] });
       setOpenModal(false);
       reset();
     },

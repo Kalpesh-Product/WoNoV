@@ -1,4 +1,4 @@
-const { getMeetingPaymentDetails } = require("../../utils/meetingPaymentDetails");
+const { getMeetingPaymentDetails, getBatchInvoiceDate } = require("../../utils/meetingPaymentDetails");
 const AlternateRevenue = require("../../models/sales/AlternateRevenue");
 const CoworkingRevenue = require("../../models/sales/CoworkingRevenue");
 const MeetingRevenue = require("../../models/sales/MeetingRevenue");
@@ -683,6 +683,7 @@ const fetchMeetingRevenueReportService = async ({
       totalAmount: item.totalAmount,
       date: item.date,
       paymentDate: item.paymentDate,
+      invoiceDate: getBatchInvoiceDate(item),
       meetingRoomName: item.meetingRoomName,
       status:
         // item.source === "day-pass"
