@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 
 const meetingClientRevenueSchema = new mongoose.Schema(
   {
+    //invoice date for internal batches, meeting start for external payments.
     date: {
       type: Date,
       required: true,
@@ -74,7 +75,7 @@ const meetingClientRevenueSchema = new mongoose.Schema(
     status: {
       type: String,
     },
-     invoice: {
+    invoice: {
       name: String,
       link: String,
       id: String,

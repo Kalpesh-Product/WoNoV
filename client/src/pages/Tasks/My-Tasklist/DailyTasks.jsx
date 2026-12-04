@@ -1,3 +1,4 @@
+import useGridRowSelection from "../../../hooks/useGridRowSelection";
 import { useLocation, useParams } from "react-router-dom";
 import AgTable from "../../../components/AgTable";
 import WidgetSection from "../../../components/WidgetSection";
@@ -315,7 +316,8 @@ const DailyTasks = () => {
         field: "actions",
         pinned: "right",
         width: 250,
-        cellRenderer: (params) => {
+        cellRenderer: function TaskActions(params) {
+          const isSelected = useGridRowSelection(params.node);
           return (
             <div className="flex items-center">
               {/* Mark As Done */}
@@ -323,7 +325,7 @@ const DailyTasks = () => {
                 role="button"
                 onClick={() => {
                   if (
-                    !params.node.selected ||
+                    !isSelected ||
                     isUpdatePending ||
                     isDeletePending
                   )
@@ -335,7 +337,7 @@ const DailyTasks = () => {
                 <PrimaryButton
                   title={isUpdatePending ? "⏳" : "Mark As Done"}
                   disabled={
-                    !params.node.selected || isUpdatePending || isDeletePending
+                    !isSelected || isUpdatePending || isDeletePending
                   }
                   className="px-2 py-1 text-xs w-28 h-7"
                 />
@@ -346,7 +348,7 @@ const DailyTasks = () => {
                 type="button"
                 title="Edit Task"
                 disabled={
-                  !params.node.selected ||
+                  !isSelected ||
                   isDeletePending ||
                   isUpdatePending ||
                   isEditPending
@@ -372,7 +374,7 @@ const DailyTasks = () => {
               >
                 <HiPencilSquare
                   size={26}
-                  color={!params.node.selected ? "#9ca3af" : "#111827"}
+                  color={!isSelected ? "#9ca3af" : "#111827"}
                 />
               </button>
 
@@ -381,7 +383,7 @@ const DailyTasks = () => {
                 type="button"
                 title="Delete Task"
                 disabled={
-                  !params.node.selected || isDeletePending || isUpdatePending
+                  !isSelected || isDeletePending || isUpdatePending
                 }
                 onClick={() => setDeleteTargetId(params.data.id)}
                 className="ml-2 px-2 py-1 text-xs w-28 h-7 flex items-center justify-center disabled:cursor-not-allowed"
@@ -391,7 +393,7 @@ const DailyTasks = () => {
                 ) : (
                   <MdDeleteForever
                     size={26}
-                    color={!params.node.selected ? "gray" : "red"}
+                    color={!isSelected ? "gray" : "red"}
                   />
                 )}
               </button>

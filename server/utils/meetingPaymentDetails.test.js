@@ -1,6 +1,16 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { getMeetingPaymentDetails } = require("./meetingPaymentDetails");
+const { getMeetingPaymentDetails, getBatchInvoiceDate } = require("./meetingPaymentDetails");
+
+test("reads the batch invoice date from the reporting date and preserves legacy display", () => {
+  const paymentDate = "2026-12-01T10:00:00.000Z";
+  const invoiceDate = "2026-11-30T00:00:00.000Z";
+  const legacy = { meetingIds: ["meeting"], date: paymentDate, paymentDate };
+  assert.equal(getBatchInvoiceDate({ ...legacy, date: invoiceDate }), invoiceDate);
+  assert.equal(getBatchInvoiceDate({ ...legacy, invoiceDate }), invoiceDate);
+  assert.equal(getBatchInvoiceDate(legacy), null);
+  assert.equal(getBatchInvoiceDate({ date: invoiceDate }), null);
+});
 
 test("visitor and revenue views use the same meeting payment and invoice data", () => {
   const meeting = {

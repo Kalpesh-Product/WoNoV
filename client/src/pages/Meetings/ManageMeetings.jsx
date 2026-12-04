@@ -1367,6 +1367,12 @@ const ManageMeetings = ({ financeView = false }) => {
             {financeView && selectedMeeting.creditsExceeded && (
               <>
                 <DetalisFormatted
+                  title="Invoice Date"
+                  detail={selectedMeeting.invoiceDate
+                    ? dayjs(selectedMeeting.invoiceDate.slice(0, 10)).format("DD MMM YYYY")
+                    : "N/A"}
+                />
+                <DetalisFormatted
                   title="Payment Status"
                   detail={selectedMeeting.paymentStatus}
                 />

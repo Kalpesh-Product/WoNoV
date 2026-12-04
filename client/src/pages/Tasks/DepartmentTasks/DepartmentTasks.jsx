@@ -16,6 +16,13 @@ import { MdCalendarToday } from "react-icons/md";
 import "react-date-range/dist/styles.css";
 import "react-date-range/dist/theme/default.css";
 
+const toDepartmentRows = (value) => {
+  if (Array.isArray(value)) return value;
+  if (Array.isArray(value?.data)) return value.data;
+  if (Array.isArray(value?.departments)) return value.departments;
+  return [];
+};
+
 const DepartmentTasks = () => {
   const axios = useAxiosPrivate();
   const dispatch = useDispatch();
@@ -70,20 +77,25 @@ const DepartmentTasks = () => {
       const response = await axios.get("/api/tasks/get-depts-tasks", {
         params: { month: selectedMonth },
       });
-      return response.data;
+      return toDepartmentRows(response.data);
     } catch (error) {
       console.error("Error fetching data:", error);
+      return [];
     }
   };
-  const { data: fetchedDepartments = [], isPending: departmentLoading } =
-    useQuery({
-      queryKey: ["fetchedDepartmentsTasks", selectedMonth],
-      queryFn: fetchDepartments,
-    });
+  const { data: fetchedDepartments, isPending: departmentLoading } = useQuery({
+    queryKey: ["fetchedDepartmentsTasks", selectedMonth],
+    queryFn: fetchDepartments,
+  });
+
+  const departmentRows = useMemo(
+    () => toDepartmentRows(fetchedDepartments),
+    [fetchedDepartments],
+  );
 
   const taskSummary = useMemo(
     () =>
-      fetchedDepartments.reduce(
+      departmentRows.reduce(
         (summary, item) => ({
           total: summary.total + (Number(item?.totalTasks) || 0),
           pending: summary.pending + (Number(item?.pendingTasks) || 0),
@@ -91,7 +103,7 @@ const DepartmentTasks = () => {
         }),
         { total: 0, pending: 0, completed: 0 },
       ),
-    [fetchedDepartments],
+    [departmentRows],
   );
 
   const departmentColumns = [
@@ -181,7 +193,7 @@ const DepartmentTasks = () => {
 
               <AgTable
                 showDateControls={false}
-                data={fetchedDepartments.map((item, index) => ({
+                data={departmentRows.map((item, index) => ({
                   srNo: index + 1,
                   mongoId: item.department?._id,
                   department: item.department?.name,

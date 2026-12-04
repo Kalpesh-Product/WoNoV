@@ -40,4 +40,14 @@ const getMeetingPaymentDetails = (revenue, meeting = revenue?.meeting) => {
   };
 };
 
-module.exports = { getMeetingPaymentDetails };
+const getBatchInvoiceDate = (revenue) => {
+  if (!revenue?.meetingIds?.length) return null;
+  if (revenue.invoiceDate) return revenue.invoiceDate;
+  // Legacy batches without an invoice date used the payment timestamp for reporting.
+  if (!revenue.date || new Date(revenue.date).getTime() === new Date(revenue.paymentDate).getTime()) {
+    return null;
+  }
+  return revenue.date;
+};
+
+module.exports = { getMeetingPaymentDetails, getBatchInvoiceDate };

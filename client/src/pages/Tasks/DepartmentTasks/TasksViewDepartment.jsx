@@ -1,3 +1,4 @@
+import useGridRowSelection from "../../../hooks/useGridRowSelection";
 import { useLocation, useParams } from "react-router-dom";
 import AgTable from "../../../components/AgTable";
 import WidgetSection from "../../../components/WidgetSection";
@@ -714,14 +715,15 @@ const TasksViewDepartment = () => {
       pinned: "right",
       field: "actions",
       width:250,
-      cellRenderer: (params) => {
+      cellRenderer: function TaskActions(params) {
+        const isSelected = useGridRowSelection(params.node);
         return (
           <div className="flex items-center">
             {/* Mark As Done */}
             <div
               role="button"
               onClick={() => {
-                if (!params.node.selected || isUpdatePending || isDeletePending)
+                if (!isSelected || isUpdatePending || isDeletePending)
                   return;
                 openMarkDoneModal(params.data);
               }}
@@ -730,7 +732,7 @@ const TasksViewDepartment = () => {
               <PrimaryButton
                 title={isUpdatePending ? "⏳" : "Mark As Done"}
                 disabled={
-                  !params.node.selected || isUpdatePending || isDeletePending
+                  !isSelected || isUpdatePending || isDeletePending
                 }
                 className="px-2 py-1 text-xs w-28 h-7"
               />
@@ -742,7 +744,7 @@ const TasksViewDepartment = () => {
                 type="button"
                 title="Edit Task"
                 disabled={
-                  !params.node.selected ||
+                  !isSelected ||
                   isDeletePending ||
                   isUpdatePending ||
                   isEditPending
@@ -769,7 +771,7 @@ const TasksViewDepartment = () => {
                 }}
                 className="ml-2 p-1 h-7 w-7 flex items-center justify-center disabled:cursor-not-allowed"
               >
-                <HiPencilSquare size={26} color={!params.node.selected ? "#9ca3af" : "#111827"} />
+                <HiPencilSquare size={26} color={!isSelected ? "#9ca3af" : "#111827"} />
               </button>
             )}
 
@@ -780,7 +782,7 @@ const TasksViewDepartment = () => {
                 type="button"
                 title="Delete Task"
                 disabled={
-                  !params.node.selected || isDeletePending || isUpdatePending
+                  !isSelected || isDeletePending || isUpdatePending
                 }
                 onClick={() => setDeleteTargetId(params.data.id)}
                 className="ml-2 px-2 py-1 text-xs w-28 h-7 flex items-center justify-center disabled:cursor-not-allowed"
@@ -790,7 +792,7 @@ const TasksViewDepartment = () => {
                 ) : (
                   <MdDeleteForever
                     size={26}
-                    color={!params.node.selected ? "gray" : "red"}
+                    color={!isSelected ? "gray" : "red"}
                   />
                 )}
               </button>

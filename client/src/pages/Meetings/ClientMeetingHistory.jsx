@@ -69,7 +69,7 @@ export default function ClientMeetingHistory({
           clientId,
           startDate,
           endDate,
-          includeInternalPaymentRevenue: true,
+          includeInternalInvoiceDate: true,
         },
       });
       return response.data;

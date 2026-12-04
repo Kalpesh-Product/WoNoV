@@ -56,17 +56,18 @@ const Approvals = () => {
   };
 
   //-----------------------API----------------------//
-  const { data: assignedAssets = [], isLoading: isAssignedPending } = useQuery({
-    queryKey: ["assignedAssets"],
+  const {
+    data: assignedAssets = [],
+    isLoading: isAssignedPending,
+    isError: isAssignmentListError,
+  } = useQuery({
+    queryKey: ["assignedAssets", departmentId, "Unapproved"],
+    enabled: Boolean(departmentId),
     queryFn: async () => {
-      try {
-        const response = await axios.get(
-          `/api/assets/get-asset-requests?department=${departmentId}&status=Unapproved`
-        );
-        return response.data;
-      } catch (error) {
-        console.error(error.response.data.message);
-      }
+      const response = await axios.get("/api/assets/get-asset-requests", {
+        params: { department: departmentId, status: "Unapproved" },
+      });
+      return response.data;
     },
   });
 
@@ -83,7 +84,9 @@ const Approvals = () => {
     },
     onSuccess: (data) => {
       toast.success(data.message || "Approved");
-      queryClient.invalidateQueries({ queryKey: ["assignedAssets"] });
+      queryClient.invalidateQueries({ queryKey: ["assignedAssets", departmentId] });
+      queryClient.invalidateQueries({ queryKey: ["assetsList", departmentId] });
+      queryClient.invalidateQueries({ queryKey: ["assignedAssetsInUse"] });
     },
     onError: (error) => {
       toast.error(error.message || "Failed to approve asset");
@@ -101,7 +104,9 @@ const Approvals = () => {
     },
     onSuccess: (data) => {
       toast.success(data.message || "Rejected");
-      queryClient.invalidateQueries({ queryKey: ["assignedAssets"] });
+      queryClient.invalidateQueries({ queryKey: ["assignedAssets", departmentId] });
+      queryClient.invalidateQueries({ queryKey: ["assetsList", departmentId] });
+      queryClient.invalidateQueries({ queryKey: ["assignedAssetsInUse"] });
     },
     onError: (error) => {
       toast.error(error.message || "Failed to reject asset");
@@ -364,6 +369,9 @@ const Approvals = () => {
   return (
     <div className="flex flex-col gap-8">
       <PageFrame>
+        {isAssignmentListError && (
+          <p role="alert" className="mb-3 text-red-700">Unable to load asset assignments.</p>
+        )}
         <AgTable
           loading={isAssignedPending}
           key={assignedAssets.length}

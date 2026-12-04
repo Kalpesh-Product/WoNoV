@@ -1,4 +1,5 @@
 const MeetingRevenue = require("../../models/sales/MeetingRevenue");
+const { getBatchInvoiceDate } = require("../../utils/meetingPaymentDetails");
 const Meeting = require("../../models/meetings/Meetings");
 const Review = require("../../models/meetings/Reviews");
 const UserData = require("../../models/hr/UserData");
@@ -386,6 +387,7 @@ const fetchMeetingReportService = async ({
   includeReviews = false,
   meetingStatusFilter,
   includeInternalPaymentRevenue = false,
+  includeInternalInvoiceDate = false,
   page,
   limit,
   search,
@@ -697,7 +699,9 @@ const fetchMeetingReportService = async ({
       if (ids.length) {
         const revenues = await MeetingRevenue.find({
           company, status: "Paid", $or: [{ meetingIds: { $in: ids } }, { meeting: { $in: ids } }],
-        }).select("meeting meetingIds paymentVerification totalAmount paymentProof remarks").lean();
+        }).select(includeInternalPaymentRevenue
+          ? "meeting meetingIds paymentVerification totalAmount paymentProof date paymentDate invoiceDate"
+          : "meeting meetingIds date paymentDate invoiceDate").lean();
         for (const revenue of revenues) {
           const linkedIds = revenue.meetingIds?.length ? revenue.meetingIds : [revenue.meeting];
           for (const id of linkedIds) {
@@ -709,6 +713,7 @@ const fetchMeetingReportService = async ({
               proof: revenue.paymentProof?.link,
               paymentMode: revenue.remarks,
               verification: revenue.paymentVerification,
+              invoiceDate: getBatchInvoiceDate(revenue),
             });
           }
         }
@@ -741,7 +746,10 @@ const fetchMeetingReportService = async ({
 
       return {
         _id: meeting._id,
-        ...(includeLinkedPaymentDetails && { paymentRevenue }),
+        ...(includeInternalPaymentRevenue && { paymentRevenue }),
+        ...((includeInternalPaymentRevenue || includeInternalInvoiceDate) && {
+          invoiceDate: paymentRevenue?.invoiceDate ?? null,
+        }),
          isCurrentUserInvolved,
         receptionist: isReceptionist
           ? formatPersonName(meeting.receptionist)

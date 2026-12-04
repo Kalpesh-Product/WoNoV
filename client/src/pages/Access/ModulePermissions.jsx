@@ -80,7 +80,8 @@ const ModulePermissions = () => {
             return rowValue.toLowerCase() === value.toLowerCase();
           }
 
-          const rowValue = (field === "title" ? title : label)?.toString() || "";
+          const rowValue =
+            (field === "title" ? title : label)?.toString() || "";
           return rowValue.toLowerCase().includes(value.toLowerCase());
         },
       );
@@ -216,13 +217,19 @@ const ModulePermissions = () => {
             <Table stickyHeader>
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: "bold", textTransform: "uppercase" }}>
+                  <TableCell
+                    sx={{ fontWeight: "bold", textTransform: "uppercase" }}
+                  >
                     Sr. No.
                   </TableCell>
-                  <TableCell sx={{ fontWeight: "bold", textTransform: "uppercase" }}>
+                  <TableCell
+                    sx={{ fontWeight: "bold", textTransform: "uppercase" }}
+                  >
                     Title
                   </TableCell>
-                  <TableCell sx={{ fontWeight: "bold", textTransform: "uppercase" }}>
+                  <TableCell
+                    sx={{ fontWeight: "bold", textTransform: "uppercase" }}
+                  >
                     Permission
                   </TableCell>
                   <TableCell
@@ -292,7 +299,9 @@ const ModulePermissions = () => {
             fullWidth
             margin="normal"
             value={filters.title}
-            onChange={(event) => handleFilterChange("title", event.target.value)}
+            onChange={(event) =>
+              handleFilterChange("title", event.target.value)
+            }
           />
           <TextField
             label="Permission"
@@ -301,7 +310,9 @@ const ModulePermissions = () => {
             fullWidth
             margin="normal"
             value={filters.label}
-            onChange={(event) => handleFilterChange("label", event.target.value)}
+            onChange={(event) =>
+              handleFilterChange("label", event.target.value)
+            }
           />
           <TextField
             select
@@ -311,7 +322,9 @@ const ModulePermissions = () => {
             fullWidth
             margin="normal"
             value={filters.access}
-            onChange={(event) => handleFilterChange("access", event.target.value)}
+            onChange={(event) =>
+              handleFilterChange("access", event.target.value)
+            }
           >
             <MenuItem value="">All</MenuItem>
             {filterOptions.access.map((option) => (
@@ -339,7 +352,10 @@ const ModulePermissions = () => {
           </TextField>
           <div className="flex items-center gap-4 justify-center py-4">
             <PrimaryButton title="Apply Filters" handleSubmit={applyFilters} />
-            <SecondaryButton title="Clear Filters" handleSubmit={clearFilters} />
+            <SecondaryButton
+              title="Clear Filters"
+              handleSubmit={clearFilters}
+            />
           </div>
         </MuiAside>
       </PageFrame>
