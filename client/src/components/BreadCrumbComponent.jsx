@@ -67,6 +67,10 @@ const BreadCrumbComponent = () => {
       return "Repeat Booking";
     }
 
+    if (value.toLowerCase() === "day-pass") {
+      return "Day Pass";
+    }
+
     if (
       value.toLowerCase() === "individual-monthly-kpa" &&
       location.pathname.toLowerCase().startsWith("/app/kra-kpa")
@@ -161,6 +165,8 @@ const BreadCrumbComponent = () => {
       );
     const isNonNavigableSegment =
       segment === "visitor-history" ||
+      segment === "client-history" ||
+      segment === "coworking-client-history" ||
       isEmployeeWorkCrumb ||
       (segment === "daily-score" && location.pathname.startsWith("/app/kra-kpa/")) ||
       (isSalesVerticalClientPath && segment === "client");

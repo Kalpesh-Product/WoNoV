@@ -474,12 +474,16 @@ const fetchMeetingReportService = async ({
         .toLowerCase()
         .includes("top management"),
     );
+    const isSalesExternalMeetingClientView =
+      searchContext === "sales-external-meeting-clients";
     const canViewAllMeetings =
       (userDepartments || []).some((department) =>
         ["Administration", "Top Management", "Finance"].includes(
           department?.name,
         ),
-      ) || (calendar && hasTopManagementRole);
+      ) ||
+      (calendar && hasTopManagementRole) ||
+      isSalesExternalMeetingClientView;
 
     if (!canViewAllMeetings && !currentUserId) {
       total = 0;
@@ -755,7 +759,8 @@ const fetchMeetingReportService = async ({
             ? null
             : "BIZNest",
         externalClient: meeting.externalClient
-          ? meeting.externalClient.registeredClientCompany
+          ? meeting.externalClient.registeredClientCompany ||
+            meeting.externalClient.visitorCompany
           : null,
         clientId: meeting.client?._id ?? null,
         creditsExceeded: (meeting.creditsExceeded ?? meeting.toPay) === true,
@@ -814,7 +819,8 @@ const fetchMeetingReportService = async ({
         const client = meeting.client
           ? meeting?.client?.clientName
           : meeting?.externalClient
-            ? meeting?.externalClient?.registeredClientCompany
+            ? meeting?.externalClient?.registeredClientCompany ||
+              meeting?.externalClient?.visitorCompany
             : meeting.meetingType === "Internal"
               ? "BIZ Nest"
               : null;

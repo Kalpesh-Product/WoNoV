@@ -9,6 +9,7 @@ import { setSelectedClient } from "../../../../redux/slices/clientSlice";
 import { toast } from "sonner";
 import { HiPencilSquare } from "react-icons/hi2";
 import { useState } from "react";
+import ThreeDotMenu from "../../../../components/ThreeDotMenu";
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -114,7 +115,11 @@ const VirtualOfficeClients = () => {
         [String(id)]: isActive,
       }));
     },
-    onSuccess: (response, { id }) => {
+    onSuccess: async (response, { id }) => {
+      await queryClient.invalidateQueries({
+        queryKey: ["virtual-office-client-history", id],
+        refetchType: "all",
+      });
       toast.success(response?.message || "Client status updated successfully");
       setTimeout(async () => {
         await queryClient.invalidateQueries({ queryKey: ["clientDetails"] });
@@ -185,6 +190,17 @@ const VirtualOfficeClients = () => {
     updateClientStatus({ id: clientData._id, isActive: !currentStatus });
   };
 
+  const handleViewHistory = (clientData) => {
+    navigate(
+      `/app/dashboard/sales-dashboard/mix-bag/clients/virtual-office/client-history/${clientData._id}`,
+      {
+        state: {
+          breadcrumbLabel: clientData.clientName || "Client History",
+        },
+      },
+    );
+  };
+
   //-------------------------Event Handlers-----------------------------//
   //-------------------------Table Data-----------------------------//
   const columns = [
@@ -226,7 +242,7 @@ const VirtualOfficeClients = () => {
       field: "actions",
       headerName: "Actions",
       pinned:"right",
-      minWidth: 110,
+      minWidth: 150,
       sortable: false,
       filter: false,
       cellRenderer: (params) => {
@@ -241,18 +257,9 @@ const VirtualOfficeClients = () => {
           <div className="flex h-full items-center gap-2">
             <button
               type="button"
-              onClick={() => handleViewClient(params.data)}
-              className="flex h-8 w-8 items-center justify-center text-black hover:text-primary"
-              aria-label={`Edit ${params.data?.clientName || "client"}`}
-              title="Edit"
-            >
-              <HiPencilSquare size={26} />
-            </button>
-            <button
-              type="button"
               onClick={() => handleToggleClientStatus(params.data)}
               disabled={isThisStatusUpdating}
-              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-wait disabled:opacity-80 ${
+              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#4B4B4B] disabled:cursor-wait disabled:opacity-80 ${
                 isActive ? "bg-green-500" : "bg-gray-300"
               }`}
               role="switch"
@@ -268,6 +275,38 @@ const VirtualOfficeClients = () => {
                 }`}
               />
             </button>
+            <button
+              type="button"
+              onClick={() => handleViewClient(params.data)}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-100 text-gray-700 transition-colors duration-200 hover:bg-gray-200 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+              aria-label={`Edit ${params.data?.clientName || "client"}`}
+              title="Edit"
+            >
+              <HiPencilSquare size={22} />
+            </button>
+            <ThreeDotMenu
+              rowId={params.data?._id}
+              buttonSx={{
+                width: 36,
+                height: 36,
+                padding: 0,
+                border: "1px solid #e5e7eb",
+                borderRadius: "0.5rem",
+                backgroundColor: "#f3f4f6",
+                color: "#374151",
+                transition: "background-color 200ms, color 200ms",
+                "&:hover": {
+                  backgroundColor: "#e5e7eb",
+                  color: "#1E3D73",
+                },
+              }}
+              menuItems={[
+                {
+                  label: "View History",
+                  onClick: () => handleViewHistory(params.data),
+                },
+              ]}
+            />
           </div>
         );
       },

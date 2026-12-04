@@ -18,6 +18,29 @@ const meetingCreditBalanceHistorySchema = new mongoose.Schema(
   { _id: false },
 );
 
+const clientUpdateHistorySchema = new mongoose.Schema(
+  {
+    snapshot: {
+      type: mongoose.Schema.Types.Mixed,
+      required: true,
+    },
+    action: {
+      type: String,
+      default: "Client details updated",
+    },
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "UserData",
+      default: null,
+    },
+    updatedAt: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  { _id: true },
+);
+
 const clientSchema = new mongoose.Schema(
   {
     company: {
@@ -44,7 +67,7 @@ const clientSchema = new mongoose.Schema(
     },
     billingFrequency: {
       type: String,
-      enum: ["Yearly", "Monthly"],
+      enum: ["Yearly", "Monthly", "Half-Yearly"],
     },
     clientType: {
       type: String,
@@ -110,6 +133,16 @@ const clientSchema = new mongoose.Schema(
     annualIncrement: {
       type: Number,
     },
+    brokerage: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    internalLead: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     perDeskMeetingCredits: {
       type: Number,
       default: 0,
@@ -129,6 +162,10 @@ const clientSchema = new mongoose.Schema(
     lastManualCreditResetAt: {
       type: Date,
       default: null,
+    },
+    updateHistory: {
+      type: [clientUpdateHistorySchema],
+      default: [],
     },
 
     startDate: {
