@@ -377,6 +377,8 @@ const AgTableComponent = React.memo(
         if (typeof onSelectionChange === "function") {
           onSelectionChange(rows);
         }
+        // Re-render cells so renderers that read node.selected (e.g. action buttons) update.
+        params.api.refreshCells({ force: true });
       },
       [onSelectionChange],
     );

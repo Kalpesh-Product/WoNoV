@@ -91,7 +91,7 @@ User: Open **Finance > Reject Voucher**, review the rejected voucher and its rea
 
 User: Open **Finance > Voucher History**, filter the voucher records, and use the view action to check completed voucher details.
 
-Refer to Finance Dashboard for more details on Finance Tabs.
+Refer to [Finance Dashboard](dashboards\finance\finance-dashboard-userflow.md) for more details on Finance.
 
 ### Mix Bag
 
