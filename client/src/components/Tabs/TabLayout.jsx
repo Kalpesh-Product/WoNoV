@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from "react"; // 🆕 added useMemo
-import { Tabs } from "@mui/material";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import useIsMobile from "../../hooks/useIsMobile"; // adjust the path
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
+
+const ACTIVE_COLOR = "#0A2472";
 import useAuth from "../../hooks/useAuth"; // 🆕 added
 
 const TabLayout = ({
@@ -88,7 +89,6 @@ const TabLayout = ({
         : activeIndex,
     -1,
   );
-  const tabPercent = 100 / filteredTabs.length;
 
   const showTabs =
     //!hideTabsCondition(location.pathname) &&
@@ -102,56 +102,83 @@ const TabLayout = ({
   return (
     <div className={containerClassName}>
       {showTabs && filteredTabs.length > 0 && (
-        <Tabs
-          value={activeTab === -1 ? false : activeTab}
-          variant={isMobile ? "scrollable" : "fullWidth"}
-          scrollButtons={isMobile ? "auto" : false}
-          TabIndicatorProps={{ style: { display: "none" } }}
-          sx={{
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 0,
             backgroundColor: "white",
-            borderRadius: 2,
-            border: "1px solid #d1d5db",
+            borderRadius: 999,
+            border: "none",
+            padding: 7,
+            boxShadow:
+              "0 0 0 1px rgba(16, 24, 40, 0.04), 0 2px 8px rgba(16, 24, 40, 0.08)",
             overflowX: isMobile ? "auto" : "hidden",
-            "& .MuiTab-root": {
-              textTransform: "none",
-              fontWeight: "medium",
-              padding: "12px 16px",
-              borderRight: "0.1px solid #d1d5db",
-              minWidth: isMobile || fitTabLabels ? "max-content" : "auto",
-              whiteSpace: fitTabLabels ? "nowrap" : "normal",
-            },
-            "& .Mui-selected": {
-              backgroundColor: "#1E3D73",
-              color: "white",
-            },
+            scrollbarWidth: "none",
           }}
         >
-          {filteredTabs.map((tab, index) => (
-            <NavLink
-              key={index}
-              className="border-r-[1px] border-borderGray"
-              to={`${normalizedBasePath}/${tab.path}`}
-              state={location.state}
-              end
-              style={({ isActive }) => ({
-                textDecoration: "none",
-                color: isActive ? "white" : "#1E3D73",
-                textAlign: "center",
-                padding: "12px 16px",
-                display: "block",
-                backgroundColor: isActive ? "#1E3D73" : "white",
-                minWidth: isMobile
-                  ? "70%"
-                  : fitTabLabels
-                    ? "max-content"
-                    : `${tabPercent}%`,
-                flex: !isMobile && fitTabLabels ? "1 1 auto" : undefined,
-              })}
-            >
-              {tab.label}
-            </NavLink>
-          ))}
-        </Tabs>
+          {filteredTabs.map((tab, index) => {
+            const isActive = index === activeTab;
+            return (
+              <NavLink
+                key={index}
+                to={`${normalizedBasePath}/${tab.path}`}
+                state={location.state}
+                end
+                className={`transition-colors ${
+                  isActive
+                    ? "text-white"
+                    : "text-[#0A2472] hover:text-black hover:bg-[#f2f5fb]"
+                }`}
+                style={{
+                  position: "relative",
+                  flex: isMobile
+                    ? "0 0 auto"
+                    : fitTabLabels
+                      ? "1 1 auto"
+                      : "1 1 0",
+                  minWidth: isMobile ? "max-content" : 0,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "11px 18px",
+                  minHeight: 40,
+                  borderRadius: 999,
+                  textDecoration: "none",
+                }}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="tabLayoutActivePill"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      backgroundColor: ACTIVE_COLOR,
+                      borderRadius: 999,
+                    }}
+                  />
+                )}
+                <span
+                  style={{
+                    position: "relative",
+                    zIndex: 1,
+                    fontFamily: "inherit",
+                    fontSize: 14,
+                    fontWeight: 500,
+                    textTransform: "none",
+                    letterSpacing: "normal",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {tab.label}
+                </span>
+              </NavLink>
+            );
+          })}
+        </div>
       )}
 
       <div className={contentClassName}>

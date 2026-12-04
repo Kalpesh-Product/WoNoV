@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Tabs, Tab } from "@mui/material";
-import WidgetSection from "../../components/WidgetSection";
-import DataCard from "../../components/DataCard";
+import { IconButton } from "@mui/material";
+import { FileDownloadOutlined } from "@mui/icons-material";
+import { motion } from "motion/react";
 import AgTable from "../../components/AgTable";
 import MuiModal from "../../components/MuiModal";
 import TextField from "@mui/material/TextField";
@@ -16,7 +16,13 @@ import PageFrame from "../../components/Pages/PageFrame";
 import { noOnlyWhitespace } from "../../utils/validators";
 import ThreeDotMenu from "../../components/ThreeDotMenu";
 import DetalisFormatted from "../../components/DetalisFormatted";
-import { MdHistory, MdOutlineRemoveRedEye } from "react-icons/md";
+import { IoIosStar, IoMdClose } from "react-icons/io";
+import {
+  MdHistory,
+  MdOutlineEventNote,
+  MdOutlineRemoveRedEye,
+} from "react-icons/md";
+import { LuRotateCcw, LuSend } from "react-icons/lu";
 import ClientMeetingHistory from "./ClientMeetingHistory";
 import { toUtcDayBoundary } from "../../utils/dateRange";
 import PrimaryButton from "../../components/PrimaryButton";
@@ -33,6 +39,13 @@ import {
   DEFAULT_PAGE_SIZE,
   PAGE_SIZE_OPTIONS,
 } from "../../constants/pagination";
+import { FormLayout, FormSection } from "../../components/Forms/FormLayout";
+import SummaryCards, {
+  SUMMARY_CARD_ICONS,
+} from "../../components/SummaryCards";
+
+const reviewDetailRowsClass =
+  "[&>div>span>span:first-child]:!w-[48%] [&>div>span>span:first-child]:shrink-0 [&>div>span>span:last-child]:!pl-5";
 
 dayjs.extend(utc);
 
@@ -355,14 +368,17 @@ const Reviews = ({
       "Credits Paid": row.creditsPaid,
     }));
 
-  const exportClientCredits = (rows = clientCreditRows) => {
-    if (!rows.length) {
-      toast.error("No client credit data available to export");
-      return false;
-    }
+  const buildClientReviewExportRows = (rows, exportDate) =>
+    rows.map((row) => ({
+      "Export Date": exportDate,
+      "Sr No": row.srno,
+      User: row.nameofreview,
+      Date: row.date,
+      Rating: row.rate,
+      Review: row.Reviews,
+    }));
 
-    const exportDate = formatExportDate();
-    const exportRows = buildClientCreditExportRows(rows, exportDate);
+  const downloadCsvExport = (exportRows, fileName, successMessage) => {
     const headers = Object.keys(exportRows[0]);
     const csvContent = [
       headers.join(","),
@@ -375,17 +391,71 @@ const Reviews = ({
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const downloadLink = document.createElement("a");
-    const fileDate = exportDate.replace(/[/:,\s]/g, "-");
 
     downloadLink.href = URL.createObjectURL(blob);
-    downloadLink.download = `client-credit-export-${fileDate}.csv`;
+    downloadLink.download = fileName;
     document.body.appendChild(downloadLink);
     downloadLink.click();
     document.body.removeChild(downloadLink);
     URL.revokeObjectURL(downloadLink.href);
 
-    toast.success("Client credit exported successfully");
+    toast.success(successMessage);
     return true;
+  };
+
+  const clientReviewRows = useMemo(
+    () =>
+      reviews.map((review, index) => {
+        const replyText =
+          typeof review.reply === "string"
+            ? review.reply
+            : review.reply?.text || "";
+
+        return {
+          id: review._id,
+          srno: index + 1,
+          nameofreview: review.reviewerName,
+          date: humanDate(review.createdAt),
+          rate: review.rate,
+          Reviews: review.review,
+          replyText,
+          action: replyText ? "Replied" : "Reply Review",
+        };
+      }),
+    [reviews],
+  );
+
+  const exportClientReviews = () => {
+    if (!clientReviewRows.length) {
+      toast.error("No client review data available to export");
+      return false;
+    }
+
+    const exportDate = formatExportDate();
+    const fileDate = exportDate.replace(/[/:,\s]/g, "-");
+
+    return downloadCsvExport(
+      buildClientReviewExportRows(clientReviewRows, exportDate),
+      `client-review-export-${fileDate}.csv`,
+      "Client reviews exported successfully",
+    );
+  };
+
+  const exportClientCredits = (rows = clientCreditRows) => {
+    if (!rows.length) {
+      toast.error("No client credit data available to export");
+      return false;
+    }
+
+    const exportDate = formatExportDate();
+    const exportRows = buildClientCreditExportRows(rows, exportDate);
+    const fileDate = exportDate.replace(/[/:,\s]/g, "-");
+
+    return downloadCsvExport(
+      exportRows,
+      `client-credit-export-${fileDate}.csv`,
+      "Client credit exported successfully",
+    );
   };
 
   const clientCreditRows = useMemo(() => {
@@ -495,6 +565,20 @@ const Reviews = ({
     meetingsData,
   ]);
 
+  const clientCreditSummary = useMemo(
+    () =>
+      clientCreditRows.reduce(
+        (totals, row) => ({
+          monthly: totals.monthly + Number(row.monthlyCredit || 0),
+          consumed: totals.consumed + Number(row.consumedCredit || 0),
+          remaining: totals.remaining + Number(row.remainingCredit || 0),
+          paid: totals.paid + Number(row.creditsPaid || 0),
+        }),
+        { monthly: 0, consumed: 0, remaining: 0, paid: 0 },
+      ),
+    [clientCreditRows],
+  );
+
   const historyParams = new URLSearchParams(location.search);
   const historyClientId = historyParams.get("historyClient");
   const openMeetingHistory = ({ clientId, clientName }) => {
@@ -574,89 +658,130 @@ const Reviews = ({
 
   return (
     <div className="p-4">
+      <PageFrame className="space-y-4">
+      <h1 className="font-pmedium text-title uppercase text-primary">
+        {activeTabKey === "clientReview" ? "Client Reviews" : "Client Credits"}
+      </h1>
       {visibleTabs.length > 0 && (
-        <Tabs
-          value={activeTabIndex}
-          variant="fullWidth"
-          TabIndicatorProps={{ style: { display: "none" } }}
-          sx={{
-            backgroundColor: "white",
-            borderRadius: 2,
-            border: "1px solid #d1d5db",
-            overflow: "hidden",
-            "& .MuiTab-root": {
-              textTransform: "none",
-              fontWeight: "medium",
-              color: "#1E3D73",
-              borderRight: "0.1px solid #d1d5db",
-            },
-            "& .Mui-selected": {
-              backgroundColor: "#1E3D73",
-              color: "white !important",
-            },
-          }}
-        >
+        <div className="flex items-center gap-0 overflow-hidden rounded-full border border-slate-100 bg-white p-[6px] shadow-[0_2px_8px_rgba(16,24,40,0.08)]">
           {visibleTabs.map((tab) => (
-            <Tab
+            <button
               key={tab.key}
-              label={tab.label}
+              type="button"
               onClick={() => navigate(tab.path)}
-            />
+              className={`relative flex min-h-10 min-w-0 flex-1 items-center justify-center rounded-full px-[18px] py-[11px] text-sm font-medium transition-colors ${
+                location.pathname === tab.path
+                  ? "text-white"
+                  : "text-[#0A2472] hover:bg-[#f2f5fb] hover:text-black"
+              }`}
+            >
+              {location.pathname === tab.path && (
+                <motion.span
+                  layoutId="tabLayoutActivePill"
+                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  className="absolute inset-0 rounded-full bg-[#0A2472]"
+                />
+              )}
+              <span className="relative z-10 truncate font-pregular">
+                {tab.label}
+              </span>
+            </button>
           ))}
-        </Tabs>
+        </div>
       )}
 
       <div className="py-4">
         {activeTabKey === "clientReview" ? (
           <>
-            <WidgetSection layout={2}>
-              <DataCard
-                data={reviews.length}
-                title="Total"
-                description="Reviews Count"
-              />
-              <DataCard
-                data={`${averageRatings} ⭐`}
-                title="Average"
-                description=" Ratings"
-              />
-            </WidgetSection>
+            <SummaryCards
+              columns={2}
+              cards={[
+                {
+                  label: "Total Reviews",
+                  value: reviews.length,
+                  color: "#0A2472",
+                  iconBackground: "#EFF6FF",
+                  icon: SUMMARY_CARD_ICONS.CalendarMonthOutlined,
+                },
+                {
+                  label: "Average Rating",
+                  value: `${averageRatings} ⭐`,
+                  color: "#0A2472",
+                  iconBackground: "#EFF6FF",
+                  icon: IoIosStar,
+                },
+              ]}
+            />
 
             <div className="pt-4">
-              <PageFrame>
+              <div className="meeting-table-card meeting-table-title-toolbar">
                 <AgTable
+                  exportAction={
+                    <IconButton
+                      aria-label="Export client reviews"
+                      title="Export"
+                      onClick={exportClientReviews}
+                      sx={{
+                        width: 36,
+                        height: 36,
+                        border: "1px solid #e2e8f0",
+                        borderRadius: "12px",
+                        bgcolor: "#fff",
+                        color: "#0f172a",
+                        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.08)",
+                        "&:hover": { bgcolor: "#f8fafc" },
+                      }}
+                    >
+                      <FileDownloadOutlined />
+                    </IconButton>
+                  }
                   search={true}
-                  tableTitle="Client Reviews"
+                  hideToolbarDivider
                   searchColumn={"nameofreview"}
-                  data={reviews.map((review, index) => {
-                    const replyText =
-                      typeof review.reply === "string"
-                        ? review.reply
-                        : review.reply?.text || "";
-                    const hasReply = !!replyText;
-
-                    return {
-                      id: review._id,
-                      srno: index + 1,
-                      nameofreview: review.reviewerName,
-                      date: humanDate(review.createdAt),
-                      rate: review.rate,
-                      Reviews: review.review,
-                      replyText,
-                      action: hasReply ? "Replied" : "Reply Review",
-                    };
-                  })}
+                  data={clientReviewRows}
                   columns={reviewColumns}
                   loading={isReviewsLoading}
                 />
-              </PageFrame>
+              </div>
             </div>
           </>
         ) : activeTabKey === "clientCredit" ? (
           <div className="space-y-4">
-            <PageFrame>
-
-              <AgTable
+            <SummaryCards
+              columns={4}
+              cards={[
+                {
+                  label: "Total Monthly Credit",
+                  value: clientCreditSummary.monthly.toFixed(2),
+                  color: "#0A2472",
+                  iconBackground: "#EFF6FF",
+                  icon: SUMMARY_CARD_ICONS.CalendarMonthOutlined,
+                },
+                {
+                  label: "Total Consumed Credit",
+                  value: clientCreditSummary.consumed.toFixed(2),
+                  color: "#0A2472",
+                  iconBackground: "#EFF6FF",
+                  icon: SUMMARY_CARD_ICONS.AccessTimeOutlined,
+                },
+                {
+                  label: "Total Remaining Credit",
+                  value: clientCreditSummary.remaining.toFixed(2),
+                  color: "#0A2472",
+                  iconBackground: "#EFF6FF",
+                  icon: SUMMARY_CARD_ICONS.EventAvailableOutlined,
+                },
+                {
+                  label: "Total Credit Paid",
+                  value: clientCreditSummary.paid.toFixed(2),
+                  color: "#0A2472",
+                  iconBackground: "#EFF6FF",
+                  icon: SUMMARY_CARD_ICONS.CheckCircleOutline,
+                },
+              ]}
+            />
+              <div className="meeting-table-card meeting-table-title-toolbar">
+                <AgTable
                 toolbarDateControls={
                   <>
                     <div className="flex justify-center">
@@ -685,11 +810,27 @@ const Reviews = ({
                   </>
                 }
                 exportAction={
-                  <PrimaryButton title="Export" handleSubmit={() => exportClientCredits()} type="button" externalStyles="!bg-primary" padding="px-6 py-2" />
+                  <IconButton
+                    aria-label="Export client credits"
+                    title="Export"
+                    onClick={() => exportClientCredits()}
+                    sx={{
+                      width: 36,
+                      height: 36,
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "12px",
+                      bgcolor: "#fff",
+                      color: "#0f172a",
+                      boxShadow: "0 1px 3px rgba(15, 23, 42, 0.08)",
+                      "&:hover": { bgcolor: "#f8fafc" },
+                    }}
+                  >
+                    <FileDownloadOutlined />
+                  </IconButton>
                 }
                 showDateControls={false}
                 search={true}
-                tableTitle="Client Credits"
+                hideToolbarDivider
                 searchColumn={"clientName"}
                 data={clientCreditRows}
                 columns={clientCreditColumns}
@@ -713,15 +854,31 @@ const Reviews = ({
                 serverSearch
                 searchValue={creditSearch}
                 onSearchChange={handleCreditSearchChange}
-              />
-            </PageFrame>
+                />
+              </div>
           </div>
         ) : null}
       </div>
+      </PageFrame>
 
       <MuiModal
         open={openModal}
         onClose={handleCloseModal}
+        hideHeader={["reviewView", "reviewReply", "creditView"].includes(
+          modalType,
+        )}
+        widthClass={
+          ["reviewView", "creditView"].includes(modalType)
+            ? "w-[min(94vw,650px)]"
+            : modalType === "reviewReply"
+              ? "w-[min(94vw,780px)]"
+              : "w-2/5"
+        }
+        contentClassName={
+          ["reviewView", "creditView"].includes(modalType)
+            ? "flex min-h-0 flex-auto flex-col overflow-hidden p-0"
+            : "p-4 overflow-y-auto"
+        }
         title={
           modalType === "reviewReply"
             ? "Reply to Review"
@@ -733,15 +890,40 @@ const Reviews = ({
         }
       >
         {modalType === "reviewView" && (
-          <div className="space-y-4">
+          <div className="flex min-h-0 flex-auto flex-col border-t-4 border-[#1E3D73]">
+            <header className="flex shrink-0 items-center gap-3 border-b-2 border-[#c4c9d1] bg-white px-4 py-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
+                <MdOutlineEventNote aria-hidden="true" size={20} />
+              </div>
+              <h2 className="text-[1.5rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]">
+                Review Details
+              </h2>
+              <button
+                type="button"
+                aria-label="Close review details"
+                onClick={handleCloseModal}
+                className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
+              >
+                <IoMdClose size={19} />
+              </button>
+            </header>
+            <div className="grid min-h-0 w-full flex-auto auto-rows-max grid-cols-1 content-start gap-3 overflow-y-auto p-4">
+              <FormSection
+                title="Basic Information"
+                icon={MdOutlineEventNote}
+                bodyClassName={reviewDetailRowsClass}
+                fullWidth
+              >
             <DetalisFormatted title="User" detail={selectedData.nameofreview} />
             <DetalisFormatted title="Date" detail={selectedData.date} />
             <DetalisFormatted
               title="Rating"
               detail={
                 typeof selectedData.rate === "number"
-                  ? `${selectedData.rate.toFixed(2)} / 5`
-                  : selectedData.rate || "—"
+                  ? `⭐ ${selectedData.rate} out of 5`
+                  : selectedData.rate
+                    ? `⭐ ${selectedData.rate} out of 5`
+                    : "—"
               }
             />
             <DetalisFormatted title="Review" detail={selectedData.Reviews} />
@@ -749,62 +931,137 @@ const Reviews = ({
               title="Reply"
               detail={selectedData.replyText || "No reply yet"}
             />
+              </FormSection>
+            </div>
           </div>
         )}
 
         {modalType === "reviewReply" && (
-          <div className="space-y-5">
-            <div className="p-2 space-y-6">
-              <p className="font-pmedium text-subtitle">
-                {selectedData.nameofreview || "—"}
-              </p>
-              <p>
-                ⭐ {selectedData.rate} <small> out of 5</small>
-              </p>
-              <p className="text-sm text-content">
-                {selectedData.Reviews || "—"}
-              </p>
-            </div>
-
-            <form
-              onSubmit={handleSubmit(replyReview)}
-              className="flex flex-col gap-4"
+          <div className="relative [&_.shared-form-page]:!p-0 [&_.shared-form-frame]:!rounded-none [&_.shared-form-frame]:!border-0 [&_.shared-form-frame]:!p-0">
+            <div
+              aria-hidden="true"
+              className="absolute -left-4 -right-4 -top-4 h-1 bg-[#1E3D73]"
+            />
+            <button
+              type="button"
+              aria-label="Close reply to review form"
+              onClick={handleCloseModal}
+              className="absolute right-0 top-2 z-30 rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
             >
-              <Controller
-                name="reply"
-                control={control}
-                rules={{
-                  required: "Please add a review",
-                  validate: {
-                    noOnlyWhitespace,
-                  },
-                }}
-                render={({ field }) => (
-                  <TextField
-                    {...field}
-                    type="text"
-                    label="Reply"
-                    fullWidth
-                    error={!!errors.reply}
-                    helperText={errors.reply?.message}
-                    multiline
-                    rows={5}
-                  />
-                )}
-              />
+              <IoMdClose size={19} />
+            </button>
+            <FormLayout
+              title="Reply to Review"
+              icon={MdOutlineEventNote}
+              onSubmit={handleSubmit(replyReview)}
+              actions={
+                <div className="shared-form-actions">
+                  <button
+                    type="button"
+                    className="shared-form-action-button shared-form-reset-button"
+                    onClick={() =>
+                      reset({
+                        reply: "",
+                        monthlyCredit: "",
+                        consumedCredit: "",
+                      })
+                    }
+                  >
+                    <LuRotateCcw aria-hidden="true" />
+                    <span>Reset</span>
+                  </button>
+                  <div className="shared-form-primary-actions">
+                    <PrimaryButton
+                      title="Submit"
+                      type="submit"
+                      icon={LuSend}
+                      isLoading={isReplyReviewPending}
+                      disabled={isReplyReviewPending}
+                    />
+                  </div>
+                </div>
+              }
+            >
+              <FormSection
+                title="Review Information"
+                icon={MdOutlineEventNote}
+                bodyClassName={reviewDetailRowsClass}
+                fullWidth
+              >
+                <DetalisFormatted
+                  title="User"
+                  detail={selectedData.nameofreview || "—"}
+                />
+                <DetalisFormatted
+                  title="Rating"
+                  detail={
+                    selectedData.rate || selectedData.rate === 0
+                      ? `⭐ ${selectedData.rate} out of 5`
+                      : "—"
+                  }
+                />
+                <DetalisFormatted
+                  title="Review"
+                  detail={selectedData.Reviews || "—"}
+                />
+              </FormSection>
 
-              <PrimaryButton
-                title={"Submit"}
-                type={"submit"}
-                isLoading={isReplyReviewPending}
-                disabled={isReplyReviewPending}
-              />
-            </form>
+              <FormSection
+                title="Your Reply"
+                icon={MdOutlineEventNote}
+                fullWidth
+              >
+                <Controller
+                  name="reply"
+                  control={control}
+                  rules={{
+                    required: "Please add a review",
+                    validate: { noOnlyWhitespace },
+                  }}
+                  render={({ field }) => (
+                    <TextField
+                      {...field}
+                      type="text"
+                      label="Reply"
+                      size="small"
+                      fullWidth
+                      error={!!errors.reply}
+                      helperText={errors.reply?.message}
+                      multiline
+                      rows={5}
+                    />
+                  )}
+                />
+              </FormSection>
+            </FormLayout>
           </div>
         )}
 
         {modalType === "creditView" && (
-          <div className="space-y-4">
+          <div className="flex min-h-0 flex-auto flex-col border-t-4 border-[#1E3D73]">
+            <header className="flex shrink-0 items-center gap-3 border-b-2 border-[#c4c9d1] bg-white px-4 py-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
+                <MdOutlineEventNote aria-hidden="true" size={20} />
+              </div>
+              <h2 className="text-[1.5rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]">
+                Client Credit Details
+              </h2>
+              <button
+                type="button"
+                aria-label="Close client credit details"
+                onClick={handleCloseModal}
+                className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
+              >
+                <IoMdClose size={19} />
+              </button>
+            </header>
+            <div className="grid min-h-0 w-full flex-auto auto-rows-max grid-cols-1 content-start gap-3 overflow-y-auto p-4">
+              <FormSection
+                title="Basic Information"
+                icon={MdOutlineEventNote}
+                bodyClassName={reviewDetailRowsClass}
+                fullWidth
+              >
             <DetalisFormatted
               title="Client Name"
               detail={selectedData.clientName}
@@ -822,7 +1079,12 @@ const Reviews = ({
               title="Remaining Credit"
               detail={selectedData.remainingCredit}
             />
-            <DetalisFormatted title="Credits Paid" detail={selectedData.creditsPaid} />
+            <DetalisFormatted
+              title="Credits Paid"
+              detail={selectedData.creditsPaid}
+            />
+              </FormSection>
+            </div>
           </div>
         )}
 

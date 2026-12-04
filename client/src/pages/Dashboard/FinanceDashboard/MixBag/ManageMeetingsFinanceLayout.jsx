@@ -1,5 +1,6 @@
 
 import TabLayout from "../../../../components/Tabs/TabLayout";
+import PageFrame from "../../../../components/Pages/PageFrame";
 import { PERMISSIONS } from "../../../../constants/permissions";
 
 const ManageMeetingsFinanceLayout = () => {
@@ -24,12 +25,19 @@ const tabs = [
 ];
 
   return (
-    <TabLayout
-      basePath="/app/dashboard/finance-dashboard/mix-bag/manage-meetings"
-      defaultTabPath="internal-meetings"
-      tabs={tabs}
-      hideTabsCondition={(pathname) => pathname.includes("internal-meetings/")}
-    />
+    <PageFrame className="mx-4 mt-4 min-w-0 max-w-full flex-none overflow-visible">
+      <h1 className="mb-4 font-pmedium text-title uppercase text-[#1E3D73]">
+        Manage Meetings
+      </h1>
+      <TabLayout
+        basePath="/app/dashboard/finance-dashboard/mix-bag/manage-meetings"
+        defaultTabPath="internal-meetings"
+        tabs={tabs}
+        containerClassName="p-0"
+        contentClassName="pt-8 pb-0"
+        hideTabsCondition={(pathname) => pathname.includes("internal-meetings/")}
+      />
+    </PageFrame>
   );
 };
 

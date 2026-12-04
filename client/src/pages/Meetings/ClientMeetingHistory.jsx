@@ -11,13 +11,24 @@ import AgTable from "../../components/AgTable";
 import TableDateFilter from "../../components/TableDateFilter";
 import { toUtcDayBoundary } from "../../utils/dateRange";
 import PageFrame from "../../components/Pages/PageFrame";
-import PrimaryButton from "../../components/PrimaryButton";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { getMeetingDisplayStatus } from "../../utils/meetingStatus";
 import MeetingStatusChip from "./MeetingStatusChip";
 import MeetingPaymentModal from "./MeetingPaymentModal";
+import { IoMdClose } from "react-icons/io";
+import { IoArrowBackCircle } from "react-icons/io5";
+import { MdOutlineEventNote } from "react-icons/md";
+import { FaCcAmazonPay } from "react-icons/fa";
 
 const formatDate = (date) => dayjs(date).format("DD MMM YYYY");
+
+const MEETING_STATUS_TABS = [
+  { label: "All", value: "all" },
+  { label: "Upcoming", value: "upcoming" },
+  { label: "Ongoing", value: "ongoing" },
+  { label: "Completed", value: "completed" },
+  { label: "Cancel", value: "cancel" },
+];
 
 export default function ClientMeetingHistory({
   clientId,
@@ -30,6 +41,7 @@ export default function ClientMeetingHistory({
   const [paymentBatch, setPaymentBatch] = useState(null);
   const [viewMeeting, setViewMeeting] = useState(null);
   const [selection, setSelection] = useState(null);
+  const [activeStatusTab, setActiveStatusTab] = useState("all");
   const startDate = selection
     ? toUtcDayBoundary(selection.startDate)
     : initialStartDate;
@@ -52,7 +64,13 @@ export default function ClientMeetingHistory({
     ],
     queryFn: async () => {
       const response = await axios.get("/api/meetings/get-meetings", {
-        params: { type: "internal", clientId, startDate, endDate },
+        params: {
+          type: "internal",
+          clientId,
+          startDate,
+          endDate,
+          includeInternalPaymentRevenue: true,
+        },
       });
       return response.data;
     },
@@ -129,6 +147,75 @@ export default function ClientMeetingHistory({
     [],
   );
 
+  const statusFilteredRows = useMemo(() => {
+    if (activeStatusTab === "all") return rows;
+
+    const selectedStatus =
+      activeStatusTab === "cancel" ? "cancelled" : activeStatusTab;
+
+    return rows.filter(
+      (meeting) =>
+        String(meeting.displayMeetingStatus || meeting.meetingStatus || "")
+          .trim()
+          .toLowerCase() === selectedStatus,
+    );
+  }, [activeStatusTab, rows]);
+
+  const paymentDetails = useMemo(() => {
+    if (!viewMeeting) return null;
+    const revenue = viewMeeting.paymentRevenue;
+    const toFiniteNumber = (value) => {
+      if (value === null || value === undefined || value === "") return null;
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    };
+    const isPaid =
+      viewMeeting.paymentStatus === true ||
+      String(viewMeeting.paymentStatus ?? "").trim().toLowerCase() === "paid" ||
+      Boolean(revenue);
+    const overageFromEntries = (viewMeeting.creditOverages ?? []).reduce(
+      (total, entry) => total + Number(entry.credits || 0),
+      0,
+    );
+    const uncoveredCredits =
+      toFiniteNumber(viewMeeting.overageCredits) ?? overageFromEntries;
+    const revenueAmount = toFiniteNumber(revenue?.totalAmount);
+    const meetingAmount = toFiniteNumber(viewMeeting.paymentAmount);
+    const paymentBaseAmount = toFiniteNumber(viewMeeting.paymentBaseAmount);
+    const paymentGstAmount = toFiniteNumber(viewMeeting.paymentGstAmount);
+    const discountAmount = toFiniteNumber(viewMeeting.discountAmount) ?? 0;
+    const calculatedAmount =
+      paymentBaseAmount !== null || paymentGstAmount !== null
+        ? Math.max((paymentBaseAmount ?? 0) - discountAmount, 0) +
+          (paymentGstAmount ?? 0)
+        : null;
+    const proof = viewMeeting.paymentProof || revenue?.proof;
+    const paymentProof =
+      typeof proof === "string" ? proof : proof?.link || proof?.url || null;
+    const paymentRequired = Boolean(
+      viewMeeting.creditsExceeded ||
+        viewMeeting.toPay ||
+        uncoveredCredits > 0 ||
+        revenue ||
+        paymentBaseAmount !== null ||
+        paymentGstAmount !== null ||
+        meetingAmount !== null,
+    );
+
+    return {
+      uncoveredCredits,
+      paymentStatus: paymentRequired
+        ? isPaid
+          ? "Paid"
+          : "Unpaid"
+        : "Not Required",
+      paymentMode:
+        viewMeeting.paymentMode || revenue?.paymentMode || "N/A",
+      totalAmount: revenueAmount ?? meetingAmount ?? calculatedAmount ?? 0,
+      paymentProof,
+    };
+  }, [viewMeeting]);
+
   const outstanding = rows.filter((meeting) => meeting.canPay);
   const openPayment = () => {
     const sumCurrency = (field) =>
@@ -163,87 +250,135 @@ export default function ClientMeetingHistory({
   return (
     <PageFrame>
       <div className="mb-4 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-primary">Meeting History</h1>
-        <PrimaryButton title="Back" type="button" handleSubmit={onBack} />
+        <h1 className="font-pmedium text-title uppercase text-primary">
+          MEETING HISTORY
+        </h1>
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to client credits"
+          title="Back"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#0A2472] bg-[#0A2472] text-white shadow-sm transition-colors hover:bg-[#081d5b]"
+        >
+          <IoArrowBackCircle size={25} aria-hidden="true" />
+        </button>
       </div>
 
       {isError || !hasDateRange ? (
         <p className="p-4 text-red-600">Unable to fetch meeting history.</p>
       ) : (
-        <AgTable
-          data={rows}
-          columns={columns}
-          loading={isPending}
-          search
-          toolbarDateControls={
-            <TableDateFilter
-              fields={[{ field: "meetingDates", label: "Meeting Date" }]}
-              field="meetingDates"
-              range={{
-                startDate: dayjs(startDate).toDate(),
-                endDate: dayjs(endDate).subtract(1, "millisecond").toDate(),
-              }}
-              onChange={setSelection}
-              showClearButton={false}
-            />
-          }
-          toolbarActions={
-            <PrimaryButton
-              title="Pay"
-              type="button"
-              disabled={!outstanding.length}
-              handleSubmit={openPayment}
-            />
-          }
-          exportData
-          tableHeight={480}
-        />
+        <div className="meeting-table-card meeting-table-title-toolbar [&_.table-toolbar]:!pt-4">
+          <AgTable
+            data={statusFilteredRows}
+            columns={columns}
+            loading={isPending}
+            search
+            toolbarTabs={MEETING_STATUS_TABS}
+            activeToolbarTab={activeStatusTab}
+            onToolbarTabChange={setActiveStatusTab}
+            toolbarDateControls={
+              <TableDateFilter
+                fields={[{ field: "meetingDates", label: "Meeting Date" }]}
+                field="meetingDates"
+                range={{
+                  startDate: dayjs(startDate).toDate(),
+                  endDate: dayjs(endDate).subtract(1, "millisecond").toDate(),
+                }}
+                onChange={setSelection}
+                showClearButton={false}
+              />
+            }
+            toolbarActions={
+              <button
+                type="button"
+                disabled={!outstanding.length}
+                onClick={openPayment}
+                aria-label="Pay outstanding meeting credits"
+                title={
+                  outstanding.length
+                    ? "Pay outstanding meeting credits"
+                    : "No outstanding payment"
+                }
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#0A2472] bg-[#0A2472] text-white shadow-sm transition-colors hover:bg-[#081d5b] disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none"
+              >
+                <FaCcAmazonPay size={23} aria-hidden="true" />
+              </button>
+            }
+            exportData
+            exportButtonExternalStyles="!border-slate-200 !bg-white !text-slate-900 hover:!bg-slate-50"
+            tableHeight={480}
+            rowHeight={46}
+            hideHeaderDivider
+          />
+        </div>
       )}
 
       <MuiModal
         open={Boolean(viewMeeting)}
-        title="Meeting Details"
         onClose={() => setViewMeeting(null)}
+        hideHeader
+        widthClass="w-[min(94vw,650px)]"
+        contentClassName="overflow-hidden p-0"
       >
         {viewMeeting && (
-          <InternalMeetingDetails meeting={viewMeeting}>
-            {viewMeeting.creditsExceeded && viewMeeting.overageCredits > 0 && (
-              <>
-                <div className="pt-4 font-bold">Payment Details</div>
+          <div className="border-t-4 border-[#1E3D73]">
+            <header className="flex shrink-0 items-center gap-3 border-b-2 border-[#c4c9d1] bg-white px-4 py-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
+                <MdOutlineEventNote aria-hidden="true" size={20} />
+              </div>
+              <h2 className="text-[1.5rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]">
+                Meeting Details
+              </h2>
+              <button
+                type="button"
+                aria-label="Close meeting details"
+                onClick={() => setViewMeeting(null)}
+                className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
+              >
+                <IoMdClose size={19} />
+              </button>
+            </header>
+            <div
+              className="overflow-y-auto p-4"
+              style={{ maxHeight: "calc(90vh - 76px)" }}
+            >
+              <InternalMeetingDetails meeting={viewMeeting}>
                 <DetalisFormatted
                   title="Uncovered Credits"
-                  detail={viewMeeting.overageCredits}
+                  detail={String(paymentDetails.uncoveredCredits)}
                 />
                 <DetalisFormatted
                   title="Payment Status"
-                  detail={viewMeeting.paymentStatus}
+                  detail={paymentDetails.paymentStatus}
                 />
                 <DetalisFormatted
                   title="Payment Mode"
-                  detail={viewMeeting.paymentMode || "N/A"}
+                  detail={paymentDetails.paymentMode}
                 />
                 <DetalisFormatted
                   title="Total Amount"
-                  detail={`INR ${inrFormat(viewMeeting.paymentAmount)}`}
+                  detail={`INR ${inrFormat(paymentDetails.totalAmount)}`}
                 />
-                {viewMeeting.paymentProof && (
-                  <DetalisFormatted
-                    title="Payment Proof"
-                    detail={
+                <DetalisFormatted
+                  title="Payment Proof"
+                  detail={
+                    paymentDetails.paymentProof ? (
                       <a
-                        href={viewMeeting.paymentProof}
+                        href={paymentDetails.paymentProof}
                         target="_blank"
                         rel="noreferrer"
                         className="text-primary underline"
                       >
                         View File
                       </a>
-                    }
-                  />
-                )}
-              </>
-            )}
-          </InternalMeetingDetails>
+                    ) : (
+                      "N/A"
+                    )
+                  }
+                />
+              </InternalMeetingDetails>
+            </div>
+          </div>
         )}
       </MuiModal>
 

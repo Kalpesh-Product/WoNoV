@@ -10,7 +10,8 @@ import { AgGridReact } from "ag-grid-react";
 import { createPortal } from "react-dom";
 import "ag-grid-community/styles/ag-grid.css";
 import "ag-grid-community/styles/ag-theme-quartz.css";
-import { TextField, MenuItem, Chip, Pagination } from "@mui/material";
+import { TextField, MenuItem, Chip, Pagination, IconButton } from "@mui/material";
+import { FileDownloadOutlined } from "@mui/icons-material";
 import MuiAside from "./MuiAside";
 import PrimaryButton from "./PrimaryButton";
 import SecondaryButton from "./SecondaryButton";
@@ -30,6 +31,8 @@ import {
   getAdvancedFilterColumns,
   shouldShowTableDateFilter,
 } from "../utils/tableFilters";
+
+const EMPTY_TOOLBAR_TABS = [];
 
 const selectedCountChipSx = {
   backgroundColor: "#1E3D73",
@@ -66,6 +69,10 @@ const AgTableComponent = React.memo(
     showDateControls,
     toolbarDateControls,
     toolbarActions,
+    toolbarTabs = EMPTY_TOOLBAR_TABS,
+    activeToolbarTab,
+    onToolbarTabChange,
+    bookRoomAction,
     compactToolbar = false,
     dateRangePlaceholders = false,
     tableTitle,
@@ -82,6 +89,7 @@ const AgTableComponent = React.memo(
     searchBottomContent,
     tableHeight = 400,
     gridHeight = 440,
+    rowHeight = 50,
     fillAvailableHeight = false,
     enableCheckbox, // ✅ New prop to enable checkboxes
     getRowStyle,
@@ -155,9 +163,59 @@ const AgTableComponent = React.memo(
       if (tableRef) tableRef.current = instance;
     }, [tableRef]);
     const toolbarRef = useRef(null);
+    const toolbarSearchRef = useRef(null);
+    const toolbarTabRefs = useRef({});
     const toolbarDateRef = useRef(null);
     const toolbarActionsRef = useRef(null);
     const [stackToolbar, setStackToolbar] = useState(false);
+    const normalizedToolbarTabs = useMemo(
+      () => toolbarTabs.map((tab) =>
+        typeof tab === "string"
+          ? { label: tab, value: tab }
+          : { ...tab, label: tab.label ?? tab.value, value: tab.value ?? tab.label },
+      ),
+      [toolbarTabs],
+    );
+    const [internalToolbarTab, setInternalToolbarTab] = useState(
+      () => normalizedToolbarTabs[0]?.value ?? "",
+    );
+    const selectedToolbarTab = activeToolbarTab ?? internalToolbarTab;
+    const [toolbarTabIndicator, setToolbarTabIndicator] = useState({
+      left: 0,
+      top: 0,
+      width: 0,
+      height: 0,
+    });
+
+    const updateToolbarTabIndicator = useCallback(() => {
+      const activeTabNode = toolbarTabRefs.current[selectedToolbarTab];
+      if (!activeTabNode) return;
+      setToolbarTabIndicator({
+        left: activeTabNode.offsetLeft,
+        top: activeTabNode.offsetTop,
+        width: activeTabNode.offsetWidth,
+        height: activeTabNode.offsetHeight,
+      });
+    }, [selectedToolbarTab]);
+
+    useEffect(() => {
+      if (!normalizedToolbarTabs.length) return undefined;
+      const frameId = requestAnimationFrame(updateToolbarTabIndicator);
+      window.addEventListener("resize", updateToolbarTabIndicator);
+      return () => {
+        cancelAnimationFrame(frameId);
+        window.removeEventListener("resize", updateToolbarTabIndicator);
+      };
+    }, [normalizedToolbarTabs, updateToolbarTabIndicator]);
+
+    useEffect(() => {
+      if (
+        normalizedToolbarTabs.length &&
+        !normalizedToolbarTabs.some((tab) => tab.value === selectedToolbarTab)
+      ) {
+        setInternalToolbarTab(normalizedToolbarTabs[0].value);
+      }
+    }, [normalizedToolbarTabs, selectedToolbarTab]);
     const previousServerPageRef = useRef(paginationPage);
     const previousSelectionResetKeyRef = useRef(selectionResetKey);
 
@@ -168,6 +226,10 @@ const AgTableComponent = React.memo(
     }, [selectionResetKey]);
 
     useEffect(() => {
+      if (normalizedToolbarTabs.length) {
+        setStackToolbar(false);
+        return;
+      }
       if (!toolbarRef.current || typeof ResizeObserver === "undefined") return;
       const measure = () => {
         if (!toolbarRef.current) return;
@@ -192,7 +254,11 @@ const AgTableComponent = React.memo(
         setStackToolbar(
           shouldStackTableToolbar({
             width: toolbarRef.current.clientWidth,
-            searchWidth: showTableControls && search ? (compactToolbar ? 210 : 280) : 0,
+            searchWidth: normalizedToolbarTabs.length
+              ? toolbarSearchRef.current?.scrollWidth || 0
+              : showTableControls && search
+                ? (compactToolbar ? 210 : 280)
+                : 0,
             dateWidth,
             actionsWidth,
             gap: compactToolbar ? 8 : 12,
@@ -208,6 +274,7 @@ const AgTableComponent = React.memo(
     }, [
       showTableControls,
       search,
+      normalizedToolbarTabs,
       toolbarDateControls,
       toolbarActions,
       compactToolbar,
@@ -447,10 +514,10 @@ const AgTableComponent = React.memo(
       exportAction !== undefined ? (
         exportAction
       ) : exportData ? (
-        <PrimaryButton
-          title={"Export"}
-          externalStyles={exportButtonExternalStyles}
-          handleSubmit={() => {
+        <IconButton
+          aria-label="Export table"
+          title="Export"
+          onClick={() => {
             if (gridRef.current) {
               gridRef.current.api.exportDataAsCsv({
                 fileName: `${tableTitle || "table-data"}.csv`,
@@ -460,7 +527,20 @@ const AgTableComponent = React.memo(
               });
             }
           }}
-        />
+          sx={{
+            width: 36,
+            height: 36,
+            border: "1px solid #0A2472",
+            borderRadius: "12px",
+            bgcolor: "#0A2472",
+            color: "#fff",
+            boxShadow: "0 1px 3px rgba(15, 23, 42, 0.12)",
+            "&:hover": { bgcolor: "#081d5b" },
+          }}
+          className={exportButtonExternalStyles}
+        >
+          <FileDownloadOutlined />
+        </IconButton>
       ) : (
         ""
       );
@@ -540,7 +620,7 @@ const AgTableComponent = React.memo(
       >
         {!hideTitle && tableTitle && (
           titleCenterContent ? (
-            <div className="grid grid-cols-1 items-center gap-3 pb-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <div className="meeting-table-main-heading grid grid-cols-1 items-center gap-3 pb-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
               <span className="font-pmedium text-title uppercase text-primary">
                 {tableTitle}
               </span>
@@ -548,7 +628,7 @@ const AgTableComponent = React.memo(
               <div className="justify-self-end">{titleRightContent}</div>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
+            <div className="meeting-table-main-heading flex flex-wrap items-center justify-between gap-3 pb-4">
               <span className="font-pmedium text-title uppercase text-primary">
                 {tableTitle}
               </span>
@@ -577,6 +657,8 @@ const AgTableComponent = React.memo(
           exportData ||
           exportAction ||
           toolbarActions ||
+          normalizedToolbarTabs.length > 0 ||
+          bookRoomAction ||
           searchRowActions ||
           buttonTitle ||
           headerActions ||
@@ -585,9 +667,54 @@ const AgTableComponent = React.memo(
             ref={toolbarRef}
             data-stacked={stackToolbar || undefined}
             data-compact={compactToolbar || undefined}
-            className={`table-toolbar grid w-full min-w-0 max-w-full items-center py-2 ${compactToolbar ? "gap-2" : "gap-3"}`}
+            data-has-tabs={normalizedToolbarTabs.length > 0 || undefined}
+            className={`table-toolbar grid w-full min-w-0 max-w-full items-center bg-[#f5f7fa] py-2 ${compactToolbar ? "gap-2" : "gap-3"}`}
           >
-            {showTableControls && search ? (
+            {normalizedToolbarTabs.length > 0 ? (
+              <div
+                ref={toolbarSearchRef}
+                className="table-toolbar-search relative flex min-w-0 flex-nowrap items-center gap-2"
+                role="tablist"
+                aria-label="Table status filters"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute rounded-xl bg-[#0A2472] shadow-md shadow-[#0A2472]/40 transition-all duration-500 ease-out"
+                  style={{
+                    left: toolbarTabIndicator.left,
+                    top: toolbarTabIndicator.top,
+                    width: toolbarTabIndicator.width,
+                    height: toolbarTabIndicator.height,
+                    opacity: toolbarTabIndicator.width ? 1 : 0,
+                  }}
+                />
+                {normalizedToolbarTabs.map((tab) => {
+                  const isSelected = selectedToolbarTab === tab.value;
+                  return (
+                    <button
+                      key={tab.value}
+                      ref={(node) => {
+                        toolbarTabRefs.current[tab.value] = node;
+                      }}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        setInternalToolbarTab(tab.value);
+                        onToolbarTabChange?.(tab.value);
+                      }}
+                      className={`relative z-10 shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-pmedium transition-all duration-200 ${
+                        isSelected
+                          ? "text-white"
+                          : "bg-[#f3f6fc] text-[#1E3D73] shadow-[inset_0_0_0_1px_rgba(30,61,115,0.05)] hover:bg-[#eaf2ff] hover:shadow-[inset_0_0_0_1px_rgba(30,61,115,0.12)]"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : showTableControls && search ? (
               <div className="table-toolbar-search flex min-w-0 flex-wrap items-center gap-3">
                 <TextField
                   label="Search"
@@ -652,6 +779,20 @@ const AgTableComponent = React.memo(
               ref={toolbarActionsRef}
               className={`table-toolbar-actions flex w-max min-w-0 max-w-full flex-wrap items-center justify-end justify-self-end ${compactToolbar ? "gap-2" : "gap-4"}`}
             >
+              {normalizedToolbarTabs.length > 0 && showTableControls && search && (
+                <TextField
+                  label="Search"
+                  variant="outlined"
+                  size="small"
+                  value={searchQuery}
+                  onChange={handleSearch}
+                  placeholder="Search"
+                  sx={{ width: "100%", maxWidth: compactToolbar ? 160 : 180, minWidth: 0 }}
+                  InputProps={{
+                    startAdornment: <IoIosSearch size={20} style={{ marginRight: 8 }} />,
+                  }}
+                />
+              )}
               {buttonTitle && (
                 <PrimaryButton
                   title={buttonTitle}
@@ -683,15 +824,25 @@ const AgTableComponent = React.memo(
               !filterableColumns.length ? (
                 ""
               ) : (
-                <button
-                  type="button"
+                <IconButton
                   aria-label="Advanced filter"
-                  className="p-2 hover:bg-gray-200 cursor-pointer rounded-full border-[1px] border-borderGray"
+                  title="Advanced filter"
                   onClick={() => setFilterDrawerOpen(true)}
+                  sx={{
+                    width: 36,
+                    height: 36,
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "12px",
+                    bgcolor: "#fff",
+                    color: "#0f172a",
+                    boxShadow: "0 1px 3px rgba(15, 23, 42, 0.08)",
+                    "&:hover": { bgcolor: "#f8fafc" },
+                  }}
                 >
                   <IoFilter />
-                </button>
+                </IconButton>
               )}
+              {bookRoomAction}
             </div>
           </div>
         )}
@@ -795,7 +946,7 @@ const AgTableComponent = React.memo(
             // paginationPageSize={false}
             suppressCellSelection={false}
             enableCellTextSelection={true}
-            rowHeight={50}
+            rowHeight={rowHeight}
             rowSelection={
               enableCheckbox ? (checkAll ? "multiple" : "single") : rowSelection
             }

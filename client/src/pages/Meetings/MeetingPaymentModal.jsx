@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { MenuItem, TextField } from "@mui/material";
+import { Button, MenuItem, TextField } from "@mui/material";
+import { Replay } from "@mui/icons-material";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -7,6 +8,8 @@ import MuiModal from "../../components/MuiModal";
 import PrimaryButton from "../../components/PrimaryButton";
 import UploadFileInput from "../../components/UploadFileInput";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
+import { IoMdClose } from "react-icons/io";
+import { MdOutlinePayments } from "react-icons/md";
 
 const calculatePaymentDetails = (meeting, meetingRoom, discount, isBatch) => {
   const isInternal = meeting.meetingType === "Internal";
@@ -58,6 +61,7 @@ export default function MeetingPaymentModal({ meeting: paymentMeeting, batch, on
     formState: { errors: paymentErrors },
     setValue: setPaymentValue,
     watch: paymentWatch,
+    reset: resetPayment,
   } = useForm({
     defaultValues: {
       amount: "",
@@ -83,6 +87,31 @@ export default function MeetingPaymentModal({ meeting: paymentMeeting, batch, on
     },
     enabled: !isInternal && !!paymentMeeting?.roomName,
   });
+
+  const handleResetPayment = () => {
+    const discountAmount =
+      paymentMeeting.discountAmount ?? paymentMeeting.paymnetDiscountAmount ?? 0;
+    const details = calculatePaymentDetails(
+      paymentMeeting,
+      room,
+      Number(discountAmount),
+      isBatch,
+    );
+    resetPayment({
+      amount: details?.amount ?? paymentMeeting.paymentBaseAmount ?? "",
+      paymentType: paymentMeeting.paymentMode || "",
+      paymentStatus: isBatch
+        ? "Paid"
+        : paymentMeeting.paymentStatus === true
+          ? "Paid"
+          : paymentMeeting.paymentStatus || "",
+      paymentProof: "",
+      discountAmount,
+      discountPercentage: details?.discountPercentage ?? "0.00",
+      gstAmount: details?.gstAmount ?? paymentMeeting.paymentGstAmount ?? "",
+      finalAmount: details?.finalAmount ?? paymentMeeting.paymentAmount ?? "",
+    });
+  };
 
   const { isPending: isPaymentPending, mutate: updatePayment } = useMutation({
     mutationKey: ["meeting-payment"],
@@ -135,10 +164,12 @@ export default function MeetingPaymentModal({ meeting: paymentMeeting, batch, on
     <MuiModal
       open
       onClose={onClose}
-      title={isBatch ? "Payment Details" : "Update Payment Details"}
+      hideHeader
+      widthClass="w-[min(94vw,760px)]"
+      contentClassName="flex min-h-0 flex-auto flex-col overflow-hidden p-0"
     >
       <form
-        className="flex flex-col gap-4"
+        className="flex min-h-0 flex-auto flex-col overflow-hidden border-t-4 border-[#1E3D73]"
         onSubmit={handlePaymentSubmit((data) => {
           const formData = new FormData();
 
@@ -173,9 +204,37 @@ export default function MeetingPaymentModal({ meeting: paymentMeeting, batch, on
           updatePayment(formData);
         })}
       >
-        {batch && <p>{batch.dateLabel} ({batch.meetingIds.length} outstanding meetings)</p>}
-        {isInternal && <p>Uncovered credits: {paymentMeeting.overageCredits}</p>}
-        <div className="flex gap-4 items-center">
+        <header className="flex shrink-0 items-center gap-3 border-b-2 border-[#c4c9d1] bg-white px-4 py-4">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
+            <MdOutlinePayments aria-hidden="true" size={20} />
+          </div>
+          <h2 className="text-[1.35rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]">
+            {isBatch ? "Payment Details" : "Update Payment Details"}
+          </h2>
+          <button
+            type="button"
+            aria-label="Close payment details"
+            onClick={onClose}
+            className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors hover:bg-[#fee2e2] hover:text-[#dc2626]"
+          >
+            <IoMdClose size={19} />
+          </button>
+        </header>
+
+        <div className="min-h-0 flex-auto space-y-4 overflow-y-auto bg-white p-5">
+          {(batch || isInternal) && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#d1d7e0] bg-[#f3f5f8] px-4 py-3 text-sm text-slate-700">
+              {batch && <span>{batch.dateLabel} ({batch.meetingIds.length} outstanding meetings)</span>}
+              {isInternal && <span>Uncovered credits: {paymentMeeting.overageCredits}</span>}
+            </div>
+          )}
+
+          <section className="overflow-hidden rounded-xl border border-[#d1d7e0]">
+            <div className="bg-[#e7ebf0] px-4 py-3">
+              <h3 className="font-pmedium text-black">Payment Details</h3>
+            </div>
+            <div className="space-y-4 p-4">
+        <div className="flex flex-col items-center gap-4 sm:flex-row">
           <Controller
             name="amount"
             control={paymentControl}
@@ -212,7 +271,7 @@ export default function MeetingPaymentModal({ meeting: paymentMeeting, batch, on
           />
         </div>
 
-        <div className="flex gap-4 items-center">
+        <div className="flex flex-col items-center gap-4 sm:flex-row">
           <Controller
             name="discountAmount"
             control={paymentControl}
@@ -270,7 +329,7 @@ export default function MeetingPaymentModal({ meeting: paymentMeeting, batch, on
             />
           )}
         />
-        <div className="flex gap-4 items-center">
+        <div className="flex flex-col items-center gap-4 sm:flex-row">
           <Controller
             name="paymentType"
             control={paymentControl}
@@ -332,14 +391,25 @@ export default function MeetingPaymentModal({ meeting: paymentMeeting, batch, on
             format & Name as : DD-MM-YYYY_(Customer Name)" )
           </p>
         </div>
-        <div className="flex justify-center">
+            </div>
+          </section>
+        </div>
+        <footer className="flex shrink-0 justify-between gap-3 border-t border-[#d1d7e0] bg-white px-5 py-4">
+          <Button
+            type="button"
+            variant="outlined"
+            startIcon={<Replay />}
+            onClick={handleResetPayment}
+            sx={{ color: "#1E3D73", borderColor: "#1E3D73", textTransform: "none" }}
+          >
+            Reset
+          </Button>
           <PrimaryButton
             disabled={isPaymentPending}
-            className="w-full"
             title={"Save Payment Details"}
             type={"submit"}
           />
-        </div>
+        </footer>
       </form>
     </MuiModal>
   );

@@ -24,6 +24,8 @@ import { FiExternalLink } from "react-icons/fi";
 import useAuth from "../hooks/useAuth";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { queryClient } from "../main";
+import PageFrame from "../components/Pages/PageFrame";
+import { FormSection } from "../components/Forms/FormLayout";
 
 const MODULE_STYLES = [
   {
@@ -287,8 +289,8 @@ const Notifications = () => {
 
   return (
     <div className="w-full p-4 md:p-6">
-      {/* Hero banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#edf4ff] via-[#f7faff] to-[#e8f4fc] py-8 pl-6 pr-6 md:py-10 md:pr-10">
+      <PageFrame className="bg-white shadow-[0_2px_10px_rgba(15,23,42,0.05)]">
+      <div className="shared-form-section relative overflow-hidden !rounded-xl bg-gradient-to-r from-[#edf4ff] via-[#f7faff] to-[#e8f4fc] py-8 pl-6 pr-6 md:py-10 md:pr-10">
         <svg
           aria-hidden="true"
           viewBox="0 0 1380 160"
@@ -322,8 +324,9 @@ const Notifications = () => {
         </div>
       </div>
 
+      <div className="mt-6">
       {/* Tabs + mark all */}
-      <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-1 shadow-sm md:flex-row md:items-center md:justify-between">
+      <div className="shared-form-section flex flex-col gap-3 !overflow-visible px-3 py-1 md:flex-row md:items-center md:justify-between">
         <div className="relative flex flex-wrap items-center gap-2 md:gap-6">
           <span
             aria-hidden="true"
@@ -444,13 +447,14 @@ const Notifications = () => {
         ) : (
           SECTIONS.filter((section) => grouped[section].length > 0).map(
             (section) => (
-              <div key={section} className="mb-6">
-                <div className="flex items-center gap-3">
-                  <FaCalendarAlt size={18} className="text-[#31598F]" />
-                  <h2 className="text-xl font-pbold tracking-tight text-[#1E3D73]">{section}</h2>
-                </div>
-
-                <div className="relative mt-4 pl-9">
+              <FormSection
+                key={section}
+                title={section}
+                icon={FaCalendarAlt}
+                className="mb-4 last:mb-0"
+                bodyClassName="!block !p-4"
+              >
+                <div className="relative pl-9">
                   <div className="absolute bottom-4 left-[17px] top-2 w-px bg-slate-200" />
                   {grouped[section].map((notification) => {
                     const unread = isUnread(notification);
@@ -529,11 +533,13 @@ const Notifications = () => {
                     );
                   })}
                 </div>
-              </div>
+              </FormSection>
             )
           )
         )}
       </div>
+      </div>
+      </PageFrame>
     </div>
   );
 };

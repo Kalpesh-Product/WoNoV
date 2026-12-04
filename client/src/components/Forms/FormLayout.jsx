@@ -4,18 +4,27 @@ import { LuRotateCcw, LuSave, LuSend } from "react-icons/lu";
 import PageFrame from "../Pages/PageFrame";
 import "./FormLayout.css";
 
-export const FormLayout = ({ title, icon: Icon, onSubmit, actions, children }) => (
+export const FormLayout = ({
+  title,
+  icon: Icon,
+  onSubmit,
+  actions,
+  children,
+  hideHeader = false,
+}) => (
   <div className="shared-form-page">
     <PageFrame className="shared-form-frame">
       <div className="shared-form-shell">
-        <header className="shared-form-hero">
-          {Icon ? (
-            <div className="shared-form-hero-icon" aria-hidden="true">
-              <Icon />
-            </div>
-          ) : null}
-          <h1>{title}</h1>
-        </header>
+        {!hideHeader && (
+          <header className="shared-form-hero">
+            {Icon ? (
+              <div className="shared-form-hero-icon" aria-hidden="true">
+                <Icon />
+              </div>
+            ) : null}
+            <h1>{title}</h1>
+          </header>
+        )}
 
         <form onSubmit={onSubmit} className="shared-form">
           <div className="shared-form-section-grid">{children}</div>
@@ -29,6 +38,7 @@ export const FormLayout = ({ title, icon: Icon, onSubmit, actions, children }) =
 export const FormSection = ({
   title,
   icon: Icon,
+  className = "",
   bodyClassName = "",
   columns = 1,
   fullWidth = false,
@@ -49,7 +59,7 @@ export const FormSection = ({
 
   return (
     <section
-      className={`shared-form-section${fullWidth ? " shared-form-section--full-width" : ""}`}
+      className={`shared-form-section${fullWidth ? " shared-form-section--full-width" : ""} ${className}`.trim()}
     >
       <div className="shared-form-section-heading">
         {Icon ? <Icon aria-hidden="true" /> : null}

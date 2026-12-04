@@ -1,8 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
-import FullCalendar from "@fullcalendar/react";
-import dayGridPlugin from "@fullcalendar/daygrid";
-import timeGridPlugin from "@fullcalendar/timegrid";
-import interactionPlugin from "@fullcalendar/interaction";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   useLocation,
   useNavigate,
@@ -42,6 +38,36 @@ import { isAlphanumeric, noOnlyWhitespace } from "../../utils/validators";
 import { inrFormat } from "../../utils/currencyFormat";
 import MeetingDateSelector from "./MeetingDateSelector";
 import { bookedSlotsForDay, dateKeysInRange } from "./meetingBookingDates";
+import { FormLayout, FormSection } from "../../components/Forms/FormLayout";
+import {
+  MdAccessTime,
+  MdBlock,
+  MdCalendarMonth,
+  MdCheckCircleOutline,
+  MdChevronLeft,
+  MdChevronRight,
+  MdCurrencyRupee,
+  MdOutlineChair,
+  MdOutlineEventNote,
+  MdOutlineInfo,
+  MdOutlineLayers,
+  MdOutlineLocationOn,
+  MdOutlineMeetingRoom,
+  MdLightMode,
+  MdOutlineDesktopWindows,
+  MdWifi,
+} from "react-icons/md";
+import { LuRotateCcw, LuSend } from "react-icons/lu";
+
+const BookingSummaryRow = ({ icon: Icon, label, value }) => (
+  <div className="flex min-w-0 items-center gap-2">
+    <Icon className="shrink-0 text-[#1E3D73]" size={15} />
+    <span className="text-[0.78rem] leading-5 text-[#5b6878]">{label} :</span>
+    <span className="truncate text-[0.78rem] font-pmedium leading-5 text-[#1E3D73]">
+      {value}
+    </span>
+  </div>
+);
 
 const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
   const { auth } = useAuth();
@@ -53,12 +79,16 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
   const locationState = useLocation();
   const meetingRoomId = locationState.state?.meetingRoomId || "";
   const repeatMeetingClient = locationState.state?.repeatMeetingClient;
-  const { perHourCredit = 0, perHourPrice = 0 } = locationState.state || {};
+  const { perHourCredit = 0, perHourPrice = 0, seats = 0 } =
+    locationState.state || {};
   const [events, setEvents] = useState([]);
   const [customDates, setCustomDates] = useState(false);
   const [bookingPeriod, setBookingPeriod] = useState("Day");
   const [selectedDateKeys, setSelectedDateKeys] = useState([]);
   const [currentTime, setCurrentTime] = useState(() => dayjs());
+  const [scheduleDate, setScheduleDate] = useState(() => dayjs().startOf("day"));
+  const [scheduleView, setScheduleView] = useState("Day");
+  const scheduleSlotScrollRef = useRef(null);
   const axios = useAxiosPrivate();
   const navigate = useNavigate();
   let showExternalType = false;
@@ -118,6 +148,7 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
   const {
     control,
     handleSubmit,
+    reset,
     setValue,
     watch,
     getValues,
@@ -145,6 +176,13 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
     control,
     name: "manualExternalParticipants",
   });
+
+  const handleResetForm = () => {
+    reset();
+    setSelectedDateKeys([]);
+    setCustomDates(false);
+    setBookingPeriod("Day");
+  };
 
   const isReceptionist = auth.user?.role?.some((item) =>
     item.roleTitle.startsWith("Administration"),
@@ -194,29 +232,6 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
     return () => clearInterval(interval);
   }, []);
 
-  const currentScrollTime = useMemo(() => {
-    const minute = currentTime.minute();
-    const minutesToSubtract = minute % 30;
-    const nextSlotTime = currentTime
-      .subtract(minutesToSubtract, "minute")
-      .second(0)
-      .millisecond(0);
-
-    return nextSlotTime.format("HH:mm:ss");
-  }, [currentTime]);
-  const calendarEvents = useMemo(
-    () => [
-      ...events,
-      {
-        id: "elapsed-time-today",
-        start: currentTime.startOf("day").toISOString(),
-        end: currentTime.toISOString(),
-        display: "background",
-        backgroundColor: "#fff3bf",
-      },
-    ],
-    [currentTime, events],
-  );
   useEffect(() => {
     if (meetingType !== "External") return;
 
@@ -311,6 +326,18 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
   const displayedMeetingRoomName =
     selectedMeetingRoom?.name ||
     (selectedMeetingRoomId === meetingRoomId ? meetingRoomName : "");
+  const displayedSeatCount =
+    selectedMeetingRoomId === meetingRoomId
+      ? (selectedMeetingRoom?.seats ?? seats)
+      : (selectedMeetingRoom?.seats ?? 0);
+  const displayedMeetingRoomSummary = displayedMeetingRoomName
+    ? `${displayedMeetingRoomName}${
+        displayedSeatCount ? ` (${displayedSeatCount}-Seater)` : ""
+      }`
+    : "N/A";
+  const scheduleHeadingText = `Schedule Meeting in ${displayedLocationName}${
+    displayedMeetingRoomName ? `-${displayedMeetingRoomName}` : ""
+  }`;
   const displayedUnitName = selectedMeetingRoom?.location
     ? [
         selectedMeetingRoom.location.unitNo,
@@ -329,6 +356,15 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
     selectedMeetingRoomId === meetingRoomId
       ? (selectedMeetingRoom?.perHourPrice ?? perHourPrice)
       : (selectedMeetingRoom?.perHourPrice ?? 0);
+  const displayedRoomImage =
+    selectedMeetingRoom?.images?.find((image) => image?.url)?.url ||
+    selectedMeetingRoom?.image?.url ||
+    "";
+  const displayedRoomDescription =
+    selectedMeetingRoom?.description || "Comfortable meeting space";
+  const formattedRoomDescription = displayedRoomDescription
+    ? `${displayedRoomDescription.charAt(0).toUpperCase()}${displayedRoomDescription.slice(1)}`
+    : "Comfortable meeting space";
 
   const { data: clientsData = [], isPending: isClientsDataPending } = useQuery({
     queryKey: ["clientsData"],
@@ -720,6 +756,8 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
         toast.error("Error checking meeting room availability");
       },
       enabled: !!selectedMeetingRoomId,
+      refetchOnWindowFocus: true,
+      refetchInterval: 30000,
     });
   const conflictingDateKeys = useMemo(() => {
     if (!startTime || !endTime) return [];
@@ -752,26 +790,35 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
       return bookingStatus.toLowerCase() !== "cancelled";
     });
 
-    const formattedEvents = activeBookings.flatMap((booking) =>
-      (booking.bookingSlots?.length ? booking.bookingSlots : [booking]).map(
-        (slot, index) => ({
+    const formattedEvents = activeBookings.flatMap((booking) => {
+      const bookingSlots = booking.bookingSlots?.length
+        ? booking.bookingSlots
+        : [booking];
+
+      return bookingSlots.map((slot, index) => {
+        const slotEnd = new Date(slot.endTime);
+        const extendedEnd = booking.extendTime
+          ? new Date(booking.extendTime)
+          : null;
+        const isLastSlot = index === bookingSlots.length - 1;
+        const effectiveEnd =
+          isLastSlot && extendedEnd && extendedEnd > slotEnd
+            ? extendedEnd
+            : slotEnd;
+
+        return {
           id: `${booking._id}-${index}`,
-          title: "Booked",
+          title:
+            booking.subject || booking.title || booking.agenda || "Booked",
           start: new Date(slot.startTime),
-          end: new Date(
-            !booking.bookingSlots?.length &&
-              booking.extendTime &&
-              new Date(booking.extendTime) > new Date(slot.endTime)
-              ? booking.extendTime
-              : slot.endTime,
-          ),
+          end: effectiveEnd,
           backgroundColor: "#d3d3d3",
           borderColor: "#a9a9a9",
           textColor: "#555",
           editable: false,
-        }),
-      ),
-    );
+        };
+      });
+    });
 
     setEvents(formattedEvents);
   };
@@ -779,6 +826,123 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
   useEffect(() => {
     transformEvents(checkAvailability);
   }, [checkAvailability]); // ✅ Now using checkAvailability directly
+  const scheduleSlots = useMemo(
+    () =>
+      Array.from({ length: 48 }, (_, index) => {
+        const start = scheduleDate
+          .startOf("day")
+          .add(index * 30, "minute");
+        const end = start.add(30, "minute");
+        const isBooked = events.some((event) => {
+          const eventStart = dayjs(event.start);
+          const eventEnd = dayjs(event.end);
+          return start.isBefore(eventEnd) && end.isAfter(eventStart);
+        });
+        const isBeforeBookingStart =
+          start.isSame(currentTime, "day") &&
+          (start.hour() < 9 || (start.hour() === 9 && start.minute() < 30));
+        const isCurrentSlot =
+          start.isSame(currentTime, "day") &&
+          currentTime.isAfter(start) &&
+          currentTime.isBefore(end);
+        const isPastSlot = end.isBefore(currentTime) || end.isSame(currentTime);
+        const elapsedPercent = isCurrentSlot
+          ? Math.min(
+              100,
+              Math.max(0, (currentTime.diff(start, "minute", true) / 30) * 100),
+            )
+          : 0;
+
+        const baseStatus = isBeforeBookingStart || isPastSlot
+          ? "unavailable"
+          : isCurrentSlot
+            ? "partial"
+            : "available";
+
+        return {
+          start,
+          end,
+          elapsedPercent,
+          baseStatus,
+          status: isBooked ? "booked" : baseStatus,
+        };
+      }),
+    [currentTime, events, scheduleDate],
+  );
+
+  const scheduleBookedBars = useMemo(() => {
+    const dayStart = scheduleDate.startOf("day");
+    const dayEnd = dayStart.add(1, "day");
+    const roomColumnWidth = 64;
+    const pixelsPerMinute = 3;
+
+    return events
+      .filter((event) => {
+        const eventStart = dayjs(event.start);
+        const eventEnd = dayjs(event.end);
+        return eventStart.isBefore(dayEnd) && eventEnd.isAfter(dayStart);
+      })
+      .map((event) => {
+        const eventStart = dayjs(event.start).isBefore(dayStart)
+          ? dayStart
+          : dayjs(event.start);
+        const eventEnd = dayjs(event.end).isAfter(dayEnd)
+          ? dayEnd
+          : dayjs(event.end);
+        const startMinute = eventStart.diff(dayStart, "minute", true);
+        const durationMinutes = Math.max(
+          1,
+          eventEnd.diff(eventStart, "minute", true),
+        );
+
+        return {
+          ...event,
+          displayStart: eventStart,
+          displayEnd: eventEnd,
+          left: roomColumnWidth + startMinute * pixelsPerMinute,
+          width: durationMinutes * pixelsPerMinute,
+        };
+      });
+  }, [events, scheduleDate]);
+
+  const scheduleWeekDates = useMemo(() => {
+    const daysSinceMonday = (scheduleDate.day() + 6) % 7;
+    const monday = scheduleDate.subtract(daysSinceMonday, "day");
+    return Array.from({ length: 7 }, (_, index) => monday.add(index, "day"));
+  }, [scheduleDate]);
+
+  const scheduleDateLabel =
+    scheduleView === "Week"
+      ? `${scheduleWeekDates[0].format("D MMM")} - ${scheduleWeekDates[6].format("D MMM YYYY")}`
+      : scheduleDate.format("ddd, MMMM D, YYYY");
+  const selectedWeekDateIndex = Math.max(
+    0,
+    scheduleWeekDates.findIndex((date) => date.isSame(scheduleDate, "day")),
+  );
+  const canNavigateToPreviousDate =
+    scheduleView === "Week"
+      ? scheduleWeekDates[0].isAfter(currentTime, "day")
+      : scheduleDate.isAfter(currentTime, "day");
+
+  useEffect(() => {
+    const scrollContainer = scheduleSlotScrollRef.current;
+    if (!scrollContainer || isCheckingAvailability) return;
+
+    const focusTime = scheduleDate.isSame(currentTime, "day")
+      ? currentTime.add(30 - (currentTime.minute() % 30), "minute")
+      : scheduleDate.hour(9);
+    const slotIndex = focusTime.hour() * 2 + Math.floor(focusTime.minute() / 30);
+    const slotWidth = 90;
+    const roomColumnWidth = 64;
+    const centeredPosition =
+      roomColumnWidth + slotIndex * slotWidth - scrollContainer.clientWidth / 2;
+
+    scrollContainer.scrollTo({
+      left: Math.max(0, centeredPosition),
+      behavior: "smooth",
+    });
+  }, [currentTime, isCheckingAvailability, scheduleDate]);
+
   //-------------------------------API POST-------------------------------//
   const { mutate: createMeeting, isPending: isCreateMeeting } = useMutation({
     mutationKey: ["createMeeting"],
@@ -1028,108 +1192,433 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
     setParticipantCount((prev) => prev + 1);
   };
   return (
-    <div className="p-4">
-      <div className="w-full text-center">
-        <span className="text-title text-primary font-pregular mb-4">
-          Schedule Meeting in {displayedLocationName}
-          {displayedMeetingRoomName ? `-${displayedMeetingRoomName}` : ""}
-        </span>
-      </div>
-      <div className="w-full h-full overflow-y-auto">
-        {isCheckingAvailability ? (
-          <div className="h-full justify-center items-center">
-            <CircularProgress color="#1E3D73" />
+    <div className="space-y-4 p-4">
+      <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[auto_minmax(280px,1fr)_auto]">
+        <div className="min-h-[78px] w-fit max-w-full rounded-xl border border-[#d7e0f0] bg-white px-4 py-3 shadow-[0_3px_14px_rgba(30,61,115,0.07)]">
+          <h2 className="text-xl font-pmedium text-[#0A2472]">
+            {displayedMeetingRoomName || "Meeting Room"}
+          </h2>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#1E3D73]">
+            <span>{displayedLocationName || "N/A"}</span>
+            <span aria-hidden="true">|</span>
+            <span>{displayedUnitName || "N/A"}</span>
           </div>
-        ) : (
-          //month view removed
-          <FullCalendar
-            allDayText="All Day"
-            allDaySlot={false} // 🔴 This removes the "All-day" tab in timeGrid views
-            key={events.length}
-            headerToolbar={{
-              left: "prev title next",
-              // right: "dayGridMonth,timeGridWeek,timeGridDay",
-              right: "timeGridWeek,timeGridDay",
-            }}
-            // plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-            plugins={[timeGridPlugin, interactionPlugin]}
-            initialView="timeGridDay"
-            validRange={{
-              start: currentTime.startOf("day").format("YYYY-MM-DD"),
-            }}
-            contentHeight={555}
-            dayMaxEvents={2}
-            eventDisplay="auto"
-            selectable={true}
-            selectMirror={false}
-            slotDuration="00:30:00"
-            // slotMinTime={currentSlotMinTime}
-            scrollTime={currentScrollTime}
-            slotLabelFormat={{
-              hour: "numeric",
-              minute: "2-digit",
-              meridiem: "lowercase",
-            }}
-            select={handleDateClick}
-            selectAllow={({ start }) => {
-              const selectedSlot = dayjs(start);
-              const today = currentTime.startOf("day");
+        </div>
+        <section className="flex min-h-[78px] items-center justify-center overflow-hidden rounded-xl border border-[#d7e0f0] bg-white px-4 py-3 shadow-[0_3px_14px_rgba(30,61,115,0.07)]">
+          <div className="meeting-heading-content flex w-full min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0A2472] text-white shadow-[0_4px_10px_rgba(10,36,114,0.22)]">
+              <MdCalendarMonth size={22} aria-hidden="true" />
+            </span>
+            <h1 className="meeting-heading-marquee min-w-0 flex-1 overflow-hidden text-lg font-pmedium uppercase leading-tight text-[#0A2472] xl:text-base min-[1900px]:text-xl">
+              <span className="meeting-heading-track">
+                <span className="whitespace-nowrap">{scheduleHeadingText}</span>
+                <span className="whitespace-nowrap" aria-hidden="true">
+                  {scheduleHeadingText}
+                </span>
+              </span>
+            </h1>
+          </div>
+        </section>
+        <div className="flex min-h-[78px] flex-wrap items-center gap-3 rounded-xl border border-[#d7e0f0] bg-white px-3 py-2 shadow-[0_3px_14px_rgba(30,61,115,0.07)]">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              aria-label={scheduleView === "Week" ? "Previous week" : "Previous day"}
+              aria-disabled={!canNavigateToPreviousDate}
+              title={
+                canNavigateToPreviousDate
+                  ? scheduleView === "Week"
+                    ? "Previous week"
+                    : "Previous day"
+                  : "Past dates are not available"
+              }
+              onClick={() => {
+                if (!canNavigateToPreviousDate) return;
+                setScheduleDate((date) =>
+                  date.subtract(scheduleView === "Week" ? 7 : 1, "day"),
+                );
+              }}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-[#0A2472] shadow-[0_3px_10px_rgba(30,61,115,0.1)] transition-colors ${
+                canNavigateToPreviousDate
+                  ? "hover:bg-[#edf3ff]"
+                  : "cursor-not-allowed hover:border-red-200 hover:bg-red-50 hover:text-red-500"
+              }`}
+            >
+              <MdChevronLeft size={22} />
+            </button>
+            <div className="flex h-10 min-w-[176px] items-center justify-center gap-2 rounded-xl border border-[#d7e0f0] bg-[#f8faff] px-4 text-[#0A2472] shadow-[0_3px_12px_rgba(30,61,115,0.09)]">
+              <MdCalendarMonth size={18} />
+              <span className="whitespace-nowrap text-center text-sm font-pmedium">
+                {scheduleDateLabel}
+              </span>
+            </div>
+            <button
+              type="button"
+              aria-label={scheduleView === "Week" ? "Next week" : "Next day"}
+              onClick={() =>
+                setScheduleDate((date) =>
+                  date.add(scheduleView === "Week" ? 7 : 1, "day"),
+                )
+              }
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-[#0A2472] shadow-[0_3px_10px_rgba(30,61,115,0.1)] transition-colors hover:bg-[#edf3ff]"
+            >
+              <MdChevronRight size={22} />
+            </button>
+          </div>
+          <div className="flex h-10 overflow-hidden rounded-xl border border-[#d7e0f0] bg-white p-0.5 shadow-[0_3px_12px_rgba(30,61,115,0.09)]">
+            {["Week", "Day"].map((view) => (
+              <button
+                key={view}
+                type="button"
+                onClick={() => {
+                  setScheduleView(view);
+                  setScheduleDate(currentTime.startOf("day"));
+                }}
+                className={`min-w-[68px] rounded-lg px-4 text-sm transition-colors ${
+                  scheduleView === view
+                    ? "bg-[#0A2472] text-white shadow-sm"
+                    : "text-[#0A2472] hover:bg-[#edf3ff]"
+                }`}
+              >
+                {view}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
-              if (selectedSlot.isBefore(today, "day")) return false;
-              if (selectedSlot.isAfter(today, "day")) return true;
+      <div className="grid grid-cols-1 items-stretch gap-2.5 lg:min-h-[calc(100vh-250px)] lg:grid-cols-[minmax(0,1fr)_250px]">
+        <section className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#dce4f3] bg-white p-3 shadow-[0_4px_18px_rgba(64,74,130,0.08)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-4 pt-1">
+            <div className="flex items-center gap-2 text-lg font-pmedium text-slate-950">
+              <MdAccessTime className="text-slate-950" size={22} />
+              <span>Meeting Slots</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700 sm:text-sm">
+              <span className="flex items-center gap-1.5 rounded-md border border-[#edf0f5] bg-[#f8f9fc] px-2 py-1">
+                <span className="h-2.5 w-2.5 rounded-full bg-green-500" />
+                Available
+              </span>
+              <span className="flex items-center gap-1.5 rounded-md border border-[#edf0f5] bg-[#f8f9fc] px-2 py-1">
+                <span className="h-2.5 w-2.5 rounded-full border border-[#0A2472]/25 bg-[#e7efff]" />
+                Booked
+              </span>
+              <span className="flex items-center gap-1.5 rounded-md border border-[#edf0f5] bg-[#f8f9fc] px-2 py-1">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#FFF9E2]" />
+                Unavailable
+              </span>
+            </div>
+          </div>
 
-              return selectedSlot.isAfter(currentTime);
-            }}
-            events={calendarEvents}
-          />
-        )}
+          {scheduleView === "Week" && (
+            <div className="relative mb-3 grid grid-cols-7 gap-1.5 p-1.5">
+              <span
+                aria-hidden="true"
+                className="absolute bottom-1.5 left-1.5 top-1.5 rounded-xl bg-[#0A2472] shadow-[0_3px_8px_rgba(10,36,114,0.2)] transition-transform duration-300 ease-out"
+                style={{
+                  width: "calc((100% - 48px) / 7)",
+                  transform: `translateX(calc(${selectedWeekDateIndex * 100}% + ${selectedWeekDateIndex * 6}px))`,
+                }}
+              />
+              {scheduleWeekDates.map((date) => {
+                const isSelected = date.isSame(scheduleDate, "day");
+                const isPastDate = date.isBefore(currentTime, "day");
+                return (
+                  <button
+                    key={date.format("YYYY-MM-DD")}
+                    type="button"
+                    aria-disabled={isPastDate}
+                    title={isPastDate ? "Past dates are not available" : date.format("dddd, D MMMM YYYY")}
+                    onClick={() => {
+                      if (isPastDate) return;
+                      setScheduleDate(date.startOf("day"));
+                    }}
+                    aria-pressed={isSelected}
+                    className={`relative z-10 flex h-14 min-w-0 flex-col items-center justify-center rounded-xl border px-1 transition-colors duration-300 ${
+                      isSelected
+                        ? "border-transparent bg-transparent text-white"
+                        : isPastDate
+                          ? "cursor-not-allowed border-red-200 bg-red-50 text-red-500"
+                          : "border-[#e1e7f2] bg-[#f7f9fc] text-[#0A2472] hover:bg-[#eaf0fb]"
+                    }`}
+                  >
+                    <span className="text-[10px] font-pmedium uppercase leading-none">
+                      {date.format("ddd")}
+                    </span>
+                    <span className="mt-1 text-sm font-pmedium leading-none">
+                      {date.format("D")}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="mb-3 flex h-9 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#eef0ff] via-[#e5e7ff] to-[#eef0ff] text-base font-pmedium text-slate-950">
+            <MdCalendarMonth size={18} />
+            {scheduleDate.format("dddd")}
+          </div>
+          <div
+            ref={scheduleSlotScrollRef}
+            className="flex min-h-[230px] flex-1 flex-col overflow-x-auto scroll-smooth pb-2 [scrollbar-color:#9aa9c7_#edf1f7] [scrollbar-width:thin]"
+          >
+            {isCheckingAvailability ? (
+              <div className="flex min-h-[250px] flex-1 items-center justify-center">
+                <CircularProgress color="#1E3D73" />
+              </div>
+            ) : (
+              <div className="flex h-full w-max min-w-full flex-1 flex-col">
+                <div className="grid grid-cols-[64px_repeat(48,90px)] gap-0 rounded-lg bg-[#f4f5fb] p-0.5 text-center text-xs font-pmedium text-slate-950">
+                  <div className="sticky left-0 z-20 mr-0.5 flex h-9 items-center bg-[#f4f5fb] px-3 text-left">Room</div>
+                  {scheduleSlots.map((slot) => (
+                    <div
+                      key={slot.start.toISOString()}
+                      className="flex h-9 items-center justify-end"
+                    >
+                      {slot.start.minute() === 0 && (
+                        <span className="relative z-10 translate-x-1/2 whitespace-nowrap text-xs font-pmedium text-slate-950">
+                          {slot.start.format("h:mm A")}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <div className="relative mt-0.5 grid min-h-48 flex-1 grid-cols-[64px_repeat(48,90px)] gap-0">
+                  <div className="sticky left-0 z-20 mr-0.5 flex h-full min-h-48 items-center justify-center rounded-lg bg-[#f1f2f4] px-2 py-4 shadow-[4px_0_8px_rgba(15,23,42,0.06)]">
+                    <span className="rotate-180 whitespace-nowrap text-sm font-pmedium text-slate-950 [writing-mode:vertical-rl]">
+                      {displayedMeetingRoomName || "Meeting Room"}
+                    </span>
+                  </div>
+                  {scheduleSlots.map((slot) => {
+                    const isAvailable = slot.status === "available";
+                    const isBooked = slot.status === "booked";
+                    const isPartial = slot.status === "partial";
+                    const isUnavailable = slot.status === "unavailable";
+                    const isBasePartial = slot.baseStatus === "partial";
+                    const isBaseUnavailable = slot.baseStatus === "unavailable";
+                    return (
+                      <button
+                        key={slot.start.toISOString()}
+                        type="button"
+                        disabled={!isAvailable}
+                        onClick={() => handleDateClick({ start: slot.start.toDate() })}
+                        aria-label={`${slot.start.format("h:mm A")} to ${slot.end.format("h:mm A")} ${slot.status}`}
+                        title={`${slot.start.format("h:mm A")} - ${slot.end.format("h:mm A")}`}
+                        style={
+                          isPartial || (isBooked && isBasePartial)
+                            ? {
+                                background: `linear-gradient(to right, #FFF9E2 0%, #FFF9E2 ${slot.elapsedPercent}%, #ddffe3 ${slot.elapsedPercent}%, #effff2 100%)`,
+                                opacity: 1,
+                              }
+                            : isUnavailable || (isBooked && isBaseUnavailable)
+                              ? {
+                                  background: "#FFF9E2",
+                                  backgroundColor: "#FFF9E2",
+                                  backgroundImage: "none",
+                                  opacity: 1,
+                                }
+                              : undefined
+                        }
+                        className={`relative flex h-full min-h-48 items-start justify-center overflow-hidden pt-4 opacity-100 transition-transform disabled:opacity-100 ${
+                          slot.start.minute() === 0
+                            ? "ml-0.5 rounded-l-lg border-r border-dashed border-[#cbd5e1]/55"
+                            : "mr-0.5 rounded-r-lg"
+                        } ${
+                          isAvailable
+                            ? "cursor-pointer bg-gradient-to-b from-[#ddffe3] to-[#effff2] text-[#00bd2f] hover:-translate-y-0.5 hover:shadow-md"
+                            : isBooked
+                              ? isBaseUnavailable || isBasePartial
+                                ? "cursor-not-allowed text-[#0A2472]"
+                                : "cursor-not-allowed bg-gradient-to-b from-[#ddffe3] to-[#effff2] text-[#00bd2f]"
+                              : isPartial
+                                ? "cursor-not-allowed text-[#0A2472]"
+                                : "cursor-not-allowed text-amber-500"
+                        }`}
+                      >
+                        {isBooked ? null : isAvailable ? (
+                          <MdCheckCircleOutline size={21} />
+                        ) : isPartial ? (
+                          <span
+                            className="absolute bottom-0 top-0 w-px bg-[#94a3b8]/35"
+                            style={{ left: `${slot.elapsedPercent}%` }}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <MdBlock size={21} />
+                        )}
+                      </button>
+                    );
+                  })}
+                  {scheduleBookedBars.map((event) => (
+                    <div
+                      key={event.id}
+                      title={`${event.displayStart.format("h:mm A")} - ${event.displayEnd.format("h:mm A")} | Booked`}
+                      className="absolute bottom-0 top-0 z-10 flex min-w-6 cursor-default flex-col items-center justify-start overflow-hidden rounded-md border border-[#0A2472]/25 bg-gradient-to-b from-[#e7efff] to-[#f1f5ff] px-2 pt-4 text-[#0A2472] shadow-sm"
+                      style={{ left: event.left, width: event.width }}
+                    >
+                      <span className="w-full overflow-hidden whitespace-nowrap text-center text-[11px] font-pmedium leading-4 text-slate-950">
+                        {event.displayStart.format("h:mm")} - {event.displayEnd.format("h:mm")}
+                      </span>
+                      <span className="mt-0.5 w-full overflow-hidden whitespace-nowrap text-center text-[11px] font-pmedium leading-4 text-slate-950">
+                        Booked
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <aside className="h-full overflow-hidden rounded-xl border border-[#dce4f3] bg-white p-4 shadow-[0_4px_18px_rgba(64,74,130,0.08)]">
+          {displayedRoomImage ? (
+            <img
+              src={displayedRoomImage}
+              alt={displayedMeetingRoomName || "Meeting room"}
+              className="h-56 w-full rounded-xl object-cover sm:h-60"
+            />
+          ) : (
+            <div className="flex h-56 w-full items-center justify-center rounded-xl bg-gradient-to-br from-[#edf3ff] to-[#dfe8f7] text-[#0A2472] sm:h-60">
+              <MdOutlineMeetingRoom size={58} aria-hidden="true" />
+            </div>
+          )}
+          <h3 className="mt-3 text-lg font-pmedium text-slate-950">
+            {displayedMeetingRoomName || "Meeting Room"}
+          </h3>
+          <div className="mt-3 space-y-2 text-sm text-slate-800">
+            <div className="flex items-center gap-2">
+              <MdOutlineChair className="text-[#0A2472]" size={18} />
+              <span>
+                {displayedSeatCount || 0} Seater
+              </span>
+            </div>
+            <div className="flex items-start gap-2">
+              <MdOutlineInfo className="mt-0.5 shrink-0 text-[#0A2472]" size={18} />
+              <span>{formattedRoomDescription}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <MdWifi className="text-[#0A2472]" size={18} />
+              <span>High Speed Wi-Fi</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <MdLightMode className="text-[#0A2472]" size={18} />
+              <span>Natural Light</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <MdOutlineDesktopWindows className="text-[#0A2472]" size={18} />
+              <span>Display Screen</span>
+            </div>
+          </div>
+        </aside>
       </div>
 
       <MuiModal
         open={open}
         onClose={() => setOpen(false)}
-        title={`${meetingType} Meeting`}
-        widthClass="w-[min(96vw,800px)]"
+        hideHeader
+        widthClass="w-[min(94vw,760px)]"
+        contentClassName="flex min-h-0 flex-auto flex-col overflow-hidden p-0"
       >
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col w-full gap-4"
-        >
-          <div className="w-full flex gap-8 justify-center items-center">
-            <span className="text-content">Date : {humanDate(startDate)}</span>
-          </div>
-          <div className="grid grid-cols-2 gap-8 px-2">
-            <span className="text-content text-left">
-              Location : {displayedUnitName || "N/A"}
-            </span>
-            <span className="text-content text-right">
-              Selected Room : {displayedMeetingRoomName || "N/A"}
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-8 px-2 pb-4 mb-4 border-b-default border-black">
-            <div className="w-full flex gap-8 items-center justify-start">
-              <div className="flex flex-col">
-                <span className="text-content">
-                  Per Hour Credit : {displayedPerHourCredit}
-                </span>
-                <span className="text-content">
-                  Per Half Hour Credit : {displayedPerHourCredit / 2}
-                </span>
+        <div className="flex min-h-0 flex-auto flex-col overflow-hidden border-t-4 border-[#1E3D73]">
+          <header className="flex shrink-0 items-center gap-3 border-b-2 border-[#c4c9d1] bg-white px-4 py-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
+              <MdOutlineEventNote aria-hidden="true" size={20} />
+            </div>
+            <h2 className="text-[1.5rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]">
+              {meetingType} Meeting
+            </h2>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setOpen(false)}
+              className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
+            >
+              <IoMdClose size={18} />
+            </button>
+          </header>
+          <div className="min-h-0 flex-auto overflow-y-auto p-4 [&_.shared-form-page]:!p-0 [&_.shared-form-frame]:!rounded-none [&_.shared-form-frame]:!border-0 [&_.shared-form-frame]:!p-0">
+          <FormLayout
+            title={`${meetingType} Meeting`}
+            icon={MdOutlineEventNote}
+            hideHeader
+            onSubmit={handleSubmit(onSubmit)}
+            actions={
+              <div className="shared-form-actions">
+                <button
+                  type="button"
+                  className="shared-form-action-button shared-form-reset-button"
+                  onClick={handleResetForm}
+                >
+                  <LuRotateCcw aria-hidden="true" />
+                  <span>Reset</span>
+                </button>
+                <div className="shared-form-primary-actions">
+                  <button
+                    type="button"
+                    className="shared-form-action-button shared-form-draft-button"
+                    onClick={() => setOpen(false)}
+                  >
+                    <IoMdClose aria-hidden="true" />
+                    <span>Cancel</span>
+                  </button>
+                  <PrimaryButton
+                    type="submit"
+                    title="Submit"
+                    icon={LuSend}
+                    disabled={isCreateMeeting || isCurrentUserUnavailable}
+                    isLoading={isCreateMeeting}
+                  />
+                </div>
+              </div>
+            }
+          >
+            <div className="shared-form-section--full-width rounded-lg border border-[#d4d8de] bg-[#e8ebef] px-4 py-3">
+              <div className="mb-2 text-center text-[0.8rem] font-pmedium leading-5 text-[#1E3D73]">
+                Date : {humanDate(startDate)}
+              </div>
+              <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <BookingSummaryRow
+                    icon={MdOutlineLocationOn}
+                    label="Location"
+                    value={displayedUnitName || "N/A"}
+                  />
+                  <BookingSummaryRow
+                    icon={MdOutlineLayers}
+                    label="Per Hour Credit"
+                    value={displayedPerHourCredit}
+                  />
+                  <BookingSummaryRow
+                    icon={MdOutlineLayers}
+                    label="Per Half Hour Credit"
+                    value={displayedPerHourCredit / 2}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5 border-[#d4d8de] sm:border-l sm:pl-6">
+                  <BookingSummaryRow
+                    icon={MdOutlineMeetingRoom}
+                    label="Selected Room"
+                    value={displayedMeetingRoomSummary}
+                  />
+                  <BookingSummaryRow
+                    icon={MdCurrencyRupee}
+                    label="Per Hour Price"
+                    value={`INR ${inrFormat(displayedPerHourPrice)}`}
+                  />
+                  <BookingSummaryRow
+                    icon={MdCurrencyRupee}
+                    label="Per Half Hour Price"
+                    value={`INR ${inrFormat(displayedPerHourPrice / 2)}`}
+                  />
+                </div>
               </div>
             </div>
-            <div className="w-full flex gap-8 items-center justify-end">
-              <div className="flex flex-col">
-                <span className="text-content">
-                  Per Hour Price : {`INR ${inrFormat(displayedPerHourPrice)}`}
-                </span>
-                <span className="text-content">
-                  Per Half Hour Price :{" "}
-                  {`INR  ${inrFormat(displayedPerHourPrice / 2)}`}
-                </span>
-              </div>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-2 gap-4 gap-y-6">
+
+            <FormSection
+              title="Meeting Details"
+              icon={MdOutlineEventNote}
+              fullWidth
+            >
+              <div className="grid grid-cols-2 sm:grid-cols-2 gap-4 gap-y-6">
             {isCurrentUserUnavailable && (
               <div className="col-span-2">
                 <p className="text-sm text-red-600 text-center">
@@ -1375,6 +1864,15 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
                 . Choose other dates or times.
               </div>
             )}
+              </div>
+            </FormSection>
+
+            <FormSection
+              title="Company & Participants"
+              icon={MdOutlineInfo}
+              fullWidth
+            >
+              <div className="grid grid-cols-2 sm:grid-cols-2 gap-4 gap-y-6">
             {meetingType === "Internal" ? (
               <>
                 {isReceptionist || isTechManager ? (
@@ -1450,6 +1948,19 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
                   value={remainingMeetingCredits}
                   disabled
                   label="Current Credit Balance"
+                  sx={
+                    company
+                      ? {
+                          "& .MuiOutlinedInput-root.Mui-disabled": {
+                            backgroundColor: "#eaf4fd",
+                          },
+                          "& .MuiOutlinedInput-root.Mui-disabled .MuiOutlinedInput-notchedOutline":
+                            {
+                              borderColor: "#c3ddf3",
+                            },
+                        }
+                      : undefined
+                  }
                 />
                 <TextField
                   fullWidth
@@ -1457,6 +1968,19 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
                   value={usedMeetingCredits}
                   disabled
                   label="Used Credits (This Meeting)"
+                  sx={
+                    company
+                      ? {
+                          "& .MuiOutlinedInput-root.Mui-disabled": {
+                            backgroundColor: "#fdecec",
+                          },
+                          "& .MuiOutlinedInput-root.Mui-disabled .MuiOutlinedInput-notchedOutline":
+                            {
+                              borderColor: "#f0bcbc",
+                            },
+                        }
+                      : undefined
+                  }
                 />
                 <TextField
                   fullWidth
@@ -1464,6 +1988,19 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
                   value={displayedRemainingCredits}
                   disabled
                   label="Remaining Credits After Booking"
+                  sx={
+                    company
+                      ? {
+                          "& .MuiOutlinedInput-root.Mui-disabled": {
+                            backgroundColor: "#e9f7ee",
+                          },
+                          "& .MuiOutlinedInput-root.Mui-disabled .MuiOutlinedInput-notchedOutline":
+                            {
+                              borderColor: "#bce3c9",
+                            },
+                        }
+                      : undefined
+                  }
                   InputProps={{
                     sx: isRemainingCreditsNegative
                       ? {
@@ -1570,7 +2107,9 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
                   disabled
                   label={`${isReceptionist ? "Receptionist" : "Booked By"}`}
                 />
-                <div className="col-span-1">
+                <div
+                  className={isReceptionist ? "col-span-2" : "col-span-1"}
+                >
                   <div className="">
                     <Controller
                       name="internalParticipants"
@@ -1579,6 +2118,21 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
                         <Autocomplete
                           multiple
                           disableCloseOnSelect
+                          sx={
+                            !isReceptionist && field.value?.length > 0
+                              ? {
+                                  "& .MuiAutocomplete-inputRoot": {
+                                    flexWrap: "wrap",
+                                    paddingRight: "48px !important",
+                                  },
+                                  "& .MuiAutocomplete-input": {
+                                    minWidth: "0 !important",
+                                    width: "0 !important",
+                                    padding: "0 !important",
+                                  },
+                                }
+                              : undefined
+                          }
                           options={internalParticipantOptions}
                           loading={isAvailableEmployees}
                           getOptionLabel={getInternalParticipantLabel}
@@ -1607,16 +2161,62 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
                               {getInternalParticipantLabel(user)}
                             </li>
                           )}
-                          renderTags={(selected, getTagProps) =>
-                            selected.map((user, index) => (
-                              <Chip
-                                key={user._id}
-                                label={getInternalParticipantLabel(user)}
-                                {...getTagProps({ index })}
-                                deleteIcon={<IoMdClose />}
-                              />
-                            ))
-                          }
+                          renderTags={(selected, getTagProps) => {
+                            const visibleParticipants = isReceptionist
+                              ? selected
+                              : selected.slice(0, 2);
+                            const hiddenParticipantsCount =
+                              selected.length - visibleParticipants.length;
+
+                            return (
+                              <>
+                                {visibleParticipants.map((user, index) => (
+                                  <Chip
+                                    key={user._id}
+                                    label={getInternalParticipantLabel(user)}
+                                    title={getInternalParticipantLabel(user)}
+                                    {...getTagProps({ index })}
+                                    deleteIcon={<IoMdClose />}
+                                    sx={
+                                      !isReceptionist
+                                        ? {
+                                            maxWidth: 82,
+                                            height: 28,
+                                            flexShrink: 1,
+                                            fontSize: "0.75rem",
+                                            "& .MuiChip-label": {
+                                              px: 0.75,
+                                              overflow: "hidden",
+                                              textOverflow: "ellipsis",
+                                            },
+                                            "& .MuiChip-deleteIcon": {
+                                              mx: 0.25,
+                                              fontSize: 16,
+                                            },
+                                          }
+                                        : undefined
+                                    }
+                                  />
+                                ))}
+                                {hiddenParticipantsCount > 0 && (
+                                  <Chip
+                                    size="small"
+                                    label={`+${hiddenParticipantsCount} more`}
+                                    title={selected
+                                      .slice(visibleParticipants.length)
+                                      .map(getInternalParticipantLabel)
+                                      .join(", ")}
+                                    sx={{
+                                      maxWidth: 70,
+                                      mr: 1.5,
+                                      flexShrink: 0,
+                                      fontSize: "0.75rem",
+                                    }}
+                                  />
+                                )}
+                              </>
+                            );
+                          }}
                           renderInput={(params) => (
                             <TextField
                               {...params}
@@ -1926,18 +2526,11 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
                 )}
               />
             </div>
+              </div>
+            </FormSection>
+          </FormLayout>
           </div>
-
-          {/* Submit Button */}
-          <div className="flex justify-center">
-            <PrimaryButton
-              title="Submit"
-              type="submit"
-              disabled={isCreateMeeting || isCurrentUserUnavailable}
-              isLoading={isCreateMeeting}
-            />
-          </div>
-        </form>
+        </div>
       </MuiModal>
     </div>
   );

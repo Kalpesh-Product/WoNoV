@@ -12,6 +12,7 @@ const MuiModal = ({
   headerBackground,
   hideHeader = false,
   widthClass = "w-2/5",
+  contentClassName = "p-4 overflow-y-auto",
 }) => {
   const modalRef = useRef(null);
   return (
@@ -25,25 +26,33 @@ const MuiModal = ({
             initial={{ y: 30 }}
             animate={{ y: 0 }}
             exit={{ y: -30 }}
-            className={`${widthClass} bg-white shadow-xl rounded-lg outline-none max-h-[90vh] flex flex-col`}
+            className={`${widthClass} bg-white shadow-xl rounded-xl overflow-hidden outline-none max-h-[90vh] flex flex-col`}
           >
             {/* Sticky Header */}
             {!hideHeader && (
-              <div className="flex justify-between items-center px-4 py-2 rounded-t-md border-b border-borderGray sticky top-0 z-10 bg-white">
+              <div className="flex justify-between items-center px-4 py-2 rounded-t-xl border-b border-borderGray sticky top-0 z-10 bg-white">
                 <div className="text-subtitle w-full text-center text-primary uppercase">
                   {title}
                 </div>
-                <IconButton sx={{ p: 0 }} onClick={onClose}>
-                  <IoMdClose
-                    className="text-black text-subtitle"
-                    style={{ color: "black" }}
-                  />
+                <IconButton
+                  onClick={onClose}
+                  sx={{
+                    p: 0.5,
+                    color: "#64748b",
+                    transition: "color 150ms ease, background-color 150ms ease",
+                    "&:hover": {
+                      color: "#dc2626",
+                      backgroundColor: "#fee2e2",
+                    },
+                  }}
+                >
+                  <IoMdClose className="text-subtitle" />
                 </IconButton>
               </div>
             )}
 
             {/* Scrollable Content */}
-            <div className="p-4 overflow-y-auto">{children}</div>
+            <div className={contentClassName}>{children}</div>
           </motion.div>
         </div>
       </Modal>

@@ -384,6 +384,7 @@ const fetchMeetingReportService = async ({
   calendar = false,
   includeTotal = false,
   includeReviews = false,
+  meetingStatusFilter,
   includeInternalPaymentRevenue = false,
   page,
   limit,
@@ -494,10 +495,19 @@ const fetchMeetingReportService = async ({
     const normalizedCompletedFilter = String(completed ?? "")
       .trim()
       .toLowerCase();
+    const normalizedMeetingStatusFilter = String(meetingStatusFilter ?? "")
+      .trim()
+      .toLowerCase();
     const shouldHideCompleted = normalizedCompletedFilter === "false";
     const shouldIncludeCompleted = normalizedCompletedFilter === "true";
     const shouldIncludeUnpaidCompleted =
       normalizedCompletedFilter === "include-unpaid-completed";
+    const meetingStatusFilterQuery = {
+      upcoming: { status: "Upcoming" },
+      ongoing: { status: { $in: ["Ongoing", "Extended"] } },
+      completed: { status: "Completed" },
+      cancel: { status: "Cancelled" },
+    }[normalizedMeetingStatusFilter];
     const searchConditions = await buildMeetingSearchConditions({
       company,
       search,
@@ -541,7 +551,8 @@ const fetchMeetingReportService = async ({
       ...(shouldIncludeUnpaidCompleted && {
         status: { $ne: "Cancelled" },
       }),
-      ...((dateFilter?.startDate || searchConditions.length || shouldIncludeUnpaidCompleted) && { $and: [
+      ...((dateFilter?.startDate || searchConditions.length || shouldIncludeUnpaidCompleted || meetingStatusFilterQuery) && { $and: [
+        ...(meetingStatusFilterQuery ? [meetingStatusFilterQuery] : []),
         ...(shouldIncludeUnpaidCompleted ? [{ $or: [
           { status: { $ne: "Completed" } },
           { paymentStatus: { $ne: true } },
@@ -678,13 +689,15 @@ const fetchMeetingReportService = async ({
       reviewsByMeetingId[meeting._id?.toString()] || [];
 
     const paymentRevenueByMeeting = new Map();
-    if (includeInternalPaymentRevenue) {
-      const ids = meetings.filter((meeting) => meeting.meetingType === "Internal" && meeting.paymentStatus === true)
+    const includeLinkedPaymentDetails =
+      includeInternalPaymentRevenue || Boolean(clientId);
+    if (includeLinkedPaymentDetails) {
+      const ids = meetings.filter((meeting) => meeting.meetingType === "Internal")
         .map((meeting) => meeting._id);
       if (ids.length) {
         const revenues = await MeetingRevenue.find({
           company, status: "Paid", $or: [{ meetingIds: { $in: ids } }, { meeting: { $in: ids } }],
-        }).select("meeting meetingIds paymentVerification totalAmount paymentProof").lean();
+        }).select("meeting meetingIds paymentVerification totalAmount paymentProof remarks").lean();
         for (const revenue of revenues) {
           const linkedIds = revenue.meetingIds?.length ? revenue.meetingIds : [revenue.meeting];
           for (const id of linkedIds) {
@@ -694,6 +707,7 @@ const fetchMeetingReportService = async ({
               meetingCount: linkedIds.length,
               totalAmount: revenue.totalAmount,
               proof: revenue.paymentProof?.link,
+              paymentMode: revenue.remarks,
               verification: revenue.paymentVerification,
             });
           }
@@ -723,10 +737,11 @@ const fetchMeetingReportService = async ({
       );
 
       const paymentRevenue = paymentRevenueByMeeting.get(String(meeting._id));
+      const isPaymentPaid = meeting.paymentStatus === true || Boolean(paymentRevenue);
 
       return {
         _id: meeting._id,
-        ...(includeInternalPaymentRevenue && { paymentRevenue }),
+        ...(includeLinkedPaymentDetails && { paymentRevenue }),
          isCurrentUserInvolved,
         receptionist: isReceptionist
           ? formatPersonName(meeting.receptionist)
@@ -756,16 +771,16 @@ const fetchMeetingReportService = async ({
           : null,
         clientId: meeting.client?._id ?? null,
         creditsExceeded: (meeting.creditsExceeded ?? meeting.toPay) === true,
-        paymentOutstanding: meeting.paymentStatus === false,
+        paymentOutstanding: !isPaymentPaid,
         ...(clientId && { updatedAt: meeting.updatedAt }),
         overageCredits: meeting.overageCredits ?? 0,
-        paidCreditMonths: meeting.paymentStatus === true ? meeting.creditOverages ?? [] : [],
-        paymentAmount: meeting.paymentAmount ?? null,
+        paidCreditMonths: isPaymentPaid ? meeting.creditOverages ?? [] : [],
+        paymentAmount: meeting.paymentAmount ?? paymentRevenue?.totalAmount ?? null,
         paymentBaseAmount: meeting.paymentBaseAmount ?? null,
         paymentGstAmount: meeting.paymentGstAmount ?? null,
-        paymentMode: meeting.paymentMode ?? null,
-        paymentStatus: meeting?.paymentStatus ? "Paid" : "Unpaid",
-        paymentProof: meeting.paymentProof?.link ?? null,
+        paymentMode: meeting.paymentMode ?? paymentRevenue?.paymentMode ?? null,
+        paymentStatus: isPaymentPaid ? "Paid" : "Unpaid",
+        paymentProof: meeting.paymentProof?.link ?? paymentRevenue?.proof ?? null,
         meetingType: meeting.meetingType,
         housekeepingStatus: meeting.houeskeepingStatus,
         date: meeting.startDate,

@@ -5,12 +5,15 @@ import dayjs from "dayjs";
 import AgTable from "../AgTable";
 import PrimaryButton from "../PrimaryButton";
 import humanDate from "../../utils/humanDateForamt";
-import { IconButton, MenuItem, Popover, TextField } from "@mui/material";
+import { Button, IconButton, MenuItem, Popover, TextField } from "@mui/material";
 import { filterTableRows, parseTableDate, getCurrentMonthDateRange } from "../../utils/tableFilters";
 import { DatePicker } from "@mui/x-date-pickers";
 import { MdCalendarToday, MdChevronLeft, MdChevronRight } from "react-icons/md";
+import { Add, FileDownloadOutlined } from "@mui/icons-material";
 import "react-date-range/dist/styles.css";
 import "react-date-range/dist/theme/default.css";
+
+const EMPTY_TOOLBAR_TABS = [];
 
 const YearWiseTable = ({
   data = [],
@@ -85,6 +88,14 @@ const YearWiseTable = ({
   getRowStyle,
   compactToolbar = false,
   loading = false,
+  toolbarTabs = EMPTY_TOOLBAR_TABS,
+  activeToolbarTab,
+  onToolbarTabChange,
+  showMeetingUtilityActions = false,
+  onBookRoom,
+  containerClassName = "",
+  rowHeight = 50,
+  hideHeaderDivider,
 }) => {
   const agGridRef = useRef(null);
   const [exportTable, setExportTable] = useState(false);
@@ -405,6 +416,54 @@ const YearWiseTable = ({
     }
   };
 
+  const meetingUtilityActions = showMeetingUtilityActions ? (
+    <div className="flex shrink-0 items-center gap-1.5">
+      <IconButton
+        aria-label="Download table"
+        title="Download"
+        onClick={handleExportPass}
+        sx={{
+          width: 36,
+          height: 36,
+          border: "1px solid #e2e8f0",
+          borderRadius: "12px",
+          bgcolor: "#fff",
+          color: "#0f172a",
+          boxShadow: "0 1px 3px rgba(15, 23, 42, 0.08)",
+          "&:hover": { bgcolor: "#f8fafc" },
+        }}
+      >
+        <FileDownloadOutlined />
+      </IconButton>
+    </div>
+  ) : null;
+  const bookRoomAction = onBookRoom ? (
+    <Button
+      variant="contained"
+      startIcon={<Add />}
+      onClick={onBookRoom}
+      sx={{
+        height: 38,
+        borderRadius: "999px",
+        px: 1.5,
+        bgcolor: "#0A2472",
+        fontSize: 12,
+        fontWeight: 700,
+        whiteSpace: "nowrap",
+        textTransform: "none",
+        "&:hover": { bgcolor: "#081d5b" },
+      }}
+    >
+      Booking
+    </Button>
+  ) : null;
+  const combinedHeaderActions = showMeetingUtilityActions ? (
+    <>
+      {headerActions}
+      {meetingUtilityActions}
+    </>
+  ) : headerActions;
+
   const dateControls = (<>
 {!hideDateControls &&
         !showDateNavigator &&
@@ -575,20 +634,32 @@ const YearWiseTable = ({
               disabled={customExportDisabled}
             />
           ) : exportData ? (
-            <PrimaryButton
+            <IconButton
+              aria-label={exportButtonTitle}
               title={exportButtonTitle}
-              handleSubmit={handleExportPass}
+              onClick={handleExportPass}
               disabled={loading}
-              padding="px-4 py-2"
-              className="shrink-0 whitespace-nowrap"
-            />
+              sx={{
+                width: 36,
+                height: 36,
+                border: "1px solid #0A2472",
+                borderRadius: "12px",
+                bgcolor: "#0A2472",
+                color: "#fff",
+                boxShadow: "0 1px 3px rgba(15, 23, 42, 0.12)",
+                "&:hover": { bgcolor: "#081d5b" },
+                "&.Mui-disabled": { bgcolor: "#0A2472", color: "#fff", opacity: 0.6 },
+              }}
+            >
+              <FileDownloadOutlined />
+            </IconButton>
           ) : undefined;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={`flex flex-col gap-4 ${containerClassName}`}>
       {/* Header */}
 {tableTitle && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="meeting-table-main-heading flex flex-wrap items-center justify-between gap-3">
           {tableTitle && <span className="text-title text-primary font-pmedium uppercase">{tableTitle}</span>}
         </div>
       )}
@@ -605,10 +676,15 @@ const YearWiseTable = ({
             toolbarDateControls={dateControls}
             showTableControls={showTableControls}
             toolbarActions={operationControls}
+            toolbarTabs={toolbarTabs}
+            activeToolbarTab={activeToolbarTab}
+            onToolbarTabChange={onToolbarTabChange}
+            bookRoomAction={bookRoomAction}
             compactToolbar={compactToolbar}
+            rowHeight={rowHeight}
             exportAction={exportControls}
             titleRightContent={titleRightContent}
-            headerActions={headerActions}
+            headerActions={combinedHeaderActions}
             summaryContent={summaryContent}
             buttonTitle={buttonTitle}
             handleClick={handleSubmit}
@@ -643,7 +719,7 @@ const YearWiseTable = ({
             onSelectionChange={(rows) => setSelectedRows(rows)}
             batchButton={batchButton}
             hideTitle={hideTitle}
-            hideHeaderDivider={tableTitle ? false : undefined}
+            hideHeaderDivider={hideHeaderDivider ?? (tableTitle ? false : undefined)}
             isPagination={serverPagination}
             serverPagination={serverPagination}
             clientPagination={clientPagination}

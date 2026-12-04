@@ -861,6 +861,7 @@ async function getMeetings(req, res, next) {
       calendar,
       includeTotal,
       includeReviews,
+      meetingStatusFilter: req.query?.meetingStatusFilter,
       includeInternalPaymentRevenue: req.query?.includeInternalPaymentRevenue === "true" &&
         canVerifyInternalMeetingPayment(departments, roles),
       clientId,
