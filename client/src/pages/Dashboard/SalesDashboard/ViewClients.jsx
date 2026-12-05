@@ -15,11 +15,51 @@ import WidgetSection from "../../../components/WidgetSection";
 import PageFrame from "../../../components/Pages/PageFrame";
 import TabLayout from "../../../components/Tabs/TabLayout";
 import DataCard from "../../../components/DataCard";
+import { PERMISSIONS } from "../../../constants/permissions";
+import useUserPermissions from "../../../hooks/useUserPermissions";
+import { fetchExternalMeetingClients } from "../../../utils/isMeetingVisit";
+import {
+  MdOutlineBusinessCenter,
+  MdOutlineChair,
+  MdOutlineCorporateFare,
+  MdOutlineGroups,
+  MdOutlineConfirmationNumber,
+  MdOutlineFlightTakeoff,
+  MdOutlineAltRoute,
+} from "react-icons/md";
+
+const CLIENT_CARD_ACCENT_COLOR = "#1E3D73";
+
+const getCoworkingClientType = (client) => {
+  const clientType = String(client?.clientType || "")
+    .trim()
+    .toLowerCase();
+
+  if (clientType) return clientType;
+
+  return String(client?.billingFrequency || "").trim().toLowerCase() === "monthly"
+    ? "flexy desk client"
+    : "annual client";
+};
+
+const isFlexibleDeskClient = (client) => {
+  const clientType = getCoworkingClientType(client);
+
+  return [
+    "flexy desk client",
+    "flexi desk client",
+    "flexible desk client",
+  ].includes(clientType);
+};
+
+const isAnnualClient = (client) =>
+  getCoworkingClientType(client) === "annual client";
 
 const ViewClients = () => {
   const clientsData = useSelector((state) => state.sales.clientsData);
   const dispatch = useDispatch();
   const axios = useAxiosPrivate();
+  const { hasPermission } = useUserPermissions();
   useEffect(() => {
     const fetchSourceIfEmpty = async () => {
       if (clientsData.length === 0) {
@@ -55,6 +95,30 @@ const ViewClients = () => {
     },
   });
 
+  const { data: workationClients = [], isPending: workationPending } = useQuery({
+    queryKey: ["view-clients-workation"],
+    queryFn: async () => {
+      const response = await axios.get("/api/sales/get-workation-clients");
+      return Array.isArray(response.data) ? response.data : [];
+    },
+  });
+
+  const { data: alternateClients = [], isPending: alternatePending } = useQuery({
+    queryKey: ["view-clients-alternate"],
+    queryFn: async () => {
+      const response = await axios.get("/api/sales/get-alternate-clients");
+      return Array.isArray(response.data) ? response.data : [];
+    },
+  });
+
+  const {
+    data: externalMeetingClients = [],
+    isPending: externalMeetingsPending,
+  } = useQuery({
+    queryKey: ["external-meeting-clients", "existing-apis-v5"],
+    queryFn: () => fetchExternalMeetingClients(axios),
+  });
+
   const unifiedClients = useMemo(() => {
     if (!data || typeof data !== "object") return [];
 
@@ -62,6 +126,7 @@ const ViewClients = () => {
       const clientType = key.replace(/Clients$/, ""); // e.g., "coworkingClients" → "coworking"
       return clients.map((client) => ({
         ...client,
+        sourceClientType: client.clientType,
         clientType, // dynamically tagged
       }));
     });
@@ -72,10 +137,7 @@ const ViewClients = () => {
   const isOpenDeskVisitor = (visitor) => {
     const purpose = (visitor?.purposeOfVisit || "").trim().toLowerCase();
     const isDayPass =
-      purpose === "half-day pass" ||
-      purpose === "full-day pass" ||
-      purpose === "half day pass" ||
-      purpose === "full day pass";
+      purpose.includes("day pass") || purpose.includes("day-pass");
 
     return isDayPass || Boolean(visitor?.convertedFromInternal);
   };
@@ -88,13 +150,31 @@ const ViewClients = () => {
     [unifiedClients]
   );
 
+  const annualClients = useMemo(
+    () => coWorkingClients.filter(isAnnualClient),
+    [coWorkingClients],
+  );
+
   const coWorkingStatusSummary = useMemo(() => {
-    const active = coWorkingClients.filter((client) => client?.isActive).length;
+    const active = annualClients.filter((client) => client?.isActive).length;
     return {
       active,
-      inactive: Math.max(0, coWorkingClients.length - active),
+      inactive: Math.max(0, annualClients.length - active),
     };
-  }, [coWorkingClients]);
+  }, [annualClients]);
+
+  const flexibleDeskClients = useMemo(
+    () => coWorkingClients.filter(isFlexibleDeskClient),
+    [coWorkingClients],
+  );
+
+  const flexibleDeskStatusSummary = useMemo(() => {
+    const active = flexibleDeskClients.filter((client) => client?.isActive).length;
+    return {
+      active,
+      inactive: Math.max(0, flexibleDeskClients.length - active),
+    };
+  }, [flexibleDeskClients]);
 
   const virtualOfficeClients = Array.isArray(data?.virtualOfficeClients)
     ? data.virtualOfficeClients
@@ -113,22 +193,16 @@ const ViewClients = () => {
     };
   }, [virtualOfficeClients]);
 
-  const externalMeetingVisitors = useMemo(
-    () =>
-      externalVisitors.filter((visitor) => {
-        const purpose = (visitor.purposeOfVisit || "").trim().toLowerCase();
-        return purpose === "meeting room booking";
-      }),
-    [externalVisitors]
-  );
-
   const externalMeetingStatusSummary = useMemo(() => {
-    const active = externalMeetingVisitors.filter((visitor) => visitor?.isActive).length;
+    const paid = externalMeetingClients.filter(
+      (client) => client?.paymentStatus === true,
+    ).length;
+
     return {
-      active,
-      inactive: Math.max(0, externalMeetingVisitors.length - active),
+      active: paid,
+      inactive: Math.max(0, externalMeetingClients.length - paid),
     };
-  }, [externalMeetingVisitors]);
+  }, [externalMeetingClients]);
 
   const openDeskVisitors = useMemo(
     () => externalVisitors.filter((visitor) => isOpenDeskVisitor(visitor)),
@@ -136,18 +210,43 @@ const ViewClients = () => {
   );
 
   const openDeskStatusSummary = useMemo(() => {
-    const active = openDeskVisitors.filter((visitor) => visitor?.isActive).length;
+    const paid = openDeskVisitors.filter(
+      (visitor) => visitor?.paymentStatus === true
+    ).length;
     return {
-      active,
-      inactive: Math.max(0, openDeskVisitors.length - active),
+      active: paid,
+      inactive: Math.max(0, openDeskVisitors.length - paid),
     };
   }, [openDeskVisitors]);
 
+  const workationStatusSummary = useMemo(() => {
+    const active = workationClients.filter(
+      (client) => client?.isActive !== false,
+    ).length;
+    return {
+      active,
+      inactive: Math.max(0, workationClients.length - active),
+    };
+  }, [workationClients]);
+
+  const alternateStatusSummary = useMemo(() => {
+    const active = alternateClients.filter(
+      (client) => client?.isActive !== false,
+    ).length;
+    return {
+      active,
+      inactive: Math.max(0, alternateClients.length - active),
+    };
+  }, [alternateClients]);
+
   const clientCounts = {
-    coWorking: coWorkingClients.length,
+    coWorking: annualClients.length,
+    flexibleDesk: flexibleDeskClients.length,
     virtualOfficeClients: virtualOfficeClients.length,
-    externalMeetings: externalMeetingVisitors.length,
+    externalMeetings: externalMeetingClients.length,
     openDesk: openDeskVisitors.length,
+    workation: workationClients.length,
+    alternate: alternateClients.length,
   };
 
   const verticalsData = [
@@ -157,13 +256,27 @@ const ViewClients = () => {
       value: clientCounts.coWorking,
       statusSummary: coWorkingStatusSummary,
       route: "/app/dashboard/sales-dashboard/mix-bag/clients/co-working",
+      accentColor: CLIENT_CARD_ACCENT_COLOR,
+      icon: <MdOutlineBusinessCenter size={17} />,
     },
     {
       id: 2,
+      name: "Flexible Desk",
+      value: clientCounts.flexibleDesk,
+      statusSummary: flexibleDeskStatusSummary,
+      route: "/app/dashboard/sales-dashboard/mix-bag/clients/flexible-desk",
+      permission: PERMISSIONS.SALES_FLEXIBLE_DESK_CLIENTS.value,
+      accentColor: CLIENT_CARD_ACCENT_COLOR,
+      icon: <MdOutlineChair size={18} />,
+    },
+    {
+      id: 3,
       name: "Virtual-Office",
       value: clientCounts.virtualOfficeClients,
       statusSummary: virtualOfficeStatusSummary,
       route: "/app/dashboard/sales-dashboard/mix-bag/clients/virtual-office",
+      accentColor: CLIENT_CARD_ACCENT_COLOR,
+      icon: <MdOutlineCorporateFare size={18} />,
     },
     // {
     //   id: 3,
@@ -172,22 +285,50 @@ const ViewClients = () => {
     //   route: "/app/dashboard/sales-dashboard/mix-bag/external-client",
     // },
     {
-      id: 3,
+      id: 4,
       name: "External Meetings",
       value: clientCounts.externalMeetings,
       statusSummary: externalMeetingStatusSummary,
-      route: "/app/dashboard/sales-dashboard/mix-bag/external-client/meetings/external-companies",
+      statusLabels: { active: "Paid", inactive: "Unpaid" },
+      route: "/app/dashboard/sales-dashboard/mix-bag/clients/external-meeting",
+      accentColor: CLIENT_CARD_ACCENT_COLOR,
+      icon: <MdOutlineGroups size={18} />,
       // permission: PERMISSIONS.SALES_EXTERNAL_CLIENT_MEETINGS_COMPANIES.value,
     },
     {
-      id: 4,
-      name: "Open Desk",
+      id: 5,
+      name: "Day Pass Client",
       value: clientCounts.openDesk,
       statusSummary: openDeskStatusSummary,
-      route: "/app/dashboard/sales-dashboard/mix-bag/external-client/open-desk/external-companies",
+      statusLabels: { active: "Paid", inactive: "Unpaid" },
+      route: "/app/dashboard/sales-dashboard/mix-bag/clients/day-pass",
+      accentColor: CLIENT_CARD_ACCENT_COLOR,
+      icon: <MdOutlineConfirmationNumber size={18} />,
       // permission: PERMISSIONS.SALES_EXTERNAL_CLIENT_OPEN_DESK_COMPANIES.value,
     },
-  ];
+    {
+      id: 6,
+      name: "Workation",
+      value: clientCounts.workation,
+      statusSummary: workationStatusSummary,
+      route: "/app/dashboard/sales-dashboard/mix-bag/clients/workation",
+      permission: PERMISSIONS.SALES_WORKATION_CLIENTS.value,
+      accentColor: CLIENT_CARD_ACCENT_COLOR,
+      icon: <MdOutlineFlightTakeoff size={18} />,
+    },
+    {
+      id: 7,
+      name: "Alternate",
+      value: clientCounts.alternate,
+      statusSummary: alternateStatusSummary,
+      route: "/app/dashboard/sales-dashboard/mix-bag/clients/alternate",
+      permission: PERMISSIONS.SALES_ALTERNATE_CLIENTS.value,
+      accentColor: CLIENT_CARD_ACCENT_COLOR,
+      icon: <MdOutlineAltRoute size={18} />,
+    },
+  ].filter(
+    (card) => !card.permission || hasPermission(card.permission),
+  );
 
   const transformClientsGroupedByMonth = (clientsArray) => {
     const grouped = {};
@@ -202,10 +343,12 @@ const ViewClients = () => {
 
     const serviceMapping = {
       coworking: "Coworking",
+      flexibleDesk: "Flexible Desk",
       virtualOffice: "Virtualoffice",
       externalMeeting: "External Meetings",
-      openDesk: "Open Desk",
-      workation: "Workations",
+      openDesk: "Day Pass",
+      workation: "Workation",
+      alternate: "Alternate",
       coliving: "Co-Living",
     };
 
@@ -228,14 +371,29 @@ const ViewClients = () => {
           rawServiceName = "workation";
         } else if (sName.includes("living") || sName.includes("coliving")) {
           rawServiceName = "coliving";
+        } else if (
+          isFlexibleDeskClient({
+            clientType: client.sourceClientType,
+            billingFrequency: client.billingFrequency,
+          })
+        ) {
+          rawServiceName = "flexibleDesk";
         }
+      } else if (
+        rawServiceName === "coworking" &&
+        isFlexibleDeskClient({
+          clientType: client.sourceClientType,
+          billingFrequency: client.billingFrequency,
+        })
+      ) {
+        rawServiceName = "flexibleDesk";
       }
 
       const formattedServiceName =
         serviceMapping[rawServiceName] || toTitleCase(rawServiceName);
 
       let date = null;
-      if (rawServiceName === "coworking") {
+      if (["coworking", "flexibleDesk"].includes(rawServiceName)) {
         date = client.startDate ? new Date(client.startDate) : null;
       } else if (rawServiceName === "virtualOffice") {
         date = client.termStartDate
@@ -288,10 +446,27 @@ const ViewClients = () => {
     }));
   };
 
-  const transformedData = transformClientsGroupedByMonth(unifiedClients);
+  const chartClients = [
+    ...unifiedClients,
+    ...workationClients.map((client) => ({
+      ...client,
+      clientType: "workation",
+    })),
+    ...alternateClients.map((client) => ({
+      ...client,
+      clientType: "alternate",
+    })),
+  ];
+  const transformedData = transformClientsGroupedByMonth(chartClients);
   console.log("transformed data ", transformedData);
 
-  if (clientsPending || coworkingPending) {
+  if (
+    clientsPending ||
+    coworkingPending ||
+    workationPending ||
+    alternatePending ||
+    externalMeetingsPending
+  ) {
     return <SalesDashboardPageSkeleton chartTitle="OVERALL CLIENTS" />;
   }
 
@@ -301,7 +476,11 @@ const ViewClients = () => {
         <UniqueClients
           data={transformedData}
           hideAccordion
-          additionalData={`CLIENTS : ${unifiedClients.length}`}
+          additionalData={`CLIENTS : ${chartClients.length}`}
+          includeFlexibleDeskSeries
+          rankStacksByValue
+          titleAmountChip
+          titleAmount={({ count }) => `CLIENT : ${count}`}
         >
           <div className="border-b border-borderGray px-4 pb-4">
             <h2 className="text-mobileTitle lg:text-widgetTitle text-primary font-pmedium uppercase">
@@ -309,19 +488,21 @@ const ViewClients = () => {
             </h2>
           </div>
           <div className="pt-4">
-          <WidgetSection
-            layout={verticalsData.length <= 2 ? verticalsData.length : 2}
-          >
-            {verticalsData.map((item) => (
-              <DataCard
-                key={item.id}
-                data={item.value}
-                title={item.name}
-                statusSummary={item.statusSummary}
-                route={item.route}
-              />
-            ))}
-          </WidgetSection>
+            <WidgetSection layout={Math.min(verticalsData.length, 3)}>
+              {verticalsData.map((item) => (
+                <DataCard
+                  key={item.id}
+                  data={item.value}
+                  title={item.name}
+                  statusSummary={item.statusSummary}
+                  statusLabels={item.statusLabels}
+                  route={item.route}
+                  variant="client-summary"
+                  accentColor={item.accentColor}
+                  icon={item.icon}
+                />
+              ))}
+            </WidgetSection>
           </div>
         </UniqueClients>
       </div>

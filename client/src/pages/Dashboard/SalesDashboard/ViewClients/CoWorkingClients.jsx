@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import AgTable from "../../../../components/AgTable";
 import PageFrame from "../../../../components/Pages/PageFrame";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -8,8 +8,9 @@ import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { setClientData } from "../../../../redux/slices/salesSlice";
 import { setSelectedClient } from "../../../../redux/slices/clientSlice";
 import { Chip } from "@mui/material";
-import { HiPencilSquare } from "react-icons/hi2";
 import { toast } from "sonner";
+import ThreeDotMenu from "../../../../components/ThreeDotMenu";
+import { HiPencilSquare } from "react-icons/hi2";
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -53,12 +54,34 @@ const calculateAgreementExpiry = (startDate, endDate) => {
   return `${remainingDays}/${totalDays} ${totalDays === 1 ? "day" : "days"}`;
 };
 
-const CoWorkingClients = () => {
+const getCoworkingClientType = (client) => {
+  const clientType = String(client?.clientType || "")
+    .trim()
+    .toLowerCase();
+
+  if (clientType) return clientType;
+
+  return String(client?.billingFrequency || "").trim().toLowerCase() === "monthly"
+    ? "flexy desk client"
+    : "annual client";
+};
+
+const isFlexibleDeskClient = (client) =>
+  ["flexy desk client", "flexi desk client", "flexible desk client"].includes(
+    getCoworkingClientType(client),
+  );
+
+const isAnnualClient = (client) =>
+  getCoworkingClientType(client) === "annual client";
+
+const CoWorkingClients = ({ clientSegment = "coworking" }) => {
+  const isFlexibleDeskView = clientSegment === "flexible-desk";
   const navigate = useNavigate();
   const clientsData = useSelector((state) => state.sales.clientsData);
   const location = useLocation();
   const dispatch = useDispatch();
   const axios = useAxiosPrivate();
+  const queryClient = useQueryClient();
   useEffect(() => {
     const fetchClients = async () => {
       try {
@@ -97,7 +120,11 @@ const CoWorkingClients = () => {
       );
       return { previousClients };
     },
-    onSuccess: (response) => {
+    onSuccess: async (response, { id }) => {
+      await queryClient.invalidateQueries({
+        queryKey: ["coworking-client-history", id],
+        refetchType: "all",
+      });
       toast.success(response?.message || "Client status updated successfully");
     },
     onError: (error, _variables, context) => {
@@ -115,21 +142,27 @@ const CoWorkingClients = () => {
   const handleClickRow = (clientData) => {
     dispatch(setSelectedClient(clientData));
     const isMixBag = location.pathname.includes("mix-bag");
+    const clientRouteSegment = isFlexibleDeskView
+      ? "flexible-desk"
+      : "co-working";
+    const encodedClientName = encodeURIComponent(clientData.clientName);
     const isRevenueBasePath =
       location.pathname.endsWith("/co-working") ||
-      location.pathname.endsWith("/co-working/");
+      location.pathname.endsWith("/co-working/") ||
+      location.pathname.endsWith("/flexible-desk") ||
+      location.pathname.endsWith("/flexible-desk/");
     const isCoworkingSummaryPath = location.pathname.endsWith(
       "/co-working/client-details",
     );
 
     if ((isMixBag && isRevenueBasePath) || isCoworkingSummaryPath) {
       navigate(
-        `/app/dashboard/sales-dashboard/mix-bag/clients/co-working/${clientData.clientName}`,
+        `/app/dashboard/sales-dashboard/mix-bag/clients/${clientRouteSegment}/${encodedClientName}`,
         { replace: true },
       );
     } else if (!isMixBag && isRevenueBasePath) {
       navigate(
-        `/app/dashboard/sales-dashboard/clients/co-working/${clientData.clientName}`,
+        `/app/dashboard/sales-dashboard/clients/co-working/${encodedClientName}`,
       );
     }
   };
@@ -145,12 +178,24 @@ const CoWorkingClients = () => {
       isActive: !clientData.isActive,
     });
   };
+
+  const handleViewHistory = (clientData) => {
+    navigate(
+      `/app/dashboard/sales-dashboard/mix-bag/clients/co-working/coworking-client-history/${clientData._id}`,
+      {
+        state: {
+          breadcrumbLabel: clientData.clientName || "Coworking Client History",
+        },
+      },
+    );
+  };
   const viewEmployeeColumns = [
-    { field: "id", headerName: "Sr No",width:150 },
+    { field: "id", headerName: "Sr No", width: 90, minWidth: 90 },
     {
       field: "clientName",
       headerName: "Client Name",
       flex: 1,
+      minWidth: 260,
       cellRenderer: (params) => (
         <span
           style={{
@@ -164,20 +209,40 @@ const CoWorkingClients = () => {
         </span>
       ),
     },
-    { field: "desks", headerName: "Desks", flex:0.5},
-    { field: "clientType", headerName: "Client Type", flex: 0.5, minWidth: 170 },
+    { field: "desks", headerName: "Desks", width: 95, minWidth: 95 },
+    {
+      field: "clientType",
+      headerName: "Client Type",
+      width: 165,
+      minWidth: 165,
+    },
     {
       field: "occupancy",
       headerName: "Occupancy (%)",
-      flex: 0.5,
+      width: 150,
+      minWidth: 150,
       cellRenderer: (params) => `${params.value}%`,
     },
-    { field: "agreementExpiry", headerName: "Agreement Expiry", flex: 0.5,},
-     {
+    {
+      field: "agreementExpiry",
+      headerName: "Agreement Expiry",
+      width: 180,
+      minWidth: 180,
+    },
+    {
+      field: "internalLead",
+      headerName: "Internal Lead",
+      width: 165,
+      minWidth: 165,
+      pinned: "right",
+      valueFormatter: (params) => params.value || "-",
+    },
+    {
       field: "status",
       headerName: "Status",
-      flex: 1,
-      pinned:"right",
+      width: 165,
+      minWidth: 165,
+      pinned: "right",
       cellRenderer: (params) => {
         const status = params.value ? "Active" : "Inactive";
         const statusColorMap = {
@@ -202,7 +267,8 @@ const CoWorkingClients = () => {
       field: "actions",
       headerName: "Actions",
       pinned: "right",
-      minWidth: 110,
+      width: 160,
+      minWidth: 150,
       sortable: false,
       filter: false,
       cellRenderer: (params) => {
@@ -215,18 +281,9 @@ const CoWorkingClients = () => {
           <div className="flex h-full items-center gap-2">
             <button
               type="button"
-              onClick={() => handleClickRow(params.data)}
-              className="flex h-8 w-8 items-center justify-center text-black hover:text-primary"
-              aria-label={`Edit ${params.data?.clientName || "client"}`}
-              title="Edit"
-            >
-              <HiPencilSquare size={26} />
-            </button>
-            <button
-              type="button"
               onClick={() => handleToggleClientStatus(params.data)}
               disabled={isThisStatusUpdating}
-              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-wait disabled:opacity-80 ${
+              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#4B4B4B] disabled:cursor-wait disabled:opacity-80 ${
                 isActive ? "bg-green-500" : "bg-gray-300"
               }`}
               role="switch"
@@ -242,13 +299,48 @@ const CoWorkingClients = () => {
                 }`}
               />
             </button>
+            <button
+              type="button"
+              onClick={() => handleClickRow(params.data)}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-100 text-gray-700 transition-colors duration-200 hover:bg-gray-200 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+              aria-label={`Edit ${params.data?.clientName || "client"}`}
+              title="Edit"
+            >
+              <HiPencilSquare size={22} />
+            </button>
+            <ThreeDotMenu
+              rowId={params.data?._id}
+              buttonSx={{
+                width: 36,
+                height: 36,
+                padding: 0,
+                border: "1px solid #e5e7eb",
+                borderRadius: "0.5rem",
+                backgroundColor: "#f3f4f6",
+                color: "#374151",
+                transition: "background-color 200ms, color 200ms",
+                "&:hover": {
+                  backgroundColor: "#e5e7eb",
+                  color: "#1E3D73",
+                },
+              }}
+              menuItems={[
+                {
+                  label: "View History",
+                  onClick: () => handleViewHistory(params.data),
+                },
+              ]}
+            />
           </div>
         );
       },
     },
   ];
 
-  const sortedClients = [...clientsData].sort((firstClient, secondClient) =>
+  const displayedClients = isFlexibleDeskView
+    ? clientsData.filter(isFlexibleDeskClient)
+    : clientsData.filter(isAnnualClient);
+  const sortedClients = [...displayedClients].sort((firstClient, secondClient) =>
     String(firstClient?.clientName || "").localeCompare(
       String(secondClient?.clientName || ""),
       undefined,
@@ -286,6 +378,7 @@ const CoWorkingClients = () => {
       100
     ).toFixed(1),
     agreementExpiry: calculateAgreementExpiry(item.startDate, item.endDate),
+    internalLead: item.internalLead || "-",
     // ratePerOpenDesk: item.ratePerOpenDesk,
     // ratePerCabinDesk: item.ratePerCabinDesk,
     // annualIncrement: item.annualIncrement,
@@ -318,7 +411,11 @@ const CoWorkingClients = () => {
         <PageFrame>
           <AgTable
             search={true}
-            tableTitle={"CO-WORKING CLIENT DETAILS"}
+            tableTitle={
+              isFlexibleDeskView
+                ? "FLEXIBLE DESK CLIENT DETAILS"
+                : "CO-WORKING CLIENT DETAILS"
+            }
             titleRightContent={
               <div className="flex flex-wrap items-center justify-end gap-1.5">
                 <div className="flex items-center justify-center gap-1 rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-1.5 text-sm font-pmedium uppercase text-[#274784]">

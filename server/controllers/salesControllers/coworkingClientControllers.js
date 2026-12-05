@@ -19,6 +19,39 @@ const {
 } = require("../../services/reports/client");
 const buildDateFilter = require("../../utils/dateFilter");
 
+const getUserId = (user) => user?._id || user || null;
+
+const createCoworkingClientHistoryEntry = (
+  client,
+  user,
+  action,
+  updatedAt = new Date(),
+) => {
+  const snapshot = client.toObject({ depopulate: true });
+  delete snapshot.updateHistory;
+  delete snapshot.__v;
+
+  return {
+    snapshot,
+    action,
+    updatedBy: getUserId(user),
+    updatedAt,
+  };
+};
+
+const preserveInitialCoworkingClientHistory = (client) => {
+  if (client.updateHistory.length) return;
+
+  client.updateHistory.push(
+    createCoworkingClientHistoryEntry(
+      client,
+      null,
+      "Client created",
+      client.createdAt || client.updatedAt || new Date(),
+    ),
+  );
+};
+
 const createCoworkingClient = async (req, res, next) => {
   const logPath = "sales/SalesLog";
   const logAction = "Onboard CoworkingClient";
@@ -43,6 +76,8 @@ const createCoworkingClient = async (req, res, next) => {
       ratePerOpenDesk,
       ratePerCabinDesk,
       annualIncrement,
+      brokerage,
+      internalLead,
       perDeskMeetingCredits,
       totalMeetingCredits,
       startDate,
@@ -62,9 +97,9 @@ const createCoworkingClient = async (req, res, next) => {
       clientType,
     } = req.body;
 
-    if (!["Yearly", "Monthly"].includes(billingFrequency)) {
+    if (!["Yearly", "Monthly", "Half-Yearly"].includes(billingFrequency)) {
       throw new CustomError(
-        "Billing frequency must be Yearly or Monthly",
+        "Billing frequency must be Yearly, Monthly, or Half-Yearly",
         logPath,
         logAction,
         logSourceKey,
@@ -181,6 +216,7 @@ const createCoworkingClient = async (req, res, next) => {
     const normalizedRatePerOpenDesk = Number(ratePerOpenDesk);
     const normalizedRatePerCabinDesk = Number(ratePerCabinDesk);
     const normalizedAnnualIncrement = Number(annualIncrement);
+    const normalizedBrokerage = Number(brokerage ?? 0);
 
     const bookedDesks = normalizedCabinDesks + normalizedOpenDesks;
     if (
@@ -189,11 +225,13 @@ const createCoworkingClient = async (req, res, next) => {
         normalizedRatePerOpenDesk,
         normalizedRatePerCabinDesk,
         normalizedAnnualIncrement,
+        normalizedBrokerage,
       ].some((value) => Number.isNaN(value)) ||
       bookedDesks < 0 ||
       normalizedRatePerOpenDesk < 0 ||
       normalizedRatePerCabinDesk < 0 ||
-      normalizedAnnualIncrement < 0
+      normalizedAnnualIncrement < 0 ||
+      normalizedBrokerage < 0
     ) {
       throw new CustomError(
         "Value shouldn't be less than 0",
@@ -232,6 +270,8 @@ const createCoworkingClient = async (req, res, next) => {
       ratePerOpenDesk: normalizedRatePerOpenDesk,
       ratePerCabinDesk: normalizedRatePerCabinDesk,
       annualIncrement: normalizedAnnualIncrement,
+      brokerage: normalizedBrokerage,
+      internalLead: String(internalLead || "").trim(),
       billingFrequency,
       clientType,
       perDeskMeetingCredits,
@@ -439,6 +479,8 @@ const updateCoworkingClient = async (req, res, next) => {
       ratePerOpenDesk,
       ratePerCabinDesk,
       annualIncrement,
+      brokerage,
+      internalLead,
       channel,
       currentStatus,
       startDate,
@@ -457,10 +499,10 @@ const updateCoworkingClient = async (req, res, next) => {
     } = req.body;
     if (
       billingFrequency !== undefined &&
-      !["Yearly", "Monthly"].includes(billingFrequency)
+      !["Yearly", "Monthly", "Half-Yearly"].includes(billingFrequency)
     ) {
       return res.status(400).json({
-        message: "Billing frequency must be Yearly or Monthly",
+        message: "Billing frequency must be Yearly, Monthly, or Half-Yearly",
       });
     }
 
@@ -588,6 +630,14 @@ const updateCoworkingClient = async (req, res, next) => {
       return res.status(400).json({ message: "Invalid annualIncrement" });
     }
 
+    if (
+      req.body.brokerage !== undefined &&
+      (!Number.isFinite(Number(req.body.brokerage)) ||
+        Number(req.body.brokerage) < 0)
+    ) {
+      return res.status(400).json({ message: "Invalid brokerage" });
+    }
+
     if (req.body.rentDate) {
       const parsedRentDate = new Date(req.body.rentDate);
       req.body.rentDate = parsedRentDate;
@@ -607,7 +657,9 @@ const updateCoworkingClient = async (req, res, next) => {
     }
 
     // 🔥 DESK ADJUSTMENT LOGIC
-    const oldBookedDesks = existingClient.totalDesks;
+    const oldBookedDesks =
+      Number(existingClient.cabinDesks || 0) +
+      Number(existingClient.openDesks || 0);
     const deskDifference = newBookedDesks - oldBookedDesks;
 
     const now = new Date();
@@ -617,27 +669,29 @@ const updateCoworkingClient = async (req, res, next) => {
     const startOfMonth = new Date(year, month, 1);
     const endOfMonth = new Date(year, month + 1, 1);
 
-    const deskRecord = await Desk.findOne({
-      unit: unit || existingClient.unit,
-      month: { $gte: startOfMonth, $lt: endOfMonth },
-    });
+    if (deskDifference !== 0) {
+      const deskRecord = await Desk.findOne({
+        unit: unit || existingClient.unit,
+        month: { $gte: startOfMonth, $lt: endOfMonth },
+      });
 
-    if (deskRecord) {
-      const updatedBooked = deskRecord.bookedDesks + deskDifference;
+      if (deskRecord) {
+        const updatedBooked = deskRecord.bookedDesks + deskDifference;
 
-      if (updatedBooked < 0) {
-        throw new CustomError(
-          "Desk calculation error",
-          logPath,
-          logAction,
-          logSourceKey,
-        );
+        if (updatedBooked < 0) {
+          throw new CustomError(
+            "Desk calculation error",
+            logPath,
+            logAction,
+            logSourceKey,
+          );
+        }
+
+        deskRecord.bookedDesks = updatedBooked;
+        deskRecord.availableDesks = deskRecord.availableDesks - deskDifference;
+
+        await deskRecord.save();
       }
-
-      deskRecord.bookedDesks = updatedBooked;
-      deskRecord.availableDesks = deskRecord.availableDesks - deskDifference;
-
-      await deskRecord.save();
     }
 
     // ✅ Whitelist update
@@ -658,6 +712,8 @@ const updateCoworkingClient = async (req, res, next) => {
       "ratePerOpenDesk",
       "ratePerCabinDesk",
       "annualIncrement",
+      "brokerage",
+      "internalLead",
       "perDeskMeetingCredits",
       "totalMeetingCredits",
       "startDate",
@@ -680,6 +736,14 @@ const updateCoworkingClient = async (req, res, next) => {
       }
     });
 
+    if (brokerage !== undefined && brokerage !== "") {
+      updateData.brokerage = Number(brokerage);
+    }
+
+    if (internalLead !== undefined) {
+      updateData.internalLead = String(internalLead).trim();
+    }
+
     if (unitExists) {
       updateData.building = unitExists.building;
     }
@@ -701,7 +765,16 @@ const updateCoworkingClient = async (req, res, next) => {
 
     const oldState = existingClient.toObject();
 
+    preserveInitialCoworkingClientHistory(existingClient);
     existingClient.set(updateData);
+
+    existingClient.updateHistory.push(
+      createCoworkingClientHistoryEntry(
+        existingClient,
+        user,
+        "Client details updated",
+      ),
+    );
 
     console.log("existingClient", existingClient);
     await existingClient.save();
@@ -750,6 +823,97 @@ const updateCoworkingClient = async (req, res, next) => {
         new CustomError(error.message, logPath, logAction, logSourceKey, 500),
       );
     }
+  }
+};
+
+const getCoworkingClientHistory = async (req, res, next) => {
+  try {
+    const { clientId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(clientId)) {
+      return res.status(400).json({ message: "Invalid client ID" });
+    }
+
+    const client = await CoworkingClient.findOne({
+      _id: clientId,
+      company: req.company,
+    })
+      .populate({
+        path: "updateHistory.updatedBy",
+        select: "firstName lastName email",
+      })
+      .lean()
+      .exec();
+
+    if (!client) {
+      return res.status(404).json({ message: "Client not found" });
+    }
+
+    const savedHistory = client.updateHistory || [];
+    const { updateHistory: _updateHistory, __v: _version, ...currentSnapshot } =
+      client;
+    const historySource = savedHistory.length
+      ? savedHistory
+      : [
+          {
+            _id: client._id,
+            snapshot: currentSnapshot,
+            action: "Client created",
+            updatedBy: null,
+            updatedAt: client.updatedAt || client.createdAt,
+          },
+        ];
+    const history = [...historySource].sort(
+      (first, second) =>
+        new Date(second.updatedAt).getTime() -
+        new Date(first.updatedAt).getTime(),
+    );
+    const unitIds = history
+      .map((entry) => entry.snapshot?.unit?._id || entry.snapshot?.unit)
+      .filter((id) => mongoose.Types.ObjectId.isValid(id));
+    const serviceIds = history
+      .map((entry) => entry.snapshot?.service?._id || entry.snapshot?.service)
+      .filter((id) => mongoose.Types.ObjectId.isValid(id));
+    const [units, services] = await Promise.all([
+      Unit.find({ _id: { $in: unitIds } })
+        .select("unitName unitNo building")
+        .populate({
+          path: "building",
+          select: "buildingName fullAddress",
+        })
+        .lean()
+        .exec(),
+      ClientService.find({ _id: { $in: serviceIds } })
+        .select("serviceName description")
+        .lean()
+        .exec(),
+    ]);
+    const unitById = new Map(units.map((unit) => [String(unit._id), unit]));
+    const serviceById = new Map(
+      services.map((service) => [String(service._id), service]),
+    );
+    const enrichedHistory = history.map((entry) => {
+      const snapshot = { ...(entry.snapshot || {}) };
+      const unitId = snapshot.unit?._id || snapshot.unit;
+      const serviceId = snapshot.service?._id || snapshot.service;
+
+      if (unitById.has(String(unitId))) {
+        snapshot.unit = unitById.get(String(unitId));
+      }
+      if (serviceById.has(String(serviceId))) {
+        snapshot.service = serviceById.get(String(serviceId));
+      }
+
+      return { ...entry, snapshot };
+    });
+
+    return res.status(200).json({
+      clientId: client._id,
+      clientName: client.clientName,
+      history: enrichedHistory,
+    });
+  } catch (error) {
+    next(error);
   }
 };
 
@@ -889,13 +1053,24 @@ const updateClientStatus = async (req, res) => {
       });
     }
 
-    const client = await CoworkingClient.findById(clientId);
+    const client = await CoworkingClient.findOne({
+      _id: clientId,
+      company: req.company,
+    });
 
     if (!client) {
       return res.status(404).json({ message: "Client not found" });
     }
 
+    preserveInitialCoworkingClientHistory(client);
     client.isActive = isActive;
+    client.updateHistory.push(
+      createCoworkingClientHistoryEntry(
+        client,
+        req.user,
+        `Status changed to ${isActive ? "Active" : "Inactive"}`,
+      ),
+    );
     await client.save();
 
     return res.status(200).json({
@@ -1641,6 +1816,7 @@ module.exports = {
   updateClientStatus,
   deleteCoworkingClient,
   getCoworkingClients,
+  getCoworkingClientHistory,
   bulkInsertCoworkingClients,
   bulkUpdateCoworkingClients,
   uploadClientOccupancyImage,

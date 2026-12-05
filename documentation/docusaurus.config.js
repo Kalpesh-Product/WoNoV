@@ -20,10 +20,10 @@ const config = {
   },
 
   // Set the production url of your site here
-  url: "https://your-docusaurus-site.example.com",
+  url: "https://biznest-app.wono.co",
   // Set the /<baseUrl>/ pathname under which your site is served
   // For GitHub pages deployment, it is often '/<projectName>/'
-  baseUrl: "/",
+  baseUrl: "/docs/",
 
   // GitHub pages deployment config.
   // If you aren't using GitHub pages, you don't need these.
@@ -84,7 +84,7 @@ const config = {
         items: [
           {
             type: "doc",
-            docId: "welcome",
+            docId: "intro",
             position: "left",
             label: "Docs",
           },
@@ -104,7 +104,7 @@ const config = {
             title: "WoNoV",
             items: [
               { label: "Open WoNoV", href: "https://biznest-app.wono.co/" },
-              { label: "Documentation", to: "/docs/welcome" },
+              { label: "Documentation", to: "/docs/intro" },
               { label: "Contact", href: "https://wono.co/contact" },
             ],
           },
@@ -112,8 +112,14 @@ const config = {
             title: "Policies",
             items: [
               { label: "Privacy", href: "https://wono.co/privacy" },
-              { label: "Terms and Conditions", href: "https://wono.co/terms-and-conditions" },
-              { label: "Content and Copyright", href: "https://wono.co/content-and-copyright" },
+              {
+                label: "Terms and Conditions",
+                href: "https://wono.co/terms-and-conditions",
+              },
+              {
+                label: "Content and Copyright",
+                href: "https://wono.co/content-and-copyright",
+              },
             ],
           },
         ],

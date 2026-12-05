@@ -25,6 +25,7 @@ router.patch("/partnership/:id/status", requirePartnershipAccess, updatePartners
 const {
   createCoworkingClient,
   getCoworkingClients,
+  getCoworkingClientHistory,
   bulkInsertCoworkingClients,
   uploadClientOccupancyImage,
   updateCoworkingClient,
@@ -36,6 +37,9 @@ const {
 const {
   bulkInsertWorkationClients,
   getWorkationClients,
+  createWorkationClient,
+  updateWorkationClient,
+  updateWorkationClientStatus,
 } = require("../controllers/salesControllers/workationControllers");
 const {
   createClientService,
@@ -44,6 +48,7 @@ const {
 const {
   bulkInsertVirtualOfficeClients,
   updateVirtualOfficeClient,
+  getVirtualOfficeClientHistory,
   createVirtualOfficeClient,
   getVirtualOfficeClients,
   updateVirtualOfficeStatus,
@@ -63,7 +68,6 @@ const {
 const {
   getConsolidatedClients,
 } = require("../controllers/salesControllers/consolidatedClients");
-
 const {
   addRevenue,
   getRevenues,
@@ -88,6 +92,10 @@ const {
   getAlternateRevenues,
   bulkInsertAlternateRevenue,
   updateAlternateRevenueInvoice,
+  getAlternateClients,
+  createAlternateClient,
+  updateAlternateClient,
+  updateAlternateClientStatus,
 } = require("../controllers/salesControllers/alternateRevenuesControllers");
 
 const {
@@ -138,6 +146,7 @@ router.patch(
 );
 router.get("/consolidated-clients", getConsolidatedClients);
 router.get("/co-working-clients", getCoworkingClients);
+router.get("/co-working-clients/:clientId/history", getCoworkingClientHistory);
 router.patch("/co-working-client/:clientId/status", updateClientStatus);
 
 router.post(
@@ -175,6 +184,7 @@ router.post(
 );
 router.get("/virtual-office/clients", getVirtualOfficeClients);
 router.get("/virtual-office-clients", getVirtualOfficeClientsByMonth);
+router.get("/virtual-office/:id/history", getVirtualOfficeClientHistory);
 router.patch("/virtual-office/:id", updateVirtualOfficeClient);
 router.patch("/virtual-office/:id/status", updateVirtualOfficeStatus);
 router.post(
@@ -221,6 +231,10 @@ router.post(
 );
 
 router.get("/get-alternate-revenue", getAlternateRevenues);
+router.get("/get-alternate-clients", getAlternateClients);
+router.post("/alternate-clients", createAlternateClient);
+router.patch("/alternate-clients/:id", updateAlternateClient);
+router.patch("/alternate-clients/:id/status", updateAlternateClientStatus);
 router.patch(
   "/alternate-revenue-invoice",
   upload.single("client-invoice"),
@@ -265,6 +279,9 @@ router.post(
   bulkInsertWorkationClients,
 );
 router.get("/get-workation-clients", getWorkationClients);
+router.post("/workation-clients", createWorkationClient);
+router.patch("/workation-clients/:id", updateWorkationClient);
+router.patch("/workation-clients/:id/status", updateWorkationClientStatus);
 router.post("/create-workation-revenue", createWorkationRevenue);
 router.get("/consolidated-revenue", getConsolidatedRevenue);
 router.get("/simple-consolidated-revenue", getSimpleConsolidatedRevenue);
