@@ -1,0 +1,101 @@
+- generic [ref=e2]:
+  - region "Skip to main content":
+    - link "Skip to main content" [ref=e3] [cursor=pointer]:
+      - /url: "#__docusaurus_skipToContent_fallback"
+  - navigation "Main" [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - link "WoNo logo WoNo" [ref=e7] [cursor=pointer]:
+          - /url: https://biznest-app.wono.co/
+          - img "WoNo logo" [ref=e9]
+          - generic [ref=e10]: WoNo
+        - link "Docs" [ref=e11] [cursor=pointer]:
+          - /url: /docs/welcome
+      - button "Switch between dark and light mode (currently system mode)" [ref=e14] [cursor=pointer]
+  - generic [ref=e19]:
+    - complementary [ref=e20]:
+      - navigation "Docs sidebar" [ref=e23]:
+        - list [ref=e24]:
+          - listitem [ref=e25]:
+            - link "Welcome" [ref=e26] [cursor=pointer]:
+              - /url: /docs/welcome
+          - listitem [ref=e28]:
+            - generic [ref=e29]:
+              - link "Tutorial - Basics" [ref=e30] [cursor=pointer]:
+                - /url: /docs/category/tutorial---basics
+              - button "Expand sidebar category 'Tutorial - Basics'" [ref=e32] [cursor=pointer]
+          - listitem [ref=e33]:
+            - generic [ref=e34]:
+              - link "Tutorial - Extras" [ref=e35] [cursor=pointer]:
+                - /url: /docs/category/tutorial---extras
+              - button "Expand sidebar category 'Tutorial - Extras'" [ref=e37] [cursor=pointer]
+          - listitem [ref=e38]:
+            - button "Apps" [ref=e40] [cursor=pointer]
+    - main [ref=e42]:
+      - generic [ref=e46]:
+        - article [ref=e47]:
+          - navigation "Breadcrumbs" [ref=e48]:
+            - list [ref=e49]:
+              - listitem [ref=e50]:
+                - link "Home page" [ref=e51] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=e54]:
+                - generic [ref=e55]: Welcome
+          - generic [ref=e56]:
+            - heading "Welcome to WoNo" [level=1] [ref=e58]
+            - paragraph [ref=e59]: Whether you're booking your first meeting room or coordinating work across departments, this documentation will help you get started. WoNoV is a workspace operations platform for the everyday work of running a shared space, from meeting bookings and visitor check-ins to billing and team performance.
+            - heading [level=2] [ref=e60]:
+              - text: How work moves through WoNoV
+              - link "Direct link to How work moves through WoNoV" [ref=e61] [cursor=pointer]:
+                - /url: "#how-work-moves-through-wonov"
+                - text: "#"
+            - paragraph [ref=e62]: A meeting booking is a good example. The person making the booking chooses a location, room, and available time. The operations team can then use the booking to prepare the room and update the meeting status. If the booking uses more credits than the client has available, the client’s meeting history shows the extra credits. Once payment is recorded, finance can review and verify it before uploading the invoice.
+            - paragraph [ref=e63]:
+              - text: Different teams use WoNoV for different parts of the day. Front-desk staff handle visitor check-ins and refer to visit history. Employees and managers use
+              - strong [ref=e64]: KRA and KPA
+              - text: workflows to set work expectations, approve KPAs, schedule tasks, and review progress. In each case, knowing where to find the current status helps you see what’s done and who takes the next step.
+            - heading [level=2] [ref=e65]:
+              - text: Your first visit
+              - link "Direct link to Your first visit" [ref=e66] [cursor=pointer]:
+                - /url: "#your-first-visit"
+                - text: "#"
+            - paragraph [ref=e67]: Start with a task you already know. If you’re booking a room, have your location, date, and preferred time ready. If you’re reviewing a payment, start with the client and the relevant date range so you can find the right record. The screens and actions available to you depend on your role and permissions. If a guide shows an action you don’t see, check with your WoNoV administrator about access.
+            - paragraph [ref=e68]: Use the sidebar when you’re ready to try a task. The guides walk through the relevant screens and show what to check before submitting, approving, or completing a step.
+        - navigation "Docs pages"
+  - contentinfo [ref=e69]:
+    - generic [ref=e70]:
+      - generic [ref=e71]:
+        - img "WoNo" [ref=e72] [cursor=pointer]
+        - paragraph [ref=e73]:
+          - text: WONOCO PRIVATE LIMITED - SINGAPORE
+          - link "response@wono.co" [ref=e74] [cursor=pointer]:
+            - /url: mailto:response@wono.co
+      - generic [ref=e76]:
+        - generic [ref=e77]:
+          - link "About" [ref=e78] [cursor=pointer]:
+            - /url: https://wono.co/about
+          - link "Career" [ref=e79] [cursor=pointer]:
+            - /url: https://wono.co/career
+          - link "FAQs" [ref=e80] [cursor=pointer]:
+            - /url: https://wono.co/faq
+        - generic [ref=e81]:
+          - link "Privacy" [ref=e82] [cursor=pointer]:
+            - /url: https://wono.co/privacy
+          - link "T&C" [ref=e83] [cursor=pointer]:
+            - /url: https://wono.co/terms-and-conditions
+          - link "Contact" [ref=e84] [cursor=pointer]:
+            - /url: https://wono.co/contact
+    - generic [ref=e85]:
+      - generic [ref=e86]:
+        - generic [ref=e87]: © Copyright 2026-27
+        - generic [ref=e88]: WONOCO PRIVATE LIMITED - SINGAPORE. All Rights Reserved.
+      - generic [ref=e89]:
+        - link "Content and Copyright Policy" [ref=e90] [cursor=pointer]:
+          - /url: https://wono.co/content-and-copyright
+        - link "Content Use & Removal Policy" [ref=e91] [cursor=pointer]:
+          - /url: https://wono.co/content-use-removal
+    - generic [ref=e92]:
+      - generic [ref=e93] [cursor=pointer]: English (US)
+      - generic [ref=e97] [cursor=pointer]:
+        - generic [ref=e98]: $
+        - generic [ref=e99]: USD

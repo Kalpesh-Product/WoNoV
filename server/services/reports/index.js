@@ -1,4 +1,5 @@
 const buildDateFilter = require("../../utils/dateFilter");
+const { fetchKraKpaReport } = require('./kraKpaReports');
 const {
   fetchBudgetService,
   fetchVoucherService,
@@ -123,6 +124,12 @@ const createPerformanceReportService = (type) =>
  */
 
 const reportServiceRegistry = {
+  ...Object.fromEntries(['daily-logs', 'due-tasks', 'daily-score'].flatMap((kind) =>
+    ['individual', 'department'].map((scope) => [
+      `${scope}-${kind}`,
+      (context) => fetchKraKpaReport({ ...context, dateFilter: buildReportDateFilter(context.dateFilter, kind === 'due-tasks' ? 'identificationDate' : 'date') }, { individual: scope === 'individual', kind }),
+    ]),
+  )),
   printout: createReportService(fetchPrintoutReportService, {
     dateField: "takenAt",
   }),

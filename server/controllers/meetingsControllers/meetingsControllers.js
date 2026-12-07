@@ -863,6 +863,8 @@ async function getMeetings(req, res, next) {
       includeReviews,
       includeInternalPaymentRevenue: req.query?.includeInternalPaymentRevenue === "true" &&
         canVerifyInternalMeetingPayment(departments, roles),
+      includeInternalInvoiceDate: req.query?.includeInternalInvoiceDate === "true" &&
+        Boolean(clientId) && type === "internal",
       clientId,
       page: req.query?.page,
       limit: req.query?.limit,
@@ -2378,6 +2380,17 @@ const settleMeetingCredits = async (meeting, company, session) => {
 
 const payClientMeetingOverages = async (req, res, next) => {
   const { clientId, startDate, endDate, paymentMode, paymentBaseAmount, paymentGstQuoted } = req.body;
+  const invoiceDateInput = req.body.invoiceDate;
+  if (!invoiceDateInput) {
+    return res.status(400).json({ message: "Invoice date is required" });
+  }
+  if (typeof invoiceDateInput !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(invoiceDateInput)) {
+    return res.status(400).json({ message: "Invalid invoice date" });
+  }
+  const invoiceDate = new Date(`${invoiceDateInput}T00:00:00.000Z`);
+  if (!Number.isFinite(invoiceDate.getTime()) || invoiceDate.toISOString().slice(0, 10) !== invoiceDateInput) {
+    return res.status(400).json({ message: "Invalid invoice date" });
+  }
   const { company, user, roles, departments } = req;
   const discount = Number(req.body.discountAmount ?? 0);
   const rangeStart = new Date(startDate);
@@ -2467,7 +2480,7 @@ const payClientMeetingOverages = async (req, res, next) => {
         _id: revenueId,
         company,
         client: outstanding[0].client,
-        date: paymentDate,
+        date: invoiceDate,
         paymentDate,
         particulars: "Meeting credit payment",
         meetingIds: quotedIds,

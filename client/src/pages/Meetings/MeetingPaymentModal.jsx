@@ -1,3 +1,5 @@
+import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { useEffect } from "react";
 import { MenuItem, TextField } from "@mui/material";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -64,6 +66,7 @@ export default function MeetingPaymentModal({ meeting: paymentMeeting, batch, on
       paymentType: paymentMeeting.paymentMode || "",
       paymentStatus: isBatch ? "Paid" : paymentMeeting.paymentStatus === true ? "Paid" : paymentMeeting.paymentStatus || "",
       paymentProof: "",
+      invoiceDate: null,
       discountAmount: paymentMeeting.discountAmount ?? paymentMeeting.paymnetDiscountAmount ?? 0,
       discountPercentage: "",
       gstAmount: "",
@@ -147,6 +150,7 @@ export default function MeetingPaymentModal({ meeting: paymentMeeting, batch, on
             formData.append("startDate", batch.startDate);
             formData.append("endDate", batch.endDate);
             formData.append("meetingIds", JSON.stringify(batch.meetingIds));
+            formData.append("invoiceDate", data.invoiceDate.format("YYYY-MM-DD"));
             formData.append("paymentGstQuoted", paymentMeeting.paymentGstAmount);
           }
 
@@ -174,7 +178,6 @@ export default function MeetingPaymentModal({ meeting: paymentMeeting, batch, on
         })}
       >
         {batch && <p>{batch.dateLabel} ({batch.meetingIds.length} outstanding meetings)</p>}
-        {isInternal && <p>Uncovered credits: {paymentMeeting.overageCredits}</p>}
         <div className="flex gap-4 items-center">
           <Controller
             name="amount"
@@ -291,6 +294,33 @@ export default function MeetingPaymentModal({ meeting: paymentMeeting, batch, on
               </TextField>
             )}
           />
+          {isBatch && (
+            <LocalizationProvider dateAdapter={AdapterDayjs}>
+              <Controller
+                name="invoiceDate"
+                control={paymentControl}
+                rules={{
+                  required: "Invoice date is required",
+                  validate: (value) => value?.isValid() || "Enter a valid invoice date",
+                }}
+                render={({ field, fieldState }) => (
+                  <DatePicker
+                    {...field}
+                    label="Invoice Date"
+                    slotProps={{
+                      textField: {
+                        size: "small",
+                        fullWidth: true,
+                        required: true,
+                        error: !!fieldState.error,
+                        helperText: fieldState.error?.message,
+                      },
+                    }}
+                  />
+                )}
+              />
+            </LocalizationProvider>
+          )}
           {!isBatch && (
             <Controller
               name="paymentStatus"

@@ -61,22 +61,6 @@ const parseSelectedDate = (value) => {
   return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
 };
 
-const toLocalIsoDate = (value) => {
-  const date = toDate(value);
-  if (!date) return null;
-  return formatDateKey(date);
-};
-
-const isTaskScheduledOnOrBeforeDate = (task, selectedDateKey) => {
-  const taskDateKey = toLocalIsoDate(
-    task?.assignedDate || task?.dueDate || task?.createdAt,
-  );
-  return !!taskDateKey && taskDateKey <= selectedDateKey;
-};
-
-const isSameSelectedDate = (dateValue, selectedDateKey) =>
-  toLocalIsoDate(dateValue) === selectedDateKey;
-
 const formatDateOnly = (value) => {
   const parsed = toDate(value);
   if (!parsed) return value || "-";
@@ -91,7 +75,7 @@ const HrDepartmentKRA = () => {
 
   const { department: departmentParam } = useParams();
 
-  const { department: departmentFromState, tasks } = location.state || {};
+  const { department: departmentFromState } = location.state || {};
 
   const department = departmentFromState || departmentParam;
   const axios = useAxiosPrivate();
@@ -107,11 +91,11 @@ const HrDepartmentKRA = () => {
     year: "numeric",
   });
 
-  const { data: fetchedDepartments = [], isLoading: isDepartmentsLoading } = useQuery({
-    queryKey: ["hrKraDepartments"],
+  const { data: fetchedDepartments = [], isLoading: isDepartmentsLoading, isError: isDepartmentsError } = useQuery({
+    queryKey: ["hrKraKpaDepartments"],
     queryFn: async () => {
-      const response = await axios.get("/api/performance/get-depts-tasks");
-      return Array.isArray(response.data) ? response.data : [];
+      const response = await axios.get("/api/company/get-company-data?field=selectedDepartments");
+      return response.data?.selectedDepartments || [];
     },
   });
 
@@ -122,46 +106,22 @@ const HrDepartmentKRA = () => {
     return matched?.department?._id || null;
   }, [fetchedDepartments, department]);
 
-  const { data: fetchedDepartmentTasks = [], isLoading: isDepartmentTasksLoading } = useQuery({
-    queryKey: ["hrDepartmentKraTasks", departmentId, selectedDateKey],
+  const { data: fetchedDepartmentTasks = [], isLoading: isDepartmentTasksLoading, isError: isDepartmentTasksError } = useQuery({
+    queryKey: ["hrKraKpaDepartmentLogs", departmentId, selectedDateKey],
     enabled: !!departmentId,
     queryFn: async () => {
-      const response = await axios.get(
-        `/api/performance/get-tasks?dept=${departmentId}&type=KRA&date=${selectedDateKey}`,
-      );
-      return Array.isArray(response.data) ? response.data : [];
+      const response = await axios.get("/api/kra-kpa/daily-log", {
+        params: { department: departmentId, startDate: selectedDateKey, endDate: selectedDateKey },
+      });
+      return Array.isArray(response.data)
+        ? response.data.filter((log) => log.type === "KRA")
+        : [];
     },
   });
-
-  const { data: fetchedCompletedTasks = [], isLoading: isCompletedTasksLoading } = useQuery({
-    queryKey: ["hrDepartmentKraCompletedTasks", departmentId],
-    enabled: !!departmentId,
-    queryFn: async () => {
-      const response = await axios.get(
-        `/api/performance/get-completed-tasks?dept=${departmentId}&type=KRA`,
-      );
-      return Array.isArray(response.data) ? response.data : [];
-    },
-  });
-
-  const assignedSourceTasks = useMemo(
-    () =>
-      Array.isArray(fetchedDepartmentTasks) && fetchedDepartmentTasks.length
-        ? fetchedDepartmentTasks
-        : Array.isArray(tasks)
-        ? tasks
-          : [],
-    [tasks, fetchedDepartmentTasks],
-     );
 
   const dailyTaskSummary = useMemo(() => {
-    const completedOnSelectedDate = fetchedCompletedTasks.filter((task) =>
-      isSameSelectedDate(task?.completionDate, selectedDateKey),
-    );
-
-    const pendingTasks = assignedSourceTasks.filter((task) =>
-      isTaskScheduledOnOrBeforeDate(task, selectedDateKey),
-    );
+    const completedOnSelectedDate = fetchedDepartmentTasks.filter((task) => task.status === "Done");
+    const pendingTasks = fetchedDepartmentTasks.filter((task) => task.status === "Due");
 
     return {
       completedTasks: completedOnSelectedDate,
@@ -169,7 +129,7 @@ const HrDepartmentKRA = () => {
       total: pendingTasks.length + completedOnSelectedDate.length,
       completed: completedOnSelectedDate.length,
     };
-  }, [assignedSourceTasks, fetchedCompletedTasks, selectedDateKey]);
+  }, [fetchedDepartmentTasks]);
 
   const completedTasks = dailyTaskSummary.completed;
   const totalTasks = dailyTaskSummary.total;
@@ -289,6 +249,7 @@ const HrDepartmentKRA = () => {
       headerName: "KRA Name",
       flex: 2,
       valueGetter: (params) =>
+        params.data?.dayTaskName ||
         params.data?.kraName ||
         params.data?.taskName ||
         params.data?.task ||
@@ -299,6 +260,7 @@ const HrDepartmentKRA = () => {
       headerName: "Completed By",
       flex: 1.2,
       valueGetter: (params) =>
+        [params.data?.employee?.firstName, params.data?.employee?.middleName, params.data?.employee?.lastName].filter(Boolean).join(" ") ||
         params.data?.completedByName ||
         params.data?.completedBy?.name ||
         params.data?.completedBy?.fullName ||
@@ -318,6 +280,7 @@ const HrDepartmentKRA = () => {
           pending: { backgroundColor: "#FFECC5", color: "#CC8400" },
           "in-progress": { backgroundColor: "#ADD8E6", color: "#00008B" },
           completed: { backgroundColor: "#90EE90", color: "#006400" },
+          done: { backgroundColor: "#90EE90", color: "#006400" },
         };
 
         const { backgroundColor, color } = statusColorMap[statusLower] || {
@@ -332,9 +295,9 @@ const HrDepartmentKRA = () => {
     },
     {
       field: "assignedOn",
-      headerName: "Assigned Date",
+      headerName: "Log Date",
       flex: 1,
-      valueGetter: (params) => formatDateOnly(params.data?.assignedDate),
+      valueGetter: (params) => formatDateOnly(params.data?.date),
     },
   ];
 
@@ -360,6 +323,10 @@ const HrDepartmentKRA = () => {
     );
   };
 
+  if (isDepartmentsError || isDepartmentTasksError) {
+    return <p>Unable to load KRA data. Please try again.</p>;
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <WidgetSection
@@ -371,7 +338,7 @@ const HrDepartmentKRA = () => {
         redTitle="pending"
         TitleAmountRed={pending}
       >
-        {isDepartmentsLoading || isDepartmentTasksLoading || isCompletedTasksLoading ? (
+        {isDepartmentsLoading || isDepartmentTasksLoading ? (
           <HrLoadingSkeleton variant="chart" />
         ) : <NormalBarGraph
           data={graphData}
@@ -381,14 +348,14 @@ const HrDepartmentKRA = () => {
         />}
 
         <div className="flex justify-center items-center">
-          <div className="flex items-center pb-4">
+          <div className="flex items-center justify-center gap-4 pb-4">
             <SecondaryButton
               title={<MdNavigateBefore />}
               handleSubmit={handlePreviousDate}
              // externalStyles="min-w-20 px-6 py-2 !bg-gray-400 !text-black font-semibold rounded-lg"
             />
 
-           <div className="text-sm min-w-[120px] text-center text-primary font-semibold">
+           <div className="whitespace-nowrap text-center text-sm font-semibold text-primary">
               {selectedDateLabel}
             </div>
 
@@ -407,7 +374,7 @@ const HrDepartmentKRA = () => {
         TitleAmount={`${selectedDateLabel} : ${totalTasks} KRA`}
       >
         <AgTable
-          loading={isDepartmentsLoading || isDepartmentTasksLoading || isCompletedTasksLoading}
+          loading={isDepartmentsLoading || isDepartmentTasksLoading}
           columns={columns}
           data={completedTableData}
           tableHeight={300}

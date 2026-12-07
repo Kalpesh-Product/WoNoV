@@ -327,6 +327,7 @@ const PerformanceIndividualKpa = () => {
       description: task.description || "",
       startDate: task.startDate || task.assignedDate || null,
       endDate: task.endDate || task.dueDate || null,
+      assignTo: targetMemberId ? [targetMemberId] : [],
     });
     setOpenModal(true);
   };
@@ -524,6 +525,22 @@ const PerformanceIndividualKpa = () => {
         },
         enabled: !!effectiveDeptId,
     });
+
+    const getAssigneeDisplayName = (value) => {
+        if (value === null || value === undefined) return "";
+        const normalizedValue = value?.toString?.() || String(value);
+        const matchedAssignee = assignees.find(
+            (assignee) =>
+                String(assignee?.id) === normalizedValue ||
+                String(assignee?._id) === normalizedValue
+        );
+        if (matchedAssignee?.name) return matchedAssignee.name;
+        if (normalizedValue === String(targetMemberId)) {
+            return targetMemberName || activeMemberName;
+        }
+        if (normalizedValue === String(userId)) return loggedInUserName;
+        return normalizedValue;
+    };
 
     // const { data: assignees = [] } = useQuery({
     //     queryKey: ["fetchAssignees", deptId],
@@ -818,7 +835,13 @@ const PerformanceIndividualKpa = () => {
         setModalTaskType("INDIVIDUALKPA");
         setIsEditMode(false);
         setEditingTaskId(null);
-        reset({ kpaName: "", startDate: null, endDate: null, description: "", assignTo: targetMemberId || "" });
+        reset({
+            kpaName: "",
+            startDate: null,
+            endDate: null,
+            description: "",
+            assignTo: targetMemberId ? [targetMemberId] : [],
+        });
         setOpenModal(true);
     };
 
@@ -1212,33 +1235,25 @@ const PerformanceIndividualKpa = () => {
                         )}
                     />
 
-                    {/* removed assignTo dropdown */}
-                     {modalTaskType === "TEAMKPA" && (
-                        <Controller
-                            name="assignTo"
-                            control={control}
-                            rules={{ required: "Assign To is required" }}
-                            render={({ field }) => (
+                    <Controller
+                        name="assignTo"
+                        control={control}
+                        render={({ field }) => {
+                            const selectedAssignees = Array.isArray(field.value)
+                                ? field.value
+                                : field.value
+                                  ? [field.value]
+                                  : [];
+
+                            return (
                                 <TextField
                                     {...field}
                                     select
+                                    disabled
                                     size="small"
                                     label="Assign To"
                                     fullWidth
-                                    value={field.value || []}
-                                    onChange={(event) => {
-                                        const value = event.target.value;
-                                        field.onChange(
-                                            Array.isArray(value)
-                                                ? value
-                                                : typeof value === "string"
-                                                  ? value
-                                                        .split(",")
-                                                        .map((id) => id.trim())
-                                                        .filter(Boolean)
-                                                  : []
-                                        );
-                                    }}
+                                    value={selectedAssignees}
                                     error={!!errors?.assignTo?.message}
                                     helperText={errors?.assignTo?.message}
                                     SelectProps={{
@@ -1248,7 +1263,7 @@ const PerformanceIndividualKpa = () => {
                                                 {selected.map((value) => (
                                                     <Chip
                                                         key={value}
-                                                        label={assignees.find((a) => a.id === value)?.name || value}
+                                                        label={getAssigneeDisplayName(value)}
                                                         size="small"
                                                     />
                                                 ))}
@@ -1262,9 +1277,10 @@ const PerformanceIndividualKpa = () => {
                                         </MenuItem>
                                     ))}
                                 </TextField>
-                            )}
-                        />
-                    )}  
+                            );
+                        }}
+                    />
+
 
                     <PrimaryButton
                         type="submit"

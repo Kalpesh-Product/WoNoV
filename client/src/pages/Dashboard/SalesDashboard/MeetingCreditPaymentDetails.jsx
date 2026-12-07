@@ -142,6 +142,9 @@ export default function MeetingCreditPaymentDetails({ revenue }) {
 
       <section className="grid gap-3">
         <h3 className="text-lg font-bold">Verification &amp; Invoice</h3>
+        {revenue.invoiceDate && (
+          <DetalisFormatted title="Invoice Date" detail={dateLabel(revenue.invoiceDate.slice(0, 10))} />
+        )}
         <DetalisFormatted title="Payment Verification" detail={revenue.paymentVerification || "Pending"} />
         <DetalisFormatted title="Invoice Status" detail={revenue.financeStatus || "Pending"} />
         <DetalisFormatted title="Invoice Link" detail={(

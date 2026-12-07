@@ -382,6 +382,11 @@ const ManageVisitors = () => {
             item?.externalVisits,
             "Visitor",
           );
+          const visitHost = latestVisitorVisit || item;
+          const employeeName = [visitHost.toMeet?.firstName, visitHost.toMeet?.lastName]
+            .filter(Boolean)
+            .join(" ")
+            .trim();
 
           return {
             srNo: index + 1,
@@ -398,15 +403,7 @@ const ManageVisitors = () => {
             visitCount: item.visitCounts?.internal ?? 0,
             purposeOfVisit:
               latestVisitorVisit?.purposeOfVisit || item.purposeOfVisit,
-            toMeet: latestVisitorVisit?.toMeet
-              ? `${latestVisitorVisit.toMeet?.firstName || ""} ${latestVisitorVisit.toMeet?.lastName || ""}`.trim()
-              : item.toMeet
-                ? `${item.toMeet?.firstName || ""} ${item.toMeet?.lastName || ""}`.trim()
-                : "",
-            clientToMeet:
-              latestVisitorVisit?.clientToMeet?.employeeName ||
-              item.clientToMeet?.employeeName ||
-              "N/A",
+            toMeet: employeeName || visitHost.clientToMeet?.employeeName?.trim() || "—",
             toMeetCompany:
               latestVisitorVisit?.toMeetCompany?.clientName ||
               latestVisitorVisit?.toMeetCompany?.companyName ||
@@ -538,10 +535,6 @@ const ManageVisitors = () => {
               <DetalisFormatted
                 title="To Meet"
                 detail={selectedVisitor?.toMeet}
-              />
-              <DetalisFormatted
-                title="Client To Meet"
-                detail={selectedVisitor?.clientToMeet || "N/A"}
               />
               <DetalisFormatted
                 title="Company To Meet"

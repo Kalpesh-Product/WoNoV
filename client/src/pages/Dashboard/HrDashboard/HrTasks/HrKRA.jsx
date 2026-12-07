@@ -16,47 +16,6 @@ const formatDateKey = (date) => {
   return `${year}-${month}-${day}`;
 };
 
-const toDate = (value) => {
-  if (!value) return null;
-
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value;
-  }
-
-  if (typeof value === "string" && value.includes("-")) {
-    const [a, b, c] = value.split("-");
-    if (a?.length === 4) {
-      const parsedIso = new Date(value);
-      return Number.isNaN(parsedIso.getTime()) ? null : parsedIso;
-    }
-
-    const [d, m, y] = [Number(a), Number(b), Number(c)];
-    if (d && m && y) {
-      const parsed = new Date(y, m - 1, d);
-      return Number.isNaN(parsed.getTime()) ? null : parsed;
-    }
-  }
-
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-};
-
-const toLocalIsoDate = (value) => {
-  const date = toDate(value);
-  if (!date) return null;
-  return formatDateKey(date);
-};
-
-const isTaskScheduledOnOrBeforeDate = (task, selectedDateKey) => {
-  const taskDateKey = toLocalIsoDate(
-    task?.assignedDate || task?.dueDate || task?.createdAt,
-  );
-  return !!taskDateKey && taskDateKey <= selectedDateKey;
-};
-
-const isSameSelectedDate = (dateValue, selectedDateKey) =>
-  toLocalIsoDate(dateValue) === selectedDateKey;
-
 const HrKRA = () => {
   const navigate = useNavigate();
   const axios = useAxiosPrivate();
@@ -70,11 +29,11 @@ const HrKRA = () => {
     year: "numeric",
   });
 
-  const { data: fetchedDepartments = [], isLoading: isDepartmentsLoading } = useQuery({
-    queryKey: ["hrKraDepartments"],
+  const { data: fetchedDepartments = [], isLoading: isDepartmentsLoading, isError: isDepartmentsError } = useQuery({
+    queryKey: ["hrKraKpaDepartments"],
     queryFn: async () => {
-      const response = await axios.get("/api/performance/get-depts-tasks");
-      return Array.isArray(response.data) ? response.data : [];
+      const response = await axios.get("/api/company/get-company-data?field=selectedDepartments");
+      return response.data?.selectedDepartments || [];
     },
   });
 
@@ -89,52 +48,30 @@ const HrKRA = () => {
     [fetchedDepartments],
   );
 
-  const { data: departmentWiseData = [], isLoading: isDepartmentStatsLoading } = useQuery({
+  const { data: departmentWiseData = [], isLoading: isDepartmentStatsLoading, isError: isDepartmentStatsError } = useQuery({
      queryKey: [
-      "hrDepartmentKraStats",
+      "hrKraKpaDepartmentStats",
       selectedDateKey,
       departmentList.map((d) => d.departmentId).join(","),
     ],
     enabled: departmentList.length > 0,
     queryFn: async () => {
-      const stats = await Promise.all(
-        departmentList.map(async ({ departmentId, departmentName }) => {
-          const settled = await Promise.allSettled([
-  axios.get(
-              `/api/performance/get-tasks?dept=${departmentId}&type=KRA&date=${selectedDateKey}`,
-            ),
-            axios.get(
-              `/api/performance/get-completed-tasks?dept=${departmentId}&type=KRA`,
-            ),  
-          ]);
-
-          const assignedTasks =
-             settled[0]?.status === "fulfilled"
-              ? settled[0].value?.data || []
-              : [];
-          const completedTasks =
-            settled[1]?.status === "fulfilled"
-              ? settled[1].value?.data || []
-              : [];
-
-          const completedOnSelectedDate = completedTasks.filter((task) =>
-            isSameSelectedDate(task?.completionDate, selectedDateKey),
+      const response = await axios.get("/api/kra-kpa/daily-log", {
+        params: { startDate: selectedDateKey, endDate: selectedDateKey },
+      });
+      const logs = Array.isArray(response.data) ? response.data : [];
+      return departmentList.map(({ departmentId, departmentName }) => {
+        const tasks = logs.filter((log) =>
+          log.type === "KRA" && String(log.department?._id) === String(departmentId),
         );
-
-          const pendingTasks = assignedTasks.filter((task) =>
-            isTaskScheduledOnOrBeforeDate(task, selectedDateKey),
-          );
-
-          return {
-            departmentId,
-            departmentName,
-            tasks: pendingTasks,
-            totalTasks: pendingTasks.length + completedOnSelectedDate.length,
-            achievedTasks: completedOnSelectedDate.length,
-          };
-        }),
-      );
-      return stats.filter(Boolean);
+        return {
+          departmentId,
+          departmentName,
+          tasks,
+          totalTasks: tasks.length,
+          achievedTasks: tasks.filter((task) => task.status === "Done").length,
+        };
+      });
     },
   });
 
@@ -354,6 +291,10 @@ const HrKRA = () => {
     );
   };
 
+  if (isDepartmentsError || isDepartmentStatsError) {
+    return <p>Unable to load KRA data. Please try again.</p>;
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <WidgetSection
@@ -376,14 +317,14 @@ const HrKRA = () => {
 
 
         <div className="flex justify-center items-center">
-          <div className="flex items-center pb-4">
+          <div className="flex items-center justify-center gap-4 pb-4">
             <SecondaryButton
               title={<MdNavigateBefore />}
               handleSubmit={handlePreviousDate}
              // externalStyles="min-w-20 px-6 py-2 !bg-gray-400 !text-black font-semibold rounded-lg"
             />
 
-          <div className="text-sm min-w-[120px] text-center text-primary font-semibold">
+          <div className="whitespace-nowrap text-center text-sm font-semibold text-primary">
               {selectedDateLabel}
             </div>
 

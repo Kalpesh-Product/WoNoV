@@ -24,9 +24,10 @@ import PageFrame from "../../../components/Pages/PageFrame";
 import YearWiseTable from "../../../components/Tables/YearWiseTable";
 import { isAlphanumeric, noOnlyWhitespace } from "../../../utils/validators";
 import { FaCheckSquare } from "react-icons/fa";
-import { MdDeleteForever } from "react-icons/md";
+import { MdDeleteForever, MdOutlineRemoveRedEye } from "react-icons/md";
 import { HiPencilSquare } from "react-icons/hi2";
 import ConfirmationModal from "../../../components/ConfirmationModal";
+import DetalisFormatted from "../../../components/DetalisFormatted";
 
 const PerformanceTeamKpa = () => {
   const axios = useAxiosPrivate();
@@ -37,6 +38,7 @@ const PerformanceTeamKpa = () => {
   const [isEditMode, setIsEditMode] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState(null);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [completedTaskView, setCompletedTaskView] = useState(null);
   const [activeViewMonthBucket, setActiveViewMonthBucket] = useState("current");
   const [selectedMonthRange, setSelectedMonthRange] = useState(null);
   const deptId = useSelector((state) => state.performance.selectedDepartment);
@@ -514,6 +516,22 @@ const PerformanceTeamKpa = () => {
     { headerName: "Sr No", field: "srNo", width: 100, sort: "asc" },
     { headerName: "KPA List", field: "taskName", flex: 1 },
     {
+      headerName: "Action",
+      field: "action",
+      pinned: "right",
+      width: 110,
+      cellRenderer: (params) => (
+        <button
+          type="button"
+          title="View Completed KPA"
+          onClick={() => setCompletedTaskView(params.data)}
+          className="h-8 w-8 flex items-center justify-center"
+        >
+          <MdOutlineRemoveRedEye size={22} color="#111827" />
+        </button>
+      ),
+    },
+    {
       headerName: "Start Date",
       field: "startDateTime",
       flex: 1,
@@ -705,6 +723,45 @@ const PerformanceTeamKpa = () => {
         onConfirm={handleConfirmDelete}
         isLoading={isDeletePending}
       />
+
+      <MuiModal
+        open={!!completedTaskView}
+        onClose={() => setCompletedTaskView(null)}
+        title="Completed Team Monthly KPA"
+      >
+        {completedTaskView && (
+          <div className="grid grid-cols-1 gap-4">
+            <DetalisFormatted
+              title={"KPA"}
+              detail={completedTaskView?.taskName}
+            />
+            <DetalisFormatted
+              title={"Start Date"}
+              detail={humanDate(completedTaskView?.startDateTime)}
+            />
+            <DetalisFormatted
+              title={"End Date"}
+              detail={humanDate(completedTaskView?.endDateTime)}
+            />
+            <DetalisFormatted
+              title={"Completed By"}
+              detail={completedTaskView?.completedBy}
+            />
+            <DetalisFormatted
+              title={"Completed At"}
+              detail={`${humanDate(completedTaskView?.completedAt)}, ${humanTime(completedTaskView?.completedAt)}`}
+            />
+            <DetalisFormatted
+              title={"Status"}
+              detail={completedTaskView?.status}
+            />
+            <DetalisFormatted
+              title={"Comment"}
+              detail={completedTaskView?.comment || "-"}
+            />
+          </div>
+        )}
+      </MuiModal>
 
       <MuiModal
         open={openModal}

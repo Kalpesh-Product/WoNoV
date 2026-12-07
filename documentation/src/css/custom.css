@@ -31,6 +31,60 @@
 }
 
 /* Scoped utility shim so the copied app Footer.jsx renders identically. */
+@font-face {
+  font-family: "WoNo Footer Poppins";
+  src: url("./fonts/Poppins-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "WoNo Footer Poppins";
+  src: url("./fonts/Poppins-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+
+.wono-footer {
+  --footer-surface: #f3f4f6;
+  --footer-bottom: #f9fafb;
+  --footer-dialog: #fff;
+  --footer-text: #000;
+  --footer-secondary: #1f2937;
+  --footer-muted: #4b5563;
+  --footer-hover: #6b7280;
+  --footer-section-border: #fff;
+  --footer-divider: #e5e7eb;
+  --footer-option-border: #d1d5db;
+  --footer-control-border: #374151;
+  font-family: "WoNo Footer Poppins", sans-serif;
+  line-height: 1.5;
+}
+
+.wono-footer p {
+  margin: 0;
+}
+
+.wono-footer a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.wono-footer img,
+.wono-footer svg {
+  display: block;
+  vertical-align: middle;
+}
+
+.wono-footer button {
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
 .wono-footer[class~="w-full"],
 .wono-footer [class~="w-full"] {
   width: 100%;
@@ -100,15 +154,15 @@
 
 .wono-footer[class~="bg-gray-100"],
 .wono-footer [class~="bg-gray-100"] {
-  background-color: #f3f4f6;
+  background-color: var(--footer-surface);
 }
 .wono-footer[class~="bg-gray-50"],
 .wono-footer [class~="bg-gray-50"] {
-  background-color: #f9fafb;
+  background-color: var(--footer-bottom);
 }
 .wono-footer[class~="bg-white"],
 .wono-footer [class~="bg-white"] {
-  background-color: #fff;
+  background-color: var(--footer-dialog);
 }
 .wono-footer[class~="bg-black"],
 .wono-footer [class~="bg-black"] {
@@ -117,23 +171,23 @@
 
 .wono-footer[class~="text-black"],
 .wono-footer [class~="text-black"] {
-  color: #000;
+  color: var(--footer-text);
 }
 .wono-footer[class~="text-gray-800"],
 .wono-footer [class~="text-gray-800"] {
-  color: #1f2937;
+  color: var(--footer-secondary);
 }
 .wono-footer[class~="text-gray-600"],
 .wono-footer [class~="text-gray-600"] {
-  color: #4b5563;
+  color: var(--footer-muted);
 }
 .wono-footer[class~="text-gray-500"],
 .wono-footer [class~="text-gray-500"] {
-  color: #6b7280;
+  color: var(--footer-hover);
 }
 .wono-footer[class~="text-primary-blue"],
 .wono-footer [class~="text-primary-blue"] {
-  color: #0ba9ef;
+  color: var(--footer-text);
 }
 
 .wono-footer[class~="shadow-lg"],
@@ -201,13 +255,13 @@
   text-decoration: underline;
 }
 .wono-footer [class~="hover:text-gray-500"]:hover {
-  color: #6b7280;
+  color: var(--footer-hover);
 }
 .wono-footer [class~="hover:text-black"]:hover {
-  color: #000;
+  color: var(--footer-text);
 }
 .wono-footer [class~="hover:border-black"]:hover {
-  border-color: #000;
+  border-color: var(--footer-text);
 }
 .wono-footer [class~="hover:opacity-100"]:hover {
   opacity: 1;
@@ -326,23 +380,23 @@
 }
 .wono-footer[class~="border-white"],
 .wono-footer [class~="border-white"] {
-  border-color: #fff;
+  border-color: var(--footer-section-border);
 }
 .wono-footer[class~="border-gray-200"],
 .wono-footer [class~="border-gray-200"] {
-  border-color: #e5e7eb;
+  border-color: var(--footer-divider);
 }
 .wono-footer[class~="border-gray-300"],
 .wono-footer [class~="border-gray-300"] {
-  border-color: #d1d5db;
+  border-color: var(--footer-option-border);
 }
 .wono-footer[class~="border-gray-700"],
 .wono-footer [class~="border-gray-700"] {
-  border-color: #374151;
+  border-color: var(--footer-control-border);
 }
 .wono-footer[class~="border-black"],
 .wono-footer [class~="border-black"] {
-  border-color: #000;
+  border-color: var(--footer-text);
 }
 
 .wono-footer[class~="rounded-md"],
@@ -422,36 +476,24 @@
   }
 }
 
-/* Keep the app footer light in both docs themes. */
 [data-theme="dark"] .wono-footer {
-  background-color: #f3f4f6;
-  color: #000;
+  --footer-surface: #202225;
+  --footer-bottom: #191b1e;
+  --footer-dialog: #282b30;
+  --footer-text: #f5f7fa;
+  --footer-secondary: #dce1e8;
+  --footer-muted: #c1c9d4;
+  --footer-hover: #9edcff;
+  --footer-section-border: #393e45;
+  --footer-divider: #393e45;
+  --footer-option-border: #535c69;
+  --footer-control-border: #8993a3;
 }
-[data-theme="dark"] .wono-footer [class~="bg-gray-50"] {
-  background-color: #f9fafb;
+
+[data-theme="dark"] .wono-footer img {
+  filter: url("#wono-footer-dark-logo");
 }
-[data-theme="dark"] .wono-footer [class~="bg-white"] {
-  background-color: #fff;
-}
-[data-theme="dark"] .wono-footer [class~="text-black"],
-[data-theme="dark"] .wono-footer [class~="text-gray-800"] {
-  color: #1f2937;
-}
-[data-theme="dark"] .wono-footer [class~="text-gray-600"] {
-  color: #4b5563;
-}
-[data-theme="dark"] .wono-footer [class~="text-gray-500"] {
-  color: #6b7280;
-}
-[data-theme="dark"] .wono-footer [class~="border-white"] {
-  border-color: #fff;
-}
-[data-theme="dark"] .wono-footer [class~="border-gray-200"] {
-  border-color: #e5e7eb;
-}
-[data-theme="dark"] .wono-footer [class~="border-gray-300"] {
-  border-color: #d1d5db;
-}
-[data-theme="dark"] .wono-footer [class~="border-gray-700"] {
-  border-color: #374151;
+
+.wono-footer-logo-filter {
+  position: absolute;
 }

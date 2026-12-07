@@ -5,6 +5,9 @@ const CustomError = require("../../utils/customErrorlogs");
 const UserData = require("../../models/hr/UserData");
 const Department = require("../../models/Departments");
 const { createLog } = require("../../utils/moduleLogs");
+const permissionCatalogue = require('../../config/permissionCatalogue.cjs');
+
+const getPermissionCatalogue = (req, res) => res.status(200).json(permissionCatalogue);
 
 const getPermissions = async (req, res, next) => {
   try {
@@ -110,4 +113,4 @@ const getDepartmentWiseUsers = async (req, res, next) => {
   }
 };
 
-module.exports = { getPermissions, updatePermissions, getDepartmentWiseUsers };
+module.exports = { getPermissions, updatePermissions, getDepartmentWiseUsers, getPermissionCatalogue };

@@ -85,6 +85,12 @@ const REPORT_MODULE_MAP = {
     reportType: "app",
     permission: "reports_performance",
   },
+  "kra-kpa": {
+    title: "KRA/KPA Report",
+    module: "Performance",
+    reportType: "app",
+    permission: "reports_performance",
+  },
   printout: {
     title: "Printout Report",
     module: "Printout",

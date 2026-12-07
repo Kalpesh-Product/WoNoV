@@ -84,7 +84,7 @@ const config = {
         items: [
           {
             type: "doc",
-            docId: "intro",
+            docId: "welcome",
             position: "left",
             label: "Docs",
           },
@@ -104,7 +104,7 @@ const config = {
             title: "WoNoV",
             items: [
               { label: "Open WoNoV", href: "https://biznest-app.wono.co/" },
-              { label: "Documentation", to: "/docs/intro" },
+              { label: "Documentation", to: "/docs/welcome" },
               { label: "Contact", href: "https://wono.co/contact" },
             ],
           },

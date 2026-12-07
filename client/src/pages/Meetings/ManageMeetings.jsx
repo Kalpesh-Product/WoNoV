@@ -1202,6 +1202,12 @@ const ManageMeetings = ({ financeView = false }) => {
               <>
                 <div className="pt-4 font-bold">Payment Details</div>
                 <DetalisFormatted
+                  title="Invoice Date"
+                  detail={selectedMeeting.invoiceDate
+                    ? dayjs(selectedMeeting.invoiceDate.slice(0, 10)).format("DD MMM YYYY")
+                    : "N/A"}
+                />
+                <DetalisFormatted
                   title="Payment Status"
                   detail={selectedMeeting.paymentStatus}
                 />

@@ -1,6 +1,7 @@
 const Department = require("../../models/Departments");
 const Report = require("../../models/reports/Report");
 const mongoose = require("mongoose");
+const { reportDefinitions } = require('../../services/reports/kraKpaReports');
 
 const normalizeReportKey = (value = "") =>
   value
@@ -67,6 +68,12 @@ const getReports = async (req, res, next) => {
       return res
         .status(404)
         .json({ message: "report type and module is required" });
+    }
+
+    if (module === 'Performance' && reportType === 'app') {
+      await Promise.all(reportDefinitions.map((definition) =>
+        Report.updateOne({ reportKey: definition.reportKey }, { $setOnInsert: definition }, { upsert: true }),
+      ));
     }
 
     if (reportType == "dashboard") {
