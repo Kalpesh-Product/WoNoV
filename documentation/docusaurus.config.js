@@ -47,6 +47,7 @@ const config = {
       ({
         docs: {
           sidebarPath: "./sidebars.js",
+          routeBasePath: "/",
         },
         blog: {
           showReadingTime: true,
