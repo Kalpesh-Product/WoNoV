@@ -81,11 +81,13 @@ Cards, tabs, and actions depend on your permissions. Some actions require a Mana
 
 1. User: Open **Company** to review the company information available to your role. Open a record or section to see its details.
 
-   Screenshot: `![HR company information](./images/hr-company-information.png)`
+   ![HR company information](./images/hr-company-information.png)
 
 ### Finance
 
 Manage HR budgets, payment schedules, and reimbursement vouchers.
+
+See the [Finance Dashboard guide](../finance/finance-dashboard-userflow.md#finance) for the shared Finance workflow.
 
 #### Budget
 
@@ -114,52 +116,177 @@ User: Open **Finance > Reject Voucher**, review the rejected voucher and its rea
 
 User: Open **Finance > Voucher History**, filter the voucher records, and use the view action to check completed voucher details.
 
-Refer to [Finance Dashboard](dashboards\finance\finance-dashboard-userflow.md) for more details on Finance.
-
 ### Mix Bag
 
-1. Manager/Top Management: Open **Mix Bag > Attendance Requests** and select **Pending Approvals Attendance**. Review the request and use the available decision action. Check processed records in **Completed Attendance**.
+1. Manager/Top Management: Open **Mix Bag > Attendance Requests** and select **Pending Approvals Attendance**.
 
-   Screenshot: `![HR attendance requests and approvals](./images/hr-attendance-requests-approvals.png)`
+- Review the request and use the available action. Check processed records in **Completed Attendance**.
 
-2. Manager/Top Management: Open **Mix Bag > Leave Requests** and select **Pending Approvals Leaves**. Review the leave dates and request details, then use the available decision action. Check processed requests in **Completed Leaves**.
+:::note
+Currently all the attendances are approved by default hence there's no manual approvals accept for attendance correction requests.
+:::
+![HR attendance requests and approvals](./images/hr-attendance-requests-approvals.png)`
 
-   Screenshot: `![HR leave requests and approvals](./images/hr-leave-requests-approvals.png)`
+2. Manager/Top Management: Open **Mix Bag > Leave Requests** and select **Pending Approvals Leaves**.
 
-3. User: Open **Monthly Attendance Summary** or **Logs Timeline**, choose the date range and employee filters, and review attendance or log details.
+- Review the leave dates and request details, then use the available action in three dot menu to approve/reject. Check processed requests in **Completed Leaves**.
 
-   Screenshot: `![HR monthly attendance and logs timeline](./images/hr-monthly-attendance-logs-timeline.png)`
+![HR leave requests and approvals](./images/hr-leave-requests-approvals.png)
 
-4. Manager/Top Management: Open **Run Payroll**, select the relevant period and employee records, and review the payroll information before using the available processing action.
-   - Check compensation, attendance, declarations, and leave information shown in the payroll flow.
-   - Review the calculated amounts and complete the required details before submitting.
+3. User: Open **Logs Timeline**, choose the date range and employee filters, and review attendance log details.
 
-   Screenshot: `![HR run payroll review](./images/hr-run-payroll-review.png)`
+![HR monthly logs timeline](./images/logs-timeline.png)
 
-5. User: Open **Summary Payroll**, **Payslips**, or **Reports** to review the required payroll summary, payslip, or HR report. Select the period and use the available view, download, or export action.
+4. User: Open **Monthly Attendance Summary**, choose the date range and employee filters, and review attendance or log details.
 
-   Screenshot: `![HR payroll summary payslips and reports](./images/hr-payroll-summary-payslips-reports.png)`
+![HR monthly attendance](./images/hr-monthly-attendance.png)
 
-6. Manager/Top Management: Open **Department KPA/KRA** or **Department Tasks** to review department or member progress. Select the relevant tab, department, and period to open the details.
+:::note
+For a working day to be counted, user must mark their attendance in the platform.
+Hence, any missed day or WFH will not be considered as a working day.
+However, you can use the **Manage attendance** to update the working days manually.
+:::
 
-   Screenshot: `![HR department KPA KRA and tasks](./images/hr-department-kpa-kra-tasks.png)`
+- Click on the Manage Attendance to add the working days if needed.
+- **Time off**: refers to the leaves taken by the employees.
+- **Weekly off**: refers to the sundays.
+- **Holidays**: refers to the designated holidays by the company.
+- **LOP**: refers to the Loss Of Pay when assigned leaves are exceeded.
+
+![HR monthly manage attendance](./images/hr-monthly-attendance-manage.png)
+
+5. Manager/Top Management: Open **Department KPA/KRA** to review department or member progress. Select the relevant tab, department, and period to open the details.
+
+![HR department KPA KRA](./images/hr-department-kpa-kra.png)
+
+6. Manager/Top Management: Open **Department Tasks** to review department or member progress. Select the relevant tab, department, and period to open the details.
+
+![HR department Tasks](./images/hr-department-tasks.png)
+
+#### Run Payroll
+
+1. Manager/Top Management: Open **HR Dashboard > Mix Bag > Run Payroll**.
+   - Select the employee **Batch** and **Pay Period**.
+   - Check the number of employees and select **Start Payroll**. If you have already started this batch and period, select **Resume Payroll**.
+
+   Screenshot: `![Run Payroll batch and pay period](./images/hr-run-payroll-batch-period.png)`
+
+2. Manager/Top Management: Review the payroll stages in order, selecting **Continue** after each stage or **Back** to return to a previous stage.
+   - **Compensation**: check each employee's basic pay, gross pay, and CTC.
+
+   Screenshot: `![Run Payroll Compensation](./images/hr-run-payroll-compensation.png)
+`
+   - **Time & Attendance**: check attendance and approve the required records. All attendance must be approved before you can continue.
+
+   Screenshot: `![Run Payroll Time & Attendance](./images/hr-run-payroll-time-attendance.png)`
+   - Once Approved, you can undo all the approvals/selected ones.
+   - Although the undo option is available, currently you can proceeed to next step after approving all the attendances.
+
+   Screenshot: `![Run Payroll Undo Attendance](./images/hr-run-payroll-time-attendance-undo.png)`
+   - **IT Declarations** and **Leave Encashment**: review the displayed tables. Currently, declaration amounts are shown as zero and the leave encashment table is empty; do not treat them as verified values.
+   - In the current payroll process both the tabs aren't included.
+
+   Screenshot: `![Run Payroll IT Declarations](./images/hr-run-payroll-it-declaration.png)`
+
+   Screenshot: `![Run Payroll Leave Encashment](./images/hr-run-payroll-leave-encashment.png)`
+   - **Review**: check the indicators for compensation, bank details, address, PAN, and PF information.
+   - Hover to see the exact missing details.
+
+   Screenshot: `![Run Payroll Review](./images/hr-run-payroll-review.png)`
+
+3. Manager/Top Management: On **Review**, select **Submit** to save the payroll draft. The application opens **Summary Payroll**, where you can check the draft before processing it.
+
+   Screenshot: `![Run Payroll submit draft](./images/hr-run-payroll-submit-draft.png)`
+
+#### Summary Payroll
+
+1. Manager/Top Management: Open **HR Dashboard > Mix Bag > Summary Payroll**. Find the required batch and period, then select its **Payroll Type** to open the payroll details.
+   - Check the status, employee count, gross amount, tax, and net amount in the list.
+
+   Screenshot: `![Payroll Summary batch list](./images/hr-payroll-summary-batch-list.png)`
+
+2. Manager/Top Management: Review the payroll details and employee summary before processing.
+   - Check the payroll, TDS, PF, and ESI summaries and the individual employee amounts.
+   - While the payroll is a draft, use **Edit** to correct an employee entry.
+   - Use **Undo** for an available saved change, or select employees and use **Delete** to remove them from the draft.
+   - Use **Payroll Detailed Export** to download the details.
+   - **Void Payroll** permanently removes the draft and its saved changes.
+
+   ![Payroll Summary draft and employee actions](./images/hr-payroll-summary-draft-actions.png)
+
+   ![Payroll Summary draft and employee edit](./images/hr-payroll-summary-draft-edit.png)
+
+3. Manager/Top Management: When the draft is ready, select **Submit Payroll** and confirm to process it.
+
+4. Manager/Top Management: After processing, select **Release Payslips** under **Post Payroll Checklist** section. Choose whether to email employees, then select **Release**. If emails fail, review the status and use **Retry Emails** where available.
+
+- Under **Post Payroll Checklist** only **Release Payslips** option is available.
+
+  ![Payroll Summary release payslips](./images/hr-payroll-summary-release-payslips.png)
+
+  ![Payroll Summary release payslips modal](./images/hr-payroll-summary-release-payslips-modal.png)
+
+  ![Payroll Summary release payslips modal error](./images/hr-payroll-summary-release-payslips-modal-error.png)
+
+  ![Payroll Summary release payslips email](./images/hr-payroll-summary-release-payslips-email.png)
+
+#### Payslips
+
+1. User: Open **Mix Bag > Payslips**, select the required period, and use the available view, download, or export action.
+
+   Screenshot: `![HR payslips](./images/hr-payslips.png)`
+
+#### Reports
+
+1. User: Open **Mix Bag > Reports**, select the required period, and use the available view, download, or export action.
+
+- Currently only the leave management reports are available.
+- For more HR reports, visit the [Reports Module](../../apps/reports/reports-userflow).
+
+  Screenshot: `![HR reports](./images/hr-reports.png)`
 
 ### Data
 
-1. User: Open **Data > Job Application List** to search applications and review a candidate's details. Use the available record actions when needed.
+Review sales records, monthly reports, and vendor information.
 
-   Screenshot: `![HR job application list](./images/hr-job-application-list.png)`
+#### Job Application
 
-2. User: Open **Asset List**, **Monthly Budget Reports**, **Monthly Invoice Reports**, or **Vendor**. Filter the list and use the available view or export action to review the required records.
+User: Open **Data > Job Application List** to search applications and review a candidate's details. Use the available record actions when needed.
 
-   Screenshot: `![HR data reports and vendors](./images/hr-data-reports-vendors.png)`
+:::note
+
+- Job Application includes data fetched from BIZ Nest website (https://biznest-liard.vercel.app/).
+- Source **local** in the table means the Data was fetched from the WoNoV DB itself.
+  :::
+
+#### Asset List
+
+User: Open **Data > Asset List**, use the available filters to find an asset, then open its details or export the current view where available.
+
+#### Monthly Budget Reports
+
+User: Open **Data > Monthly Budget Reports**, select the required period, review the report, and export it where available.
+
+#### Monthly Invoice Reports
+
+User: Open **Data > Monthly Invoice Reports**, select the required period, review the invoice records, and export the report where available.
+
+#### Vendor
+
+User: Open **Data > Vendor**, search the vendor list, then use the available add, view, or edit action to manage vendor details.
 
 ### Settings
 
-1. User: Open **Settings > Bulk Upload**, select the relevant upload option, provide the required file, and submit it using the available controls.
+Maintain sales imports and reference documents.
 
-   Screenshot: `![HR bulk upload](./images/hr-settings-bulk-upload.png)`
+#### Bulk Upload
 
-2. User: Open **Settings > SOPs** or **Policies** to review the available documents. Use the upload, view, or download action if it is enabled for your role.
+User: Open **Settings > Bulk Upload**, select the required upload type, attach the prepared file, validate the data, and submit the upload.
 
-   Screenshot: `![HR SOPs and policies](./images/hr-settings-sops-policies.png)`
+#### SOPs
+
+User: Open **Settings > SOPs**, then use the available upload, view, edit, or download action to manage the selected SOP document.
+
+#### Policies
+
+User: Open **Settings > Policies**, then use the available upload, view, edit, or download action to manage the selected policy document.

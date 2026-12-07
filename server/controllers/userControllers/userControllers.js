@@ -18,6 +18,8 @@ const Agreements = require("../../models/hr/Agreements");
 const TestUserData = require("../../models/hr/TestUserData");
 const TestAgreements = require("../../models/hr/TestAgreements");
 const { fetchUsersReportService } = require("../../services/reports/employees");
+const Permission = require('../../models/Permissions');
+const { getDefaultDepartmentAdminPermissions } = require('../../utils/defaultDepartmentAdminPermissions');
 
 const isValidHttpUrl = (value) => {
   try {
@@ -481,7 +483,24 @@ const createUser = async (req, res, next) => {
       logSourceKey,
     });
 
-    const savedUser = await newUser.save();
+    const selectedDepartmentRecords = await Department.find({ _id: { $in: departments || [] } }).select('name').lean();
+    const defaultPermissions = getDefaultDepartmentAdminPermissions({
+      selectedDepartments: companyExists.selectedDepartments || [],
+      departments: selectedDepartmentRecords,
+      roles: Array.isArray(role) ? role : role ? [role] : [],
+    });
+    let defaultPermissionRecord;
+    if (defaultPermissions.length) {
+      defaultPermissionRecord = await Permission.create({ user: newUser._id, permissions: defaultPermissions });
+      newUser.permissions = defaultPermissionRecord._id;
+    }
+    let savedUser;
+    try {
+      savedUser = await newUser.save();
+    } catch (error) {
+      if (defaultPermissionRecord) await Permission.deleteOne({ _id: defaultPermissionRecord._id });
+      throw error;
+    }
     if (agreementsToCreate.length) {
       await Agreements.insertMany(agreementsToCreate);
 
@@ -1293,7 +1312,33 @@ const bulkInsertUsers = async (req, res, next) => {
     ] }).select("empId email").lean();
     if (duplicate) throw new CustomError(`Employee already exists: ${duplicate.empId} (${duplicate.email})`, logPath, logAction, logSourceKey, 409);
 
-    const uploadedUserData = await UserData.insertMany(newUsers);
+    const departmentById = new Map(departments.map((department) => [String(department._id), department]));
+    const permissionDocuments = [];
+    for (const newUser of newUsers) {
+      const defaultPermissions = getDefaultDepartmentAdminPermissions({
+        selectedDepartments: foundCompany.selectedDepartments || [],
+        departments: newUser.departments.map((id) => departmentById.get(String(id))).filter(Boolean),
+        roles: newUser.role || [],
+      });
+      if (defaultPermissions.length) {
+        newUser._id = new mongoose.Types.ObjectId();
+        newUser.permissions = new mongoose.Types.ObjectId();
+        permissionDocuments.push({ _id: newUser.permissions, user: newUser._id, permissions: defaultPermissions });
+      }
+    }
+    let uploadedUserData;
+    try {
+      if (permissionDocuments.length) await Permission.insertMany(permissionDocuments);
+      uploadedUserData = await UserData.insertMany(newUsers);
+    } catch (error) {
+      if (permissionDocuments.length) {
+        const existingUsers = await UserData.find({ _id: { $in: permissionDocuments.map((doc) => doc.user) } }).select('_id').lean();
+        const insertedUserIds = new Set(existingUsers.map((item) => String(item._id)));
+        const unusedPermissionIds = permissionDocuments.filter((doc) => !insertedUserIds.has(String(doc.user))).map((doc) => doc._id);
+        if (unusedPermissionIds.length) await Permission.deleteMany({ _id: { $in: unusedPermissionIds } });
+      }
+      throw error;
+    }
 
     // const transformedAgreements = uploadedUserData.filter((user) => {
     //   const foundUsers = newAgreements.map((agreement) =>

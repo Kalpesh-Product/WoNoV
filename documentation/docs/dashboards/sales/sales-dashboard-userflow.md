@@ -64,6 +64,8 @@ Review actual revenue and projected revenue for the selected financial year.
 
 Manage sales budgets, payment schedules, and reimbursement vouchers.
 
+See the [Finance Dashboard guide](../finance/finance-dashboard-userflow.md#finance) for the shared Finance workflow.
+
 #### Budget
 
 Manager/Top Management: Open **Finance > Budget**, select the available add or edit action, enter the required budget details, and save the record.
@@ -91,7 +93,6 @@ User: Open **Finance > Reject Voucher**, review the rejected voucher and its rea
 
 User: Open **Finance > Voucher History**, filter the voucher records, and use the view action to check completed voucher details.
 
-Refer to [Finance Dashboard](dashboards\finance\finance-dashboard-userflow.md) for more details on Finance.
 
 ### Mix Bag
 

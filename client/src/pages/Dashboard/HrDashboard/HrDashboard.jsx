@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import WidgetSection from "../../../components/WidgetSection";
 import Card from "../../../components/Card";
 import { LuHardDriveUpload } from "react-icons/lu";
-import { Skeleton, Box } from "@mui/material";
+import { Skeleton, Box, Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
 import HrLoadingSkeleton from "./HrLoadingSkeleton";
 import { CgWebsite } from "react-icons/cg";
 import { SiCashapp } from "react-icons/si";
@@ -24,13 +24,6 @@ import { calculateAverageDailyWorkingHours } from "../../../utils/calculateAvera
 import FinanceCard from "../../../components/FinanceCard";
 import dayjs from "dayjs";
 import YearlyGraph from "../../../components/graphs/YearlyGraph";
-import { useDispatch, useSelector } from "react-redux";
-import {
-  setSelectedMonth,
-  setTasksData,
-  setTasksOverallData,
-} from "../../../redux/slices/hrSlice";
-import dateToHyphen from "../../../utils/dateToHyphen";
 import LazyDashboardWidget from "../../../components/Optimization/LazyDashboardWidget";
 import usePageDepartment from "../../../hooks/usePageDepartment";
 
@@ -38,7 +31,6 @@ import { PERMISSIONS } from "./../../../constants/permissions";
 
 const HrDashboard = () => {
   const { setIsSidebarOpen } = useSidebar();
-  const dispatch = useDispatch();
 
   const getFiscalYearStart = (date = dayjs()) => {
     const parsedDate = dayjs(date);
@@ -86,6 +78,9 @@ const HrDashboard = () => {
   const [selectedFiscalYear, setSelectedFiscalYear] =
     useState(currentFiscalYear);
 
+  const [selectedTasksFiscalYear, setSelectedTasksFiscalYear] = useState(currentFiscalYear);
+  const [achievementDetails, setAchievementDetails] = useState(null);
+
   const [selectedHrFiscalYear, setSelectedHrFiscalYear] =
     useState(currentFiscalYear);
   const [hiddenHrExpenseSeries, setHiddenHrExpenseSeries] = useState({
@@ -96,8 +91,6 @@ const HrDashboard = () => {
 
   const [budgetData, setBudgetData] = useState({});
   const [totalSalary, setTotalSalary] = useState({});
-  const tasksRawData = useSelector((state) => state.hr.tasksRawData);
-  const tasksOverallRedux = useSelector((state) => state.hr.tasksOverallData);
 
   useEffect(() => {
     setIsSidebarOpen(true);
@@ -1089,99 +1082,24 @@ const HrDashboard = () => {
   //-------------------HR Expense graph end--------------------//
   //-------------------Tasks vs Achievements graph--------------------//
 
-  const { data: departmentTasks = [], isLoading: isDepartmentLoading } =
-    useQuery({
-      queryKey: ["departmentTasks"],
-      queryFn: async () => {
-        try {
-          const response = await axios.get("/api/performance/get-kpa-tasks");
-          const formattedData = response.data.map((dept) => ({
-            ...dept,
-            tasks: dept.tasks.map((task) => ({
-              ...task,
-              assignedDate: dateToHyphen(task.assignedDate),
-              dueDate: dateToHyphen(task.dueDate),
-            })),
-          }));
-          dispatch(setTasksData(formattedData));
-          return response.data;
-        } catch (error) {
-          console.error(error);
-        }
-      },
-    });
-
-  const { data: tasksOverallData = [], isLoading: isTasksLoading } = useQuery({
-    queryKey: ["tasksRawData"],
+  const { data: kpaRecords = [], isError: isKpaError, isLoading: isKpaLoading } = useQuery({
+    queryKey: ["hrAnnualKraKpa"],
+    enabled: userPermissions.includes(PERMISSIONS.HR_ANNUAL_KPA_VS_ACHIEVEMENTS.value),
     queryFn: async () => {
-      const response = await axios.get("/api/tasks/get-tasks-summary");
-      const formattedData = response.data.map((dept) => ({
-        ...dept,
-        department:
-          typeof dept.department === "object"
-            ? dept.department.name
-            : dept.department,
-        tasks: dept.tasks.map((task) => ({
-          ...task,
-          department:
-            typeof task.department === "object"
-              ? task.department.name
-              : task.department,
-          assignedDate: dateToHyphen(task.assignedDate),
-          dueDate: dateToHyphen(task.dueDate),
-        })),
-      }));
-      dispatch(setTasksOverallData(formattedData));
-      return response.data;
+      const response = await axios.get("/api/kra-kpa/individual-monthly-kpa");
+      return Array.isArray(response.data) ? response.data.filter((item) =>
+        item.isActive !== false && (!item.approvalStatus || item.approvalStatus === "Approved"),
+      ) : [];
     },
   });
-
-  function getFiscalYearDateRange(fyString) {
-    // Example: "FY 2024-25"
-    const [startYearStr, endYearStr] = fyString.replace("FY ", "").split("-");
-    const startYear = parseInt(startYearStr);
-    const endYear = parseInt("20" + endYearStr); // Handles "25" as 2025
-
-    const startDate = new Date(`${startYear}-04-01T00:00:00.000Z`);
-    const endDate = new Date(`${endYear}-03-31T23:59:59.999Z`);
-
-    return { startDate, endDate };
-  }
-
-  function getTasksForSelectedFiscalYear(departments, selectedFiscalYear) {
-    if (selectedFiscalYear === "FY 2024-25") {
-      return []; // Override to show zero tasks for FY 2024-25
-    }
-
-    const { startDate, endDate } = getFiscalYearDateRange(selectedFiscalYear);
-    const filteredTasks = [];
-
-    departments.forEach((dept) => {
-      dept.tasks?.forEach((task) => {
-        const dueDate = new Date(task.dueDate);
-        if (dueDate >= startDate && dueDate <= endDate) {
-          filteredTasks.push({
-            ...task,
-            department: dept.department,
-          });
-        }
-      });
-    });
-
-    return filteredTasks;
-  }
-
-  const isDepartmentTask = (task) => task?.taskType === "Department";
-
-  const tasksForSelectedYear = getTasksForSelectedFiscalYear(
-    departmentTasks,
-    selectedFiscalYear,
-  );
-
-  const overallTasksForYear = getTasksForSelectedFiscalYear(
-    tasksOverallData,
-    selectedFiscalYear,
-  );
+  const { data: dueTaskRecords = [], isError: isDueTaskError, isLoading: isDueTaskLoading } = useQuery({
+    queryKey: ["hrAnnualKraKpaDueTasks"],
+    enabled: userPermissions.includes(PERMISSIONS.HR_ANNUAL_TASKS_VS_ACHIEVEMENTS.value),
+    queryFn: async () => {
+      const response = await axios.get("/api/kra-kpa/due-task");
+      return Array.isArray(response.data) ? response.data : [];
+    },
+  });
 
   // Month names in financial year order (Apr to Mar)
   const fyMonths = [
@@ -1199,102 +1117,61 @@ const HrDashboard = () => {
     "March",
   ];
 
-  const buildCompletionSeriesByFiscalYear = (
-    departments,
-    completedLabel,
-    remainingLabel,
-    taskFilter = () => true,
-  ) => {
+  const buildCompletionSeriesByFiscalYear = (records, completedLabel, remainingLabel, getDate, isCompleted) => {
     const fyData = {};
-
-    (Array.isArray(departments) ? departments : []).forEach((dept) => {
-      (Array.isArray(dept?.tasks) ? dept.tasks : []).forEach((task) => {
-        if (!taskFilter(task)) return;
-
-        const assignedDate = task?.assignedDate;
-        if (!assignedDate) return;
-
-        const [day, month, year] = assignedDate.split("-").map(Number);
-        if (!day || !month || !year) return;
-
-        const taskDate = dayjs(new Date(year, month - 1, day));
-        if (!taskDate.isValid()) return;
-
-        const fiscalYearLabel = formatFiscalYear(getFiscalYearStart(taskDate));
-        const monthIndex = getFiscalMonthIndex(taskDate);
-
-        if (!fyData[fiscalYearLabel]) {
-          fyData[fiscalYearLabel] = {
-            totals: Array(12).fill(0),
-            completed: Array(12).fill(0),
-          };
-        }
-
-        fyData[fiscalYearLabel].totals[monthIndex] += 1;
-        if (task.status === "Completed") {
-          fyData[fiscalYearLabel].completed[monthIndex] += 1;
-        }
-      });
+    records.forEach((record) => {
+      const dateValue = getDate(record);
+      if (!dateValue) return;
+      const taskDate = dayjs(dateValue);
+      if (!taskDate.isValid()) return;
+      const fiscalYearLabel = formatFiscalYear(getFiscalYearStart(taskDate));
+      const monthIndex = getFiscalMonthIndex(taskDate);
+      if (!fyData[fiscalYearLabel]) {
+        fyData[fiscalYearLabel] = { totals: Array(12).fill(0), completed: Array(12).fill(0) };
+      }
+      fyData[fiscalYearLabel].totals[monthIndex] += 1;
+      if (isCompleted(record)) fyData[fiscalYearLabel].completed[monthIndex] += 1;
     });
-
     if (!fyData[currentFiscalYear]) {
-      fyData[currentFiscalYear] = {
-        totals: Array(12).fill(0),
-        completed: Array(12).fill(0),
-      };
+      fyData[currentFiscalYear] = { totals: Array(12).fill(0), completed: Array(12).fill(0) };
     }
-
-    return Object.entries(fyData)
-      .sort(([fyA], [fyB]) => {
-        const startA = Number(fyA.slice(3, 7));
-        const startB = Number(fyB.slice(3, 7));
-        return startA - startB;
-      })
-      .flatMap(([fiscalYear, data]) => {
-        const completedSeries = fyMonths.map((month, index) => {
-          const total = data.totals[index] || 0;
-          const completed = data.completed[index] || 0;
-          const percent = total > 0 ? (completed / total) * 100 : 0;
-
-          return { x: month, y: +percent.toFixed(1), raw: completed };
-        });
-
-        const remainingSeries = fyMonths.map((month, index) => {
-          const total = data.totals[index] || 0;
-          const completed = data.completed[index] || 0;
-          const remaining = total - completed;
-          const percent = total > 0 ? (remaining / total) * 100 : 0;
-
-          return { x: month, y: +percent.toFixed(1), raw: remaining };
-        });
-
-        return [
-          {
-            name: completedLabel,
-            group: fiscalYear,
-            data: completedSeries,
-          },
-          {
-            name: remainingLabel,
-            group: fiscalYear,
-            data: remainingSeries,
-          },
-        ];
-      });
+    return Object.entries(fyData).sort(([a], [b]) => a.localeCompare(b)).flatMap(([fiscalYear, data]) => [
+      { name: completedLabel, group: fiscalYear, data: fyMonths.map((month, index) => {
+        const total = data.totals[index];
+        const count = data.completed[index];
+        return { x: month, y: total ? +((count / total) * 100).toFixed(1) : 0, raw: count };
+      }) },
+      { name: remainingLabel, group: fiscalYear, data: fyMonths.map((month, index) => {
+        const total = data.totals[index];
+        const count = total - data.completed[index];
+        return { x: month, y: total ? +((count / total) * 100).toFixed(1) : 0, raw: count };
+      }) },
+    ]);
   };
 
   const tasksData = buildCompletionSeriesByFiscalYear(
-    tasksRawData,
-    "Completed KPA",
-    "Remaining KPA",
+    kpaRecords, "Completed KPA", "Remaining KPA",
+    (record) => record.month ? `${record.month}-01` : null,
+    (record) => record.status === "Completed",
+  );
+  const tasksGraphData = buildCompletionSeriesByFiscalYear(
+    dueTaskRecords, "Completed Tasks", "Remaining Tasks",
+    (record) => record.identificationDate,
+    (record) => record.status === "Closed",
   );
 
-  const tasksGraphData = buildCompletionSeriesByFiscalYear(
-    tasksOverallRedux,
-    "Completed Tasks",
-    "Remaining Tasks",
-    isDepartmentTask,
-  );
+  const showAchievementDetails = (kind, fiscalYear, index) => {
+    if (index < 0 || index > 11) return;
+    const startYear = Number(fiscalYear.slice(3, 7));
+    const monthNumber = ((index + 3) % 12) + 1;
+    const year = index < 9 ? startYear : startYear + 1;
+    const monthKey = `${year}-${String(monthNumber).padStart(2, "0")}`;
+    const records = (kind === "KPA" ? kpaRecords : dueTaskRecords).filter((record) => {
+      const date = kind === "KPA" ? record.month : record.identificationDate;
+      return date && String(date).slice(0, 7) === monthKey;
+    });
+    setAchievementDetails({ kind, month: `${fyMonths[index]} ${year}`, records });
+  };
 
   const annualKpaTotals = useMemo(() => {
     const selectedYearSeries = tasksData.filter(
@@ -1326,7 +1203,7 @@ const HrDashboard = () => {
 
   const annualTasksTotals = useMemo(() => {
     const selectedYearSeries = tasksGraphData.filter(
-      (series) => series.group === selectedFiscalYear,
+      (series) => series.group === selectedTasksFiscalYear,
     );
 
     const monthlyCompleted = Array(12).fill(0);
@@ -1348,7 +1225,7 @@ const HrDashboard = () => {
       completed: monthlyCompleted.reduce((sum, count) => sum + count, 0),
       pending: monthlyPending.reduce((sum, count) => sum + count, 0),
     };
-  }, [tasksGraphData, selectedFiscalYear]);
+  }, [tasksGraphData, selectedTasksFiscalYear]);
 
   const annualTasksTotal =
     annualTasksTotals.completed + annualTasksTotals.pending;
@@ -1359,39 +1236,7 @@ const HrDashboard = () => {
       stacked: true, // ✅ Enable stacking
       events: {
         dataPointSelection: (event, chartContext, config) => {
-          const clickedMonth =
-            config.w.config.series[config.seriesIndex].data[
-              config.dataPointIndex
-            ].x;
-
-          dispatch(setSelectedMonth(clickedMonth));
-
-          const selectedMonthTasks = [];
-          tasksOverallRedux.forEach((dept) => {
-            dept.tasks.forEach((task) => {
-              if (!isDepartmentTask(task)) return;
-
-              const [day, month, year] = task.assignedDate
-                .split("-")
-                .map(Number);
-              const taskDate = new Date(year, month - 1, day);
-              const taskMonth = fyMonths[(taskDate.getMonth() + 9) % 12];
-
-              if (taskMonth === clickedMonth) {
-                selectedMonthTasks.push({
-                  department: dept.department,
-                  ...task,
-                });
-              }
-            });
-          });
-
-          navigate("/app/dashboard/HR-dashboard/overall-KPA/department-KPA", {
-            state: {
-              month: clickedMonth,
-              tasks: selectedMonthTasks,
-            },
-          });
+          showAchievementDetails("KPA", selectedFiscalYear, config.dataPointIndex);
         },
       },
       animations: { enabled: false },
@@ -1463,37 +1308,7 @@ const HrDashboard = () => {
       stacked: true, // ✅ Enable stacking
       events: {
         dataPointSelection: (event, chartContext, config) => {
-          const clickedMonth =
-            config.w.config.series[config.seriesIndex].data[
-              config.dataPointIndex
-            ].x;
-
-          dispatch(setSelectedMonth(clickedMonth));
-
-          const selectedMonthTasks = [];
-          tasksRawData.forEach((dept) => {
-            dept.tasks.forEach((task) => {
-              const [day, month, year] = task.assignedDate
-                .split("-")
-                .map(Number);
-              const taskDate = new Date(year, month - 1, day);
-              const taskMonth = fyMonths[(taskDate.getMonth() + 9) % 12];
-
-              if (taskMonth === clickedMonth) {
-                selectedMonthTasks.push({
-                  department: dept.department,
-                  ...task,
-                });
-              }
-            });
-          });
-
-          navigate(`overall-KPA/department-tasks`, {
-            state: {
-              month: clickedMonth,
-              tasks: selectedMonthTasks,
-            },
-          });
+          showAchievementDetails("Tasks", selectedTasksFiscalYear, config.dataPointIndex);
         },
       },
       animations: { enabled: false },
@@ -2189,7 +2004,7 @@ const HrDashboard = () => {
               </Box>
             }
           >
-            <YearlyGraph
+            {isKpaLoading ? <HrLoadingSkeleton variant="chart" /> : isKpaError ? <p>Unable to load KPA data.</p> : <YearlyGraph
               data={tasksData}
               options={tasksOptions}
               title={"ANNUAL KPA VS ACHIEVEMENTS"}
@@ -2204,7 +2019,7 @@ const HrDashboard = () => {
               secondParam
               currentYear={true}
               onYearChange={setSelectedFiscalYear}
-            />
+            />}
           </Suspense>
         ),
         userPermissions.includes(tasksGraphConfig.permission) && (
@@ -2216,7 +2031,7 @@ const HrDashboard = () => {
               </Box>
             }
           >
-            <YearlyGraph
+            {isDueTaskLoading ? <HrLoadingSkeleton variant="chart" /> : isDueTaskError ? <p>Unable to load due task data.</p> : <YearlyGraph
               data={tasksGraphData}
               options={tasksOverallOptions}
               title={"ANNUAL TASKS VS ACHIEVEMENTS"}
@@ -2230,8 +2045,8 @@ const HrDashboard = () => {
               summaryChipVariant="ticket"
               secondParam
               currentYear={true}
-              onYearChange={setSelectedFiscalYear}
-            />
+              onYearChange={setSelectedTasksFiscalYear}
+            />}
           </Suspense>
         ),
       ].filter(Boolean),
@@ -2582,6 +2397,26 @@ const HrDashboard = () => {
 
   return (
     <>
+      <Dialog open={Boolean(achievementDetails)} onClose={() => setAchievementDetails(null)} fullWidth maxWidth="md">
+        <DialogTitle>{achievementDetails?.kind} details - {achievementDetails?.month}</DialogTitle>
+        <DialogContent>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead><tr><th>Department</th><th>Employee</th><th>{achievementDetails?.kind === "KPA" ? "KPA" : "Task"}</th><th>Status</th></tr></thead>
+              <tbody>{achievementDetails?.records.map((record) => (
+                <tr key={record._id}>
+                  <td>{record.department?.name || "-"}</td>
+                  <td>{[record.employee?.firstName, record.employee?.middleName, record.employee?.lastName].filter(Boolean).join(" ") || "-"}</td>
+                  <td>{record.target || record.dueTaskName || "-"}</td>
+                  <td>{record.status === "Closed" ? "Completed" : record.status}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+            {achievementDetails?.records.length === 0 && <p>No records for this month.</p>}
+          </div>
+        </DialogContent>
+        <DialogActions><Button onClick={() => setAchievementDetails(null)}>Close</Button></DialogActions>
+      </Dialog>
       <div>
         <div className="flex flex-col gap-4">
           {visibleHrWidgets.map((widget, index) => (
