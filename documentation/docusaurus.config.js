@@ -23,7 +23,7 @@ const config = {
   url: "https://biznest-app.wono.co",
   // Set the /<baseUrl>/ pathname under which your site is served
   // For GitHub pages deployment, it is often '/<projectName>/'
-  baseUrl: "/",
+  baseUrl: "/docs/",
 
   // GitHub pages deployment config.
   // If you aren't using GitHub pages, you don't need these.
@@ -46,6 +46,7 @@ const config = {
       /** @type {import('@docusaurus/preset-classic').Options} */
       ({
         docs: {
+          routeBasePath: "/",
           sidebarPath: "./sidebars.js",
         },
         blog: {
@@ -104,7 +105,7 @@ const config = {
             title: "WoNoV",
             items: [
               { label: "Open WoNoV", href: "https://biznest-app.wono.co/" },
-              { label: "Documentation", to: "/docs/intro" },
+              { label: "Documentation", to: "/" },
               { label: "Contact", href: "https://wono.co/contact" },
             ],
           },
