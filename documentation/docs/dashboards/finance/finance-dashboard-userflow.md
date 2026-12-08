@@ -181,6 +181,7 @@ User: Open **Mix-Bag > Manage Meetings**, select **Internal Meetings**, **Extern
 - **Unpaid Meetings**: the **wait for payment** status appears for unpaid meetings.
 - **Paid Meetings**: complete the actions in following order
   Review -> Verify -> Complete
+- Once meeting payment is approved you can go back to **Meeting Revenue tab** to upload the invoice.
 
 ![Mix Bag Manage Meetings](./images/mix-bag-manage-meetings.png)
 

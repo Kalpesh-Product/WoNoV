@@ -37,7 +37,7 @@ const Profile = () => {
           },
         }}
       >
-        <Tab label="My zProfile" />
+        <Tab label="Profile" />
         {/* <Tab label="Change Password" /> */}
         {/* <Tab label="Access Grant" /> */}
         {/* <Tab label="My Assets" /> */}
@@ -48,7 +48,7 @@ const Profile = () => {
       <div className="py-4 bg-white">
         {activeTab === 0 && (
           <div className="">
-            <MyProfile pageTitle={"MY PROFILE"} />
+            <MyProfile pageTitle={"PROFILE"} />
           </div>
         )}
         {/* {activeTab === 1 && (
