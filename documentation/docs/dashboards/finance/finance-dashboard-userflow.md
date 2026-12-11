@@ -150,6 +150,8 @@ The budgets requests created from **Finance > Budget** needs to be approved/reje
 
 ![Pending Budget](./images/pending-budget.png)
 
+- Once the Budget is approved you can upload the invoice in **Finance>Budget**
+
 - **Manage Budgets**: add amount to be paid in the edit form as per the cashflow and add the remaining balance. Check the edit history for audit purpose.
 
 ![Manage Budget](./images/manage-budget.png)
@@ -179,6 +181,7 @@ User: Open **Mix-Bag > Manage Meetings**, select **Internal Meetings**, **Extern
 - **Unpaid Meetings**: the **wait for payment** status appears for unpaid meetings.
 - **Paid Meetings**: complete the actions in following order
   Review -> Verify -> Complete
+- Once meeting payment is approved you can go back to **Meeting Revenue tab** to upload the invoice.
 
 ![Mix Bag Manage Meetings](./images/mix-bag-manage-meetings.png)
 

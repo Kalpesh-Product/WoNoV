@@ -1,6 +1,7 @@
 const Department = require("../../models/Departments");
 const Report = require("../../models/reports/Report");
 const mongoose = require("mongoose");
+const { reportDefinitions } = require('../../services/reports/kraKpaReports');
 
 const normalizeReportKey = (value = "") =>
   value

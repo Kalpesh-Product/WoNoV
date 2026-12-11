@@ -46,10 +46,10 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
   const location = useLocation();
   const [expandedModule, setExpandedModule] = useState(0);
   const [expandedMenuItems, setExpandedMenuItems] = useState(() =>
-    (location.pathname === "/app/dashboard/sales-dashboard" ||
-      location.pathname.startsWith("/app/dashboard/sales-dashboard/") ||
-      location.pathname === "/app/dashboard/sales-dashboard1" ||
-      location.pathname.startsWith("/app/dashboard/sales-dashboard1/"))
+    location.pathname === "/app/dashboard/sales-dashboard" ||
+    location.pathname.startsWith("/app/dashboard/sales-dashboard/") ||
+    location.pathname === "/app/dashboard/sales-dashboard1" ||
+    location.pathname.startsWith("/app/dashboard/sales-dashboard1/")
       ? ["Sales Dashboard"]
       : [],
   );
@@ -123,25 +123,23 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
       permission: PERMISSIONS.SIDEBAR_VISITORS.value,
     },
     {
-     name: "Reports",
+      name: "Reports",
       icon: <TbReportSearch />,
       route: "reports",
       permission: PERMISSIONS.SIDEBAR_REPORTS.value,
     },
-     {
-     name: "Printout",
+    {
+      name: "Printout",
       icon: <IoPrintOutline />,
       route: "printouts",
       permission: PERMISSIONS.SIDEBAR_PRINTOUTS.value,
     },
-     ].filter((item) => canAccessSidebarItem(item.permission));
+  ].filter((item) => canAccessSidebarItem(item.permission));
   // ].filter(
   //   (item) =>
   //     canAccessSidebarItem(item.permission) &&
   //     (item.route !== "visitors" || canAccessVisitorsByDepartment),
   // );
-
-
 
   const generalItems = [
     {
@@ -166,7 +164,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
 
   const accountItems = [
     {
-      name: "Account Profile",
+      name: "Profile",
       icon: <FaUserTie />,
       route: "profile",
       permission: PERMISSIONS.SIDEBAR_PROFILE.value,
@@ -180,7 +178,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
       route: "#",
       permission: PERMISSIONS.SIDEBAR_CHAT.value,
     },
-     {
+    {
       name: "Logs",
       icon: <FaClipboardUser />,
       route: "logs",
@@ -196,7 +194,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
       route: "/app/dashboard",
       permission: PERMISSIONS.SIDEBAR_DASHBOARD.value,
       submenus: [
-         {
+        {
           id: 11,
           title: "Investor Dashboard",
           codeName: "Investor",
@@ -204,7 +202,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
           icon: <RiStockLine />,
           permission: PERMISSIONS.SIDEBAR_INVESTOR_DASHBOARD.value,
         },
-         {
+        {
           id: 12,
           title: "Finance Dashboard",
           codeName: "Finance1",
@@ -220,7 +218,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
           icon: <TbCashRegister />,
           permission: PERMISSIONS.SIDEBAR_FINANCE_DASHBOARD.value,
         },
-       
+
         {
           id: 5,
           title: "Sales Dashboard",
@@ -263,8 +261,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
               id: 55,
               title: "Alternate Channel",
               route: "/app/dashboard/sales-dashboard/alternate-channel",
-              permission:
-                PERMISSIONS.SALES_VERTICAL_ALTERNATE_CHANNEL.value,
+              permission: PERMISSIONS.SALES_VERTICAL_ALTERNATE_CHANNEL.value,
             },
             {
               id: 53,
@@ -377,7 +374,8 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
     setExpandedModule((prev) => (prev === index ? null : index));
   };
 
-  const isActive = (path) => (location.pathname === path || location.pathname.startsWith(`${path}/`));
+  const isActive = (path) =>
+    location.pathname === path || location.pathname.startsWith(`${path}/`);
   const isAppsActive = (path) => location.pathname.startsWith(`/app/${path}`);
 
   const toggleMenuItem = (menuKey) => {
@@ -415,10 +413,14 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
               className={`flex items-center ${
                 isSidebarOpen ? "justify-start" : "justify-center"
               }`}
-              style={isSidebarOpen ? { paddingLeft: `${depth * 16}px` } : undefined}
+              style={
+                isSidebarOpen ? { paddingLeft: `${depth * 16}px` } : undefined
+              }
             >
               <div className="flex w-8 items-center justify-center text-sm">
-                {item.icon || <span className="h-1.5 w-1.5 rounded-full bg-current" />}
+                {item.icon || (
+                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                )}
               </div>
               {isSidebarOpen && (
                 <>
@@ -467,29 +469,34 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
   return (
     <div className={`flex flex-col px-2  bg-gray`}>
       <div
-        className={`${isSidebarOpen ? "w-60" : "w-16"
-          } bg-white  text-black flex flex-shrink-0 h-[90vh] hideScrollBar overflow-y-auto transition-all duration-100 z-[1]`}
+        className={`${
+          isSidebarOpen ? "w-60" : "w-16"
+        } bg-white  text-black flex flex-shrink-0 h-[90vh] hideScrollBar overflow-y-auto transition-all duration-100 z-[1]`}
       >
         <div className="flex relative w-full">
           <div className="p-0 flex flex-col gap-2 w-full">
             <div
-              className={`rounded-md  ${expandedModule === 0 ? "bg-gray-200" : "bg-white"
-                }`}
+              className={`rounded-md  ${
+                expandedModule === 0 ? "bg-gray-200" : "bg-white"
+              }`}
             >
               {filteredModules.map((module, index) => (
                 <div key={index} className="">
                   <div
-                    className={`cursor-pointer text-gray-500  flex ${expandedModule === null && isSidebarOpen
-                      ? "justify-between pr-2"
-                      : expandedModule === 0 && isSidebarOpen
-                        ? "justify-between text-[#1E3D73] pr-2"
-                        : "justify-center pr-0"
-                      } items-center   ${expandedModule === 0 &&
+                    className={`cursor-pointer text-gray-500  flex ${
+                      expandedModule === null && isSidebarOpen
+                        ? "justify-between pr-2"
+                        : expandedModule === 0 && isSidebarOpen
+                          ? "justify-between text-[#1E3D73] pr-2"
+                          : "justify-center pr-0"
+                    } items-center   ${
+                      expandedModule === 0 &&
                       "bg-gray-200 rounded-t-md text-black"
-                      }  ${isActive(module.route)
+                    }  ${
+                      isActive(module.route)
                         ? "text-primary border-r-4 transition-all duration-100 rounded-tl-md rounded-bl-md "
                         : ""
-                      }`}
+                    }`}
                     onClick={() => {
                       if (module.hasModulePermission) {
                         navigate(module.route, { flushSync: true });
@@ -500,10 +507,11 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                   >
                     <div className="flex justify-start items-center">
                       <div
-                        className={`flex items-center justify-center text-sm h-9 w-9 ${expandedModule === 0
-                          ? "bg-primary text-white rounded-md"
-                          : ""
-                          }`}
+                        className={`flex items-center justify-center text-sm h-9 w-9 ${
+                          expandedModule === 0
+                            ? "bg-primary text-white rounded-md"
+                            : ""
+                        }`}
                       >
                         {module.icon}
                       </div>
@@ -514,8 +522,9 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                     {isSidebarOpen && module.submenus && (
                       <span
                         onClick={() => module.submenus && toggleModule(index)}
-                        className={`transition-transform duration-300 ease-in-out ${expandedModule === index ? "rotate-180" : "rotate-0"
-                          }`}
+                        className={`transition-transform duration-300 ease-in-out ${
+                          expandedModule === index ? "rotate-180" : "rotate-0"
+                        }`}
                       >
                         {expandedModule === index ? (
                           <FaChevronUp />
@@ -526,8 +535,9 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                     )}
                   </div>
                   <div
-                    className={`overflow-hidden transition-[max-height] duration-300 ease-in-out ${expandedModule === index ? "max-h-[1200px]" : "max-h-0"
-                      }`}
+                    className={`overflow-hidden transition-[max-height] duration-300 ease-in-out ${
+                      expandedModule === index ? "max-h-[1200px]" : "max-h-0"
+                    }`}
                   >
                     {module.submenus && (
                       <div>{renderNestedMenus(module.submenus)}</div>
@@ -544,17 +554,20 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                   <div
                     key={index}
                     onClick={() => handleMenuOpen(item)}
-                    className={`cursor-pointer hover:text-primary transition-all duration-100 ${isAppsActive(item.route)
-                      ? "text-primary bg-gray-200 rounded-md"
-                      : "text-gray-500"
-                      } flex ${isSidebarOpen ? "" : "justify-center"
-                      } items-center py-0 `}
+                    className={`cursor-pointer hover:text-primary transition-all duration-100 ${
+                      isAppsActive(item.route)
+                        ? "text-primary bg-gray-200 rounded-md"
+                        : "text-gray-500"
+                    } flex ${
+                      isSidebarOpen ? "" : "justify-center"
+                    } items-center py-0 `}
                   >
                     <div
-                      className={`flex justify-center items-center w-9 h-9 ${isAppsActive(item.route)
-                        ? "bg-primary text-white rounded-md"
-                        : ""
-                        } text-sm`}
+                      className={`flex justify-center items-center w-9 h-9 ${
+                        isAppsActive(item.route)
+                          ? "bg-primary text-white rounded-md"
+                          : ""
+                      } text-sm`}
                     >
                       {item.icon}
                     </div>
@@ -573,17 +586,20 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                   <div
                     key={index}
                     onClick={() => handleMenuOpen(item)}
-                    className={`cursor-pointer hover:text-primary transition-all duration-100 ${isAppsActive(item.route)
-                      ? "text-primary bg-gray-200 rounded-md"
-                      : "text-gray-500"
-                      } flex ${isSidebarOpen ? "" : "justify-center"
-                      } items-center py-0 `}
+                    className={`cursor-pointer hover:text-primary transition-all duration-100 ${
+                      isAppsActive(item.route)
+                        ? "text-primary bg-gray-200 rounded-md"
+                        : "text-gray-500"
+                    } flex ${
+                      isSidebarOpen ? "" : "justify-center"
+                    } items-center py-0 `}
                   >
                     <div
-                      className={`flex justify-center items-center w-9 h-9 ${isAppsActive(item.route)
-                        ? "bg-primary text-white rounded-md"
-                        : ""
-                        } text-sm`}
+                      className={`flex justify-center items-center w-9 h-9 ${
+                        isAppsActive(item.route)
+                          ? "bg-primary text-white rounded-md"
+                          : ""
+                      } text-sm`}
                     >
                       {item.icon}
                     </div>
@@ -602,17 +618,20 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                   <div
                     key={index}
                     onClick={() => handleMenuOpen(item)}
-                    className={`cursor-pointer hover:text-primary transition-all duration-100 ${isAppsActive(item.route)
-                      ? "text-primary bg-gray-200 rounded-md"
-                      : "text-gray-500"
-                      } flex ${isSidebarOpen ? "" : "justify-center"
-                      } items-center py-0 `}
+                    className={`cursor-pointer hover:text-primary transition-all duration-100 ${
+                      isAppsActive(item.route)
+                        ? "text-primary bg-gray-200 rounded-md"
+                        : "text-gray-500"
+                    } flex ${
+                      isSidebarOpen ? "" : "justify-center"
+                    } items-center py-0 `}
                   >
                     <div
-                      className={`flex justify-center items-center w-9 h-9 ${isAppsActive(item.route)
-                        ? "bg-primary text-white rounded-md"
-                        : ""
-                        } text-sm`}
+                      className={`flex justify-center items-center w-9 h-9 ${
+                        isAppsActive(item.route)
+                          ? "bg-primary text-white rounded-md"
+                          : ""
+                      } text-sm`}
                     >
                       {item.icon}
                     </div>
@@ -630,17 +649,20 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                 <div
                   key={index}
                   onClick={() => handleMenuOpen(item)}
-                  className={`cursor-pointer hover:text-primary transition-all duration-100 ${isAppsActive(item.route)
-                    ? "text-primary bg-gray-200 rounded-md"
-                    : "text-gray-500"
-                    } flex ${isSidebarOpen ? "" : "justify-center"
-                    } items-center py-0`}
+                  className={`cursor-pointer hover:text-primary transition-all duration-100 ${
+                    isAppsActive(item.route)
+                      ? "text-primary bg-gray-200 rounded-md"
+                      : "text-gray-500"
+                  } flex ${
+                    isSidebarOpen ? "" : "justify-center"
+                  } items-center py-0`}
                 >
                   <div
-                    className={`flex justify-center items-center w-9 h-9 ${isAppsActive(item.route)
-                      ? "bg-primary text-white rounded-md"
-                      : ""
-                      } text-sm`}
+                    className={`flex justify-center items-center w-9 h-9 ${
+                      isAppsActive(item.route)
+                        ? "bg-primary text-white rounded-md"
+                        : ""
+                    } text-sm`}
                   >
                     {item.icon}
                   </div>
@@ -652,8 +674,9 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className={`flex items-center py-0 text-red-500 hover:text-red-600 transition-all duration-100 ${isSidebarOpen ? "" : "justify-center"
-                  }`}
+                className={`flex items-center py-0 text-red-500 hover:text-red-600 transition-all duration-100 ${
+                  isSidebarOpen ? "" : "justify-center"
+                }`}
               >
                 <span className="flex justify-center items-center w-9 h-9 text-sm">
                   <FiLogOut />

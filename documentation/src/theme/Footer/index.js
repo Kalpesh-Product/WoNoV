@@ -179,10 +179,11 @@ const Footer = () => {
                       setShowLangModal(false);
                     }}
                     className={`border rounded-md px-3 py-2 
-        ${isDisabled
-                        ? "opacity-40 cursor-not-allowed"
-                        : "cursor-pointer hover:border-black"
-                      } 
+        ${
+          isDisabled
+            ? "opacity-40 cursor-not-allowed"
+            : "cursor-pointer hover:border-black"
+        } 
         ${selectedLang.code === lang.code ? "border-black" : "border-gray-300"}
       `}
                   >
@@ -219,14 +220,16 @@ const Footer = () => {
                       setShowCurrencyModal(false);
                     }}
                     className={`border rounded-md px-3 py-2 
-        ${isDisabled
-                        ? "opacity-40 cursor-not-allowed"
-                        : "cursor-pointer hover:border-black"
-                      } 
-        ${selectedCurrency.code === cur.code
-                        ? "border-black"
-                        : "border-gray-300"
-                      }
+        ${
+          isDisabled
+            ? "opacity-40 cursor-not-allowed"
+            : "cursor-pointer hover:border-black"
+        } 
+        ${
+          selectedCurrency.code === cur.code
+            ? "border-black"
+            : "border-gray-300"
+        }
       `}
                   >
                     <div className="font-medium">{cur.name}</div>
@@ -240,7 +243,12 @@ const Footer = () => {
           </div>
         </div>
       )}
-      <svg width="0" height="0" aria-hidden="true" className="wono-footer-logo-filter">
+      <svg
+        width="0"
+        height="0"
+        aria-hidden="true"
+        className="wono-footer-logo-filter"
+      >
         <defs>
           <filter id="wono-footer-dark-logo" colorInterpolationFilters="sRGB">
             {/* Lighten neutral pixels while preserving the logo blue (10, 169, 239). */}

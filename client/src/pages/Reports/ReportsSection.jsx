@@ -92,6 +92,12 @@ const staticReportModules = [
     permission: PERMISSIONS.REPORTS_PERFORMANCE?.value,
   },
   {
+    title: "KRA/KPA",
+    subtitle: "KRA/KPA Reports",
+    route: "../reports-section/kra-kpa",
+    permission: PERMISSIONS.REPORTS_PERFORMANCE?.value,
+  },
+  {
     title: "PRINTOUT",
     subtitle: "Printout Reports",
     route: "../reports-section/printout",

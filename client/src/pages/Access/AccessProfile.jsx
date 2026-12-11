@@ -16,7 +16,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { PERMISSIONS } from "../../constants/permissions";
 import Abrar from "../../assets/abrar.jpeg";
 import PrimaryButton from "../../components/PrimaryButton";
 import { toast } from "sonner";
@@ -36,6 +35,11 @@ const AccessProfile = () => {
   });
 
   const user = useSelector((state) => state.hr.selectedEmployee);
+
+  const { data: permissionCatalogue = {}, isPending: isCataloguePending, isError: isCatalogueError } = useQuery({
+    queryKey: ['permissionCatalogue'],
+    queryFn: async () => (await axios.get('/api/access/permission-catalogue')).data,
+  });
 
   const fetchUserPermissions = async () => {
     if (!user?._id) return null;
@@ -110,7 +114,7 @@ const AccessProfile = () => {
     return grouped;
   };
 
-  const groupedPermissions = groupPermissionsByModule(PERMISSIONS);
+  const groupedPermissions = groupPermissionsByModule(permissionCatalogue);
   const userPermissionSet = new Set(accessProfile?.permissions || []);
   const formPermissions = new Set(watch("permissions") || []);
 
@@ -124,7 +128,7 @@ const AccessProfile = () => {
     setValue("permissions", Array.from(current));
   };
 
-  if (isPending) {
+  if (isPending || isCataloguePending) {
     return (
       <div className="flex justify-center items-center h-screen">
         <p className="text-lg font-semibold">Loading user permissions...</p>
@@ -132,7 +136,7 @@ const AccessProfile = () => {
     );
   }
 
-  if (isError) {
+  if (isError || isCatalogueError) {
     return (
       <div className="flex justify-center items-center h-screen">
         <p className="text-lg font-semibold text-red-500">

@@ -23,10 +23,11 @@ import PageFrame from "../../../components/Pages/PageFrame";
 import { isAlphanumeric, noOnlyWhitespace } from "../../../utils/validators";
 import YearWiseTable from "../../../components/Tables/YearWiseTable";
 import { FaCheckSquare } from "react-icons/fa";
-import { MdDeleteForever } from "react-icons/md";
+import { MdDeleteForever, MdOutlineRemoveRedEye } from "react-icons/md";
 import { HiPencilSquare } from "react-icons/hi2";
 import useCurrentDay from "../../../hooks/useCurrentDay";
 import ConfirmationModal from "../../../components/ConfirmationModal";
+import DetalisFormatted from "../../../components/DetalisFormatted";
 
 const PerformanceTeamKra = () => {
   const axios = useAxiosPrivate();
@@ -37,6 +38,7 @@ const PerformanceTeamKra = () => {
   const [isEditMode, setIsEditMode] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState(null);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [completedTaskView, setCompletedTaskView] = useState(null);
   const [selectedDate, setSelectedDate] = useState(dayjs().startOf("day"));
   const today = useCurrentDay();
   const selectedMember = useSelector(
@@ -515,9 +517,23 @@ const PerformanceTeamKra = () => {
   ];
   const completedColumns = [
     { headerName: "Sr No", field: "srNo", width: 100, sort: "asc" },
-    { headerName: "KPA List", field: "taskName", flex: 1 },
-    // { headerName: "Assigned Time", field: "assignedDate" },
-
+    { headerName: "KRA List", field: "taskName", flex: 1 },
+    {
+      headerName: "Action",
+      field: "action",
+      pinned: "right",
+      width: 110,
+      cellRenderer: (params) => (
+        <button
+          type="button"
+          title="View Completed KRA"
+          onClick={() => setCompletedTaskView(params.data)}
+          className="h-8 w-8 flex items-center justify-center"
+        >
+          <MdOutlineRemoveRedEye size={22} color="#111827" />
+        </button>
+      ),
+    },
     { headerName: "Completed By", field: "completedBy", flex: 1 },
     {
       headerName: "Completed Date",
@@ -735,6 +751,37 @@ const PerformanceTeamKra = () => {
         onConfirm={handleConfirmDelete}
         isLoading={isDeletePending}
       />
+
+      <MuiModal
+        open={!!completedTaskView}
+        onClose={() => setCompletedTaskView(null)}
+        title="Completed Team Daily KRA"
+      >
+        {completedTaskView && (
+          <div className="grid grid-cols-1 gap-4">
+            <DetalisFormatted
+              title={"KRA"}
+              detail={completedTaskView?.taskName}
+            />
+            <DetalisFormatted
+              title={"Completed By"}
+              detail={completedTaskView?.completedBy}
+            />
+            <DetalisFormatted
+              title={"Completed Date"}
+              detail={`${humanDate(completedTaskView?.completionDate)}, ${humanTime(completedTaskView?.completionTime)}`}
+            />
+            <DetalisFormatted
+              title={"Status"}
+              detail={completedTaskView?.status}
+            />
+            <DetalisFormatted
+              title={"Comment"}
+              detail={completedTaskView?.comment || "-"}
+            />
+          </div>
+        )}
+      </MuiModal>
 
       <MuiModal
         open={openModal}
