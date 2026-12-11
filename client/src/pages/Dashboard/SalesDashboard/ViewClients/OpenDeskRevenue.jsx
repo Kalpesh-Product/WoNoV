@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { Chip } from "@mui/material";
 import { inrFormat } from "../../../../utils/currencyFormat";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import { useSelector } from "react-redux";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import MuiModal from "../../../../components/MuiModal";
@@ -147,16 +146,21 @@ const OpenDeskRevenue = () => {
 
   return (
     <div className="w-full">
-      <PageFrame>
+      <>
         <YearWiseTable
+          containerClassName="visitor-team-members-table day-pass-revenue-table"
           dateColumn="date"
           tableTitle={`${displayClientName} Revenue Details`}
           search={true}
           searchColumn="paymentStatus"
           data={tableData}
           columns={columns}
+          exportData
+          exportButtonVariant="light"
+          rowHeight={46}
+          hideHeaderDivider
         />
-      </PageFrame>
+      </>
 
       <MuiModal
         open={openPaymentModal}

@@ -1352,6 +1352,7 @@ const CoworkingRenewalTable = ({ clients, revenues = [] }) => {
             search
             hideFilter
             showDateControls={false}
+            useMeetingTableCard={false}
           />
         </div>
       </WidgetSection>

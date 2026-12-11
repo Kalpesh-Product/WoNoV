@@ -1,5 +1,5 @@
 // Updated TeamMemberDetails with Edit Modal
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -20,6 +20,9 @@ import { toast } from "sonner";
 import { DatePicker } from "@mui/x-date-pickers";
 import { queryClient } from "../../main";
 import AdminLoadingSkeleton from "../../pages/Dashboard/AdminDashboard/AdminLoadingSkeleton";
+import { FormSection } from "../../components/Forms/FormLayout";
+import { MdCalendarMonth } from "react-icons/md";
+import "./TeamMemberDetailsCalendar.css";
 
 const TeamMemberDetails = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -30,6 +33,10 @@ const TeamMemberDetails = () => {
   const department = usePageDepartment();
   const axios = useAxiosPrivate();
   const location = useLocation();
+  const isAdminMixBagSchedule = location.pathname.includes(
+    "/admin-dashboard/mix-bag/team-members-schedule",
+  );
+  const SchedulePageFrame = isAdminMixBagSchedule ? Fragment : PageFrame;
   const passedData = location.state;
   useEffect(() => {
     queryClient.invalidateQueries({ queryKey: ["schedule"] });
@@ -290,36 +297,58 @@ const TeamMemberDetails = () => {
     }
   }, [modalType, selectedEvent]);
 
+  const scheduleCalendar = isLoading || isFetching ? (
+    <CalendarLoadingSkeleton label="team member schedule" />
+  ) : (
+    <div className={`w-full h-full overflow-y-auto ${isAdminMixBagSchedule ? "admin-team-member-calendar meeting-calendar" : ""}`}>
+      <FullCalendar
+        className={isAdminMixBagSchedule ? "admin-team-member-calendar__fullcalendar" : ""}
+        allDayText="All Day"
+        headerToolbar={{
+          left: "today",
+          center: "prev title next",
+          right: "dayGridMonth,timeGridWeek,timeGridDay",
+        }}
+        plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+        initialView="dayGridMonth"
+        events={calendarEvents}
+        contentHeight={425}
+        eventClick={handleEventClick}
+        dayMaxEvents={2}
+        eventDisplay="block"
+      />
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-4 bg-white p-4">
-      <PageFrame>
-        <div className="mb-4">
-          <span className="text-title font-pmedium text-primary ">
-            {`${passedData?.name || "USER"} SCHEDULE`}
-          </span>
-        </div>
-
-        {isLoading || isFetching ? (
-          <CalendarLoadingSkeleton label="team member schedule" />
-        ) : (
-          <div className="w-full h-full overflow-y-auto">
-            <FullCalendar
-              allDayText="All Day"
-              headerToolbar={{
-                left: "prev title next",
-                right: "dayGridMonth,timeGridWeek,timeGridDay",
-              }}
-              plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-              initialView="dayGridMonth"
-              events={calendarEvents}
-              contentHeight={425}
-              eventClick={handleEventClick}
-              dayMaxEvents={2}
-              eventDisplay="block"
-            />
+      <SchedulePageFrame>
+        {!isAdminMixBagSchedule && (
+          <div className="mb-4">
+            <span className="text-title font-pmedium text-primary">
+              {`${passedData?.name || "USER"} SCHEDULE`}
+            </span>
           </div>
         )}
-      </PageFrame>
+
+        {isAdminMixBagSchedule ? (
+          <FormSection
+            title="Calendar"
+            icon={MdCalendarMonth}
+            className="meeting-calendar-card"
+            bodyClassName="relative !block !p-3"
+            titleRightContent={(
+              <span className="text-title font-pmedium uppercase text-primary">
+                {`${passedData?.name || "USER"} SCHEDULE`}
+              </span>
+            )}
+          >
+            {scheduleCalendar}
+          </FormSection>
+        ) : (
+          scheduleCalendar
+        )}
+      </SchedulePageFrame>
 
       <MuiModal
         open={isDrawerOpen}

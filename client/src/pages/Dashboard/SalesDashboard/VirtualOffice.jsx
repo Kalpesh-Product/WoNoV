@@ -76,7 +76,7 @@ const getVirtualOfficeCurrentRate = (row) => {
     client.annualIncrement ?? row?.annualIncrement ?? 0,
   ) || 0;
   const baseRate = Number(
-    client.openDeskRate ?? row?.deskRate ?? client.cabinDeskRate ?? 0,
+    client.deskRate ?? row?.deskRate ?? client.openDeskRate ?? client.cabinDeskRate ?? 0,
   ) || 0;
 
   if (
@@ -1203,7 +1203,6 @@ const getUserDisplayName = (user) => {
     if (hasCurrentOrFutureRows) return revenueTableColumns;
 
     const hiddenFields = new Set([
-      "noOfDesks",
       "deskRate",
     ]);
 

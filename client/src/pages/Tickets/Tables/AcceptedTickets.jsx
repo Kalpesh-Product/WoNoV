@@ -1,4 +1,4 @@
-import AgTable from "../../../components/AgTable";
+import YearWiseTable from "../../../components/Tables/YearWiseTable";
 import {
   Autocomplete,
   Checkbox,
@@ -12,17 +12,19 @@ import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { toast } from "sonner";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "../../../main";
-import MuiModal from "../../../components/MuiModal";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import TicketAttachments from "../../../components/TicketAttachments";
 import { Controller, useForm } from "react-hook-form";
 import PrimaryButton from "../../../components/PrimaryButton";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ThreeDotMenu from "../../../components/ThreeDotMenu";
 import { IoMdClose } from "react-icons/io";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import humanTime from "../../../utils/humanTime";
 import humanDate from "./../../../utils/humanDateForamt";
 import formatDateTime from "../../../utils/formatDateTime";
+import { FaTicketAlt } from "react-icons/fa";
+import { LuCheck, LuSend } from "react-icons/lu";
 // import { isAlphanumeric, noOnlyWhitespace } from "../../../utils/validators";
 import { noOnlyWhitespace } from "../../../utils/validators";
 import { useTopDepartment } from "../../../hooks/useTopDepartment";
@@ -74,6 +76,7 @@ const AcceptedTickets = ({
 
   const [closeModal, setCloseModal] = useState(false);
   const [closingTicketId, setClosingTicketId] = useState(null);
+  const [departmentFilter, setDepartmentFilter] = useState("All");
 
   const {
     handleSubmit: handleCloseSubmit,
@@ -151,6 +154,28 @@ const AcceptedTickets = ({
     staleTime: 0,
     refetchOnMount: "always",
   });
+  const departmentOptions = useMemo(
+    () =>
+      [...new Set(
+        acceptedTickets.flatMap((ticket) =>
+          (ticket.raisedBy?.departments || [])
+            .map((department) => department?.name)
+            .filter(Boolean),
+        ),
+      )].sort((first, second) => first.localeCompare(second)),
+    [acceptedTickets],
+  );
+  const filteredAcceptedTickets = useMemo(
+    () =>
+      departmentFilter === "All"
+        ? acceptedTickets
+        : acceptedTickets.filter((ticket) =>
+            ticket.raisedBy?.departments?.some(
+              (department) => department?.name === departmentFilter,
+            ),
+          ),
+    [acceptedTickets, departmentFilter],
+  );
 
   const formatAssignments = (assignments = []) => {
     const assignmentDetails = Array.isArray(assignments)
@@ -273,6 +298,8 @@ const AcceptedTickets = ({
       width: 200,
       minWidth: 190,
       maxWidth: 220,
+      valueGetter: (params) =>
+        Number.isInteger(params.node?.rowIndex) ? params.node.rowIndex + 1 : "",
     },
 
     {
@@ -316,9 +343,9 @@ const AcceptedTickets = ({
       field: "actions",
       headerName: "Actions",
       pinned: "right",
-      // width: 120,
-      // minWidth: 120,
-      // maxWidth: 140,
+      width: 130,
+      minWidth: 130,
+      maxWidth: 140,
       cellRenderer: (params) => {
         // const commonItems = [
         //   { label: "View", onClick: () => handleViewTicket(params.data) },
@@ -354,15 +381,21 @@ const AcceptedTickets = ({
           : [];
 
         return (
-          <div className="flex gap-2">
+          <div className="inline-flex w-max flex-nowrap items-center gap-1">
             <div
               role="button"
               onClick={() => handleViewTicket(params.data)}
-              className="p-2 rounded-full hover:bg-borderGray cursor-pointer"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-borderGray cursor-pointer"
             >
               <MdOutlineRemoveRedEye />
             </div>
-            <ThreeDotMenu rowId={params.data.id} menuItems={additionalItems} />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center">
+              <ThreeDotMenu
+                rowId={params.data.id}
+                menuItems={additionalItems}
+                buttonSx={{ width: 36, height: 36, padding: 0 }}
+              />
+            </div>
           </div>
         );
       },
@@ -408,22 +441,36 @@ const AcceptedTickets = ({
   ]);
 
   return (
-    <div className="p-4 border-default border-borderGray rounded-md">
-      <div className="pb-4">
-        {/* <Typography variant="h6">{title}</Typography> */}
-        <span className="text-mobileTitle lg:text-widgetTitle text-primary font-pmedium uppercase">
-          {title}
-        </span>
-      </div>
-      <div className="w-full">
-        <AgTable
+    <>
+        <YearWiseTable
+          containerClassName="meeting-reports-table book-meetings-table"
+          tableTitle={title}
           loading={isLoading}
           dateColumn="acceptedAt"
-          key={acceptedTickets.length}
           search
-          // hideFilter
+          searchAlignment="left"
+          toolbarActions={
+            <TextField
+              select
+              size="small"
+              label="Select Filter"
+              value={departmentFilter}
+              onChange={(event) => setDepartmentFilter(event.target.value)}
+              sx={{ minWidth: 180, backgroundColor: "#fff" }}
+            >
+              <MenuItem value="All">All</MenuItem>
+              {departmentOptions.map((department) => (
+                <MenuItem key={department} value={department}>
+                  {department}
+                </MenuItem>
+              ))}
+            </TextField>
+          }
+          exportAllColumns
+          exportButtonVariant="light"
+          exportData
           data={[
-            ...acceptedTickets.map((ticket, index) => ({
+            ...filteredAcceptedTickets.map((ticket, index) => ({
               ...ticket,
               srNo: index + 1,
               id: ticket._id,
@@ -465,14 +512,21 @@ const AcceptedTickets = ({
           ]}
           columns={recievedTicketsColumns}
         />
-      </div>
 
-      <MuiModal
+      <CommonManageModal mode="edit" headerIcon={FaTicketAlt} sectionIcon={FaTicketAlt}
         open={openModal}
         onClose={() => setOpenModal(false)}
         title={"Support Ticket"}
+        formSectionTitle="Support Reason"
+        onReset={resetSupportTicketForm}
+        formId="support-ticket-reason-form"
+        submitLabel={isGetSupportPending ? "Submitting..." : "Submit"}
+        submitIcon={LuSend}
+        submitDisabled={isGetSupportPending}
+        footerAlignWithContent
       >
         <form
+          id="support-ticket-reason-form"
           onSubmit={handleSupportTicketSubmit(onSubmit)}
           className="flex flex-col gap-4"
         >
@@ -495,22 +549,24 @@ const AcceptedTickets = ({
               />
             )}
           />
-          <PrimaryButton
-            title={"Submit"}
-            isLoading={isGetSupportPending}
-            disabled={isGetSupportPending}
-            type={"submit"}
-          />
         </form>
-      </MuiModal>
+      </CommonManageModal>
 
-      <MuiModal
+      <CommonManageModal mode="edit" headerIcon={FaTicketAlt} sectionIcon={FaTicketAlt}
         open={esCalateModal}
         onClose={() => setEscalateModal(false)}
         title={"Escalate Ticket"}
+        formSectionTitle="Escalation Details"
+        onReset={resetEscalateForm}
+        formId="escalate-ticket-form"
+        submitLabel="Escalate Ticket"
+        submitIcon={LuSend}
+        submitDisabled={isEscalatePending}
+        footerAlignWithContent
       >
         <div>
           <form
+            id="escalate-ticket-form"
             onSubmit={handleEscalateTicketSubmit(onEscalate)}
             className="grid grid-cols-1 gap-4"
           >
@@ -557,19 +613,21 @@ const AcceptedTickets = ({
                 />
               )}
             />
-            <PrimaryButton
-              title={"Escalate Ticket"}
-              isLoading={isEscalatePending}
-              disabled={isEscalatePending}
-            />
           </form>
         </div>
-      </MuiModal>
+      </CommonManageModal>
 
-      <MuiModal
+      <CommonManageModal
         open={openView}
         onClose={() => setOpenView(false)}
         title="View Accepted Ticket"
+        mode="view"
+        headerIcon={FaTicketAlt}
+        sectionIcon={FaTicketAlt}
+        viewSectionTitle="Ticket Information"
+        viewWidthClass="w-[min(94vw,800px)]"
+        viewHeightClass="h-auto"
+        viewContentClassName="ticket-view-modal-content"
       >
         {selectedTicket && (
           <div className="grid grid-cols-1 lg:grid-cols-1 gap-4">
@@ -649,9 +707,9 @@ const AcceptedTickets = ({
             {/* <DetalisFormatted title="Assigned to" detail={selectedTicket?.assignees} /> */}
           </div>
         )}
-      </MuiModal>
+      </CommonManageModal>
 
-      {/* <MuiModal
+      {/* <CommonManageModal mode="edit" headerIcon={FaTicketAlt} sectionIcon={FaTicketAlt}
         open={closeModal}
         onClose={() => setCloseModal(false)}
         title={"Close Ticket"}
@@ -690,16 +748,24 @@ const AcceptedTickets = ({
             type="submit"
           />
         </form>
-      </MuiModal> */}
-      <MuiModal
+      </CommonManageModal> */}
+      <CommonManageModal mode="edit" headerIcon={FaTicketAlt} sectionIcon={FaTicketAlt}
         open={closeModal}
         onClose={() => {
           resetCloseForm();
           setCloseModal(false);
         }}
         title="Close Ticket"
+        formSectionTitle="Closing Details"
+        onReset={resetCloseForm}
+        formId="close-ticket-form"
+        submitLabel="Close Ticket"
+        submitIcon={LuCheck}
+        submitDisabled={isClosing}
+        footerAlignWithContent
       >
         <form
+          id="close-ticket-form"
           onSubmit={handleCloseSubmit((data) =>
             closeTicket({ ticketId: closingTicketId, ...data }),
           )}
@@ -760,15 +826,9 @@ const AcceptedTickets = ({
               />
             )}
           />
-          <PrimaryButton
-            title="Close Ticket"
-            isLoading={isClosing}
-            disabled={isClosing}
-            type="submit"
-          />
         </form>
-      </MuiModal>
-    </div>
+      </CommonManageModal>
+    </>
   );
 };
 

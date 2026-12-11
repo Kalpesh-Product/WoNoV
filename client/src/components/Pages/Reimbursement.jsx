@@ -27,6 +27,8 @@ import UploadFileInput from "../UploadFileInput";
 import html2pdf from "html2pdf.js";
 import { isAlphanumeric, noOnlyWhitespace } from "../../utils/validators";
 import AdminLoadingSkeleton from "../../pages/Dashboard/AdminDashboard/AdminLoadingSkeleton";
+import { FormActions, FormLayout, FormSection } from "../Forms/FormLayout";
+import { LuClipboardList, LuReceipt, LuShieldCheck } from "react-icons/lu";
 
 // Tailwind classes
 const cellClasses = "border border-black p-2 text-xs align-top";
@@ -318,17 +320,23 @@ const Reimbursement = () => {
   }
 
   return (
-    <div className="flex flex-col gap-4 ">
-      <PageFrame>
-        <div className="w-full space-y-4">
-          <div className="flex justify-between items-center">
-            <span className="text-title text-primary font-pbold mb-4 uppercase">
-              {department?.name} Department - Voucher Form
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <FormLayout
+      title={`${department?.name || "Administration"} Department - Voucher Form`}
+      icon={LuReceipt}
+      onSubmit={(event) => {
+        event.preventDefault();
+        setOpenPreview(true);
+      }}
+      className="-mx-4 -mt-4"
+      actions={
+        <FormActions
+          onReset={() => reset()}
+          isSubmitting={isSubmitRequest}
+          submitLabel="Preview"
+        />
+      }
+    >
+      <FormSection title="Voucher Information" icon={LuClipboardList} columns={2}>
               <Controller
                 name="location"
                 control={control}
@@ -482,12 +490,10 @@ const Reimbursement = () => {
                   />
                 )}
               />
-            </div>
+      </FormSection>
 
-            <span className="text-subtitle font-pmedium text-primary">
-              Add Expenses
-            </span>
-            <div className="flex gap-2">
+      <FormSection title="Expense Particulars" icon={LuReceipt} columns={2}>
+            <div className="col-span-full grid grid-cols-1 items-start gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
               <Controller
                 name="particularName"
                 control={control}
@@ -530,7 +536,8 @@ const Reimbursement = () => {
               <div className="flex flex-col justify-center items-center">
                 <PrimaryButton
                   title="Add"
-                  externalStyles="w-1/4"
+                  type="button"
+                  externalStyles="min-w-[7rem]"
                   handleSubmit={() => {
                     const { particularName, particularAmount } = watch();
                     const amountValid = parseFloat(particularAmount) > 0;
@@ -552,7 +559,7 @@ const Reimbursement = () => {
             </div>
 
             {fields.length > 0 && (
-              <div className="mt-4 border border-gray-300 rounded p-3 bg-gray-50">
+              <div className="col-span-full mt-1 border border-gray-300 rounded p-3 bg-gray-50">
                 <p className="text-sm font-semibold text-gray-800 mb-2">
                   Added Particulars (UI Preview Only):
                 </p>
@@ -601,8 +608,9 @@ const Reimbursement = () => {
                 </p>
               </div>
             )}
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      </FormSection>
+
+      <FormSection title="Invoice & Approvals" icon={LuShieldCheck} columns={3} fullWidth>
             <Controller
               name="gstIn"
               control={control}
@@ -710,17 +718,7 @@ const Reimbursement = () => {
                 )}
               />
             ))}
-          </div>
-
-          <div className="place-items-center">
-            <PrimaryButton
-              title="Preview"
-              externalStyles="w-1/4"
-              handleSubmit={() => setOpenPreview(true)}
-            />
-          </div>
-        </div>
-      </PageFrame>
+      </FormSection>
 
       <MuiModal
         open={openPreview}
@@ -904,7 +902,7 @@ const Reimbursement = () => {
           </div>
         </Box>
       </MuiModal>
-    </div>
+    </FormLayout>
   );
 };
 

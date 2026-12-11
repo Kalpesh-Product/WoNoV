@@ -768,6 +768,28 @@ const ManageMeetings = ({ financeView = false }) => {
     });
   };
 
+  const handleToggleAllChecklistItems = (type) => {
+    if (!selectedMeetingId) return;
+    setChecklists((previous) => {
+      const checklist = previous[selectedMeetingId];
+      if (!checklist) return previous;
+
+      const items = checklist[type] || [];
+      const shouldSelectAll = !items.every((item) => item.checked);
+
+      return {
+        ...previous,
+        [selectedMeetingId]: {
+          ...checklist,
+          [type]: items.map((item) => ({
+            ...item,
+            checked: shouldSelectAll,
+          })),
+        },
+      };
+    });
+  };
+
   const handleRemoveChecklistItem = (index) => {
     if (!selectedMeetingId) return;
     setChecklists((prev) => {
@@ -1140,6 +1162,16 @@ const ManageMeetings = ({ financeView = false }) => {
     ...(checklistForModal.defaultItems || []),
     ...(checklistForModal.customItems || []),
   ];
+  const allDefaultTasksSelected =
+    checklistForModal.defaultItems.length > 0 &&
+    checklistForModal.defaultItems.every((item) => item.checked);
+  const someDefaultTasksSelected =
+    checklistForModal.defaultItems.some((item) => item.checked);
+  const allCustomTasksSelected =
+    checklistForModal.customItems.length > 0 &&
+    checklistForModal.customItems.every((item) => item.checked);
+  const someCustomTasksSelected =
+    checklistForModal.customItems.some((item) => item.checked);
   const completedChecklistItems = checklistItems.filter(
     (item) => item.checked,
   ).length;
@@ -1150,7 +1182,6 @@ const ManageMeetings = ({ financeView = false }) => {
   return (
     <div className="flex min-w-0 w-full max-w-full flex-col gap-8">
       <SummaryCards
-        className="mb-1"
         cards={[
           { label: "Total Booking", value: summaryCounts.total, color: "#0A2472", iconBackground: "#EFF6FF", icon: BOOKING_SUMMARY_ICONS.CalendarMonthOutlined },
           { label: "Upcoming", value: summaryCounts.upcoming, color: "#0A2472", iconBackground: "#EFF6FF", icon: BOOKING_SUMMARY_ICONS.CalendarMonthOutlined, iconOverlay: BOOKING_SUMMARY_ICONS.AccessTimeOutlined },
@@ -1161,6 +1192,7 @@ const ManageMeetings = ({ financeView = false }) => {
       />
       <div className="min-w-0 w-full max-w-full overflow-x-auto">
           <YearWiseTable
+            tableTitle="Internal Meetings"
             search
             dateColumn={"date"}
             initialDateRange={initialMeetingDateRange}
@@ -1191,9 +1223,8 @@ const ManageMeetings = ({ financeView = false }) => {
             onToolbarTabChange={handleMeetingStatusTabChange}
             showMeetingUtilityActions
             onBookRoom={handleBookRoom}
-            containerClassName="meeting-table-card"
             rowHeight={46}
-            hideHeaderDivider
+            containerClassName="meeting-reports-table book-meetings-table manage-meetings-table"
           />
       </div>
 
@@ -1228,9 +1259,20 @@ const ManageMeetings = ({ financeView = false }) => {
                 <h3 className="flex items-center gap-2 font-pmedium text-black">
                   <MdOutlineEventNote size={19} /> Default Tasks
                 </h3>
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-pmedium text-black">
-                  {checklistForModal.defaultItems.filter((item) => item.checked).length} of {checklistForModal.defaultItems.length} completed
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-pmedium text-black">
+                    {checklistForModal.defaultItems.filter((item) => item.checked).length} of {checklistForModal.defaultItems.length} completed
+                  </span>
+                  <Checkbox
+                    size="small"
+                    aria-label="Select all default tasks"
+                    disabled={modalMode === "view"}
+                    checked={allDefaultTasksSelected}
+                    indeterminate={someDefaultTasksSelected && !allDefaultTasksSelected}
+                    onChange={() => handleToggleAllChecklistItems("defaultItems")}
+                    sx={{ p: 0, color: "#1E3D73", "&.Mui-checked": { color: "#1E3D73" } }}
+                  />
+                </div>
               </div>
               <div className="space-y-2 p-3">
                 {checklistForModal.defaultItems.map((item, index) => (
@@ -1253,9 +1295,20 @@ const ManageMeetings = ({ financeView = false }) => {
                   <h3 className="flex items-center gap-2 font-pmedium text-black">
                     <MdOutlineEventNote size={19} /> Custom Tasks
                   </h3>
-                  <span className="rounded-full bg-white px-3 py-1 text-xs font-pmedium text-black">
-                    {checklistForModal.customItems.filter((item) => item.checked).length} of {checklistForModal.customItems.length} completed
-                  </span>
+                  <div className="flex items-center gap-3">
+                    <span className="rounded-full bg-white px-3 py-1 text-xs font-pmedium text-black">
+                      {checklistForModal.customItems.filter((item) => item.checked).length} of {checklistForModal.customItems.length} completed
+                    </span>
+                    <Checkbox
+                      size="small"
+                      aria-label="Select all custom tasks"
+                      disabled={modalMode === "view"}
+                      checked={allCustomTasksSelected}
+                      indeterminate={someCustomTasksSelected && !allCustomTasksSelected}
+                      onChange={() => handleToggleAllChecklistItems("customItems")}
+                      sx={{ p: 0, color: "#1E3D73", "&.Mui-checked": { color: "#1E3D73" } }}
+                    />
+                  </div>
                 </div>
                 <div className="space-y-2 p-3">
                   {checklistForModal.customItems.map((item, index) => (

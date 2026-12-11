@@ -58,6 +58,7 @@ const MaintenanceData = () => {
       <TabLayout
       basePath="/app/dashboard/maintenance-dashboard/data"
       defaultTabPath="amc-records"
+      contentClassName="pt-8 pb-4"
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("amc-records/")}
       hideTabsOnPaths={["vendor/"]}

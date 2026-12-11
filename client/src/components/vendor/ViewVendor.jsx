@@ -4,7 +4,6 @@ import {
   Button,
   Chip,
   MenuItem,
-  Select,
   Skeleton,
   TextField,
 } from "@mui/material";
@@ -17,6 +16,8 @@ import PrimaryButton from "../PrimaryButton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import useAuth from "../../hooks/useAuth";
+import { MdBusiness } from "react-icons/md";
+import { DetailLayout, DetailRow, DetailSection } from "../Forms/FormLayout";
 
 const VENDOR_TYPE_MANAGER_DEPARTMENT_IDS = new Set([
   "67b2cf85b9b6ed5cedeb9a2e",
@@ -341,13 +342,148 @@ const getCountryIsoCode = (countryValue) => {
     "accountNumber",
   ];
 
+  const renderBankField = (fieldKey) => (
+    <Controller
+      key={fieldKey}
+      name={fieldKey}
+      control={control}
+      render={({ field }) => (
+        <TextField
+          {...field}
+          size="small"
+          label={fieldKey
+            .replace(/([A-Z])/g, " $1")
+            .replace(/^./, (str) => str.toUpperCase())}
+          InputLabelProps={{ shrink: true }}
+          fullWidth
+          className="vendor-edit-input"
+        />
+      )}
+    />
+  );
+
+  const bankFormSection = (
+    <section className="shared-form-section vendor-detail-edit-section vendor-bank-section">
+      <div className="shared-form-section-heading">
+        <h2>Bank Information</h2>
+      </div>
+      <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 p-4 ${isEditing ? "vendor-basic-edit-grid" : ""}`}>
+        {bankFields.map((fieldKey) => (
+          <div key={fieldKey}>{renderBankField(fieldKey)}</div>
+        ))}
+      </div>
+    </section>
+  );
+
   useEffect(() => {
     setCountries(Country.getAllCountries());
   }, []);
 
+  if (!isEditing) {
+    const displayValue = (value) =>
+      value === null || value === undefined || value === "" ? "—" : value;
+    const fieldLabel = (field) =>
+      field
+        .replace(/([A-Z])/g, " $1")
+        .replace(/^./, (letter) => letter.toUpperCase());
+
+    return (
+      <div className="vendor-detail-card-layout">
+        <DetailLayout
+          embedded
+          hideHeader
+        >
+        <section className="shared-form-section vendor-details-heading-section">
+          <div className="shared-form-section-heading vendor-details-section-heading">
+            <span className="vendor-details-heading-icon">
+              <MdBusiness size={18} aria-hidden="true" />
+            </span>
+            <h2>Vendor Details</h2>
+            <button
+              type="button"
+              className="vendor-details-edit-button"
+              onClick={handleEditToggle}
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                style={{ display: "block", flex: "0 0 auto" }}
+              >
+                <path
+                  d="m15 5 4 4M4 20l4.5-1 11-11a2.12 2.12 0 0 0-3-3l-11 11L4 20ZM14 6l4 4"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>Edit</span>
+            </button>
+          </div>
+        </section>
+        <div className="shared-form-section-grid">
+          <DetailSection title="Basic Information" icon={MdBusiness}>
+            {[...mailingFields, "country", "state", "city"].map((field) => {
+              const value =
+                field === "country"
+                  ? getCountryName(getValues(field))
+                  : field === "state"
+                    ? getStateName(getValues("country"), getValues(field))
+                    : getValues(field);
+
+              return (
+                <DetailRow
+                  key={field}
+                  label={fieldLabel(field)}
+                  value={displayValue(value)}
+                />
+              );
+            })}
+          </DetailSection>
+
+          <div className="vendor-detail-edit-right-column">
+          <DetailSection title="Other Information" icon={MdBusiness}>
+            {gstFields.map((field) => (
+              <DetailRow
+                key={field}
+                label={fieldLabel(field)}
+                value={displayValue(getValues(field))}
+              />
+            ))}
+            {[
+              ["Party Type", getValues("partyType")],
+              ["Type Of Vendor", getValues("vendorType")],
+              ["Company Name", getValues("companyName")],
+            ].map(([label, value]) => (
+              <DetailRow key={label} label={label} value={displayValue(value)} />
+            ))}
+          </DetailSection>
+
+          <DetailSection
+            title="Bank Information"
+            icon={MdBusiness}
+          >
+            {bankFields.map((field) => (
+              <DetailRow
+                key={field}
+                label={fieldLabel(field)}
+                value={displayValue(getValues(field))}
+              />
+            ))}
+          </DetailSection>
+          </div>
+        </div>
+        </DetailLayout>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-8">
-      <div className="border-2 border-gray-200 p-4 rounded-md flex flex-col gap-8 ">
+    <div className="vendor-details-page vendor-detail-card-layout vendor-detail-edit-layout min-w-0 w-full max-w-full">
+      <div className="shared-form-shell">
         {/* <div>
           <span className="text-title text-primary font-pmedium">
             Vendor Details
@@ -363,25 +499,62 @@ const getCountryIsoCode = (countryValue) => {
         </div> */}
 
         {/* Header Row: Title & Button */}
-        <div className="flex justify-between items-center">
-          <span className="text-title text-primary font-pmedium">
-            Vendor Details
-          </span>
-          <PrimaryButton handleSubmit={handleEditToggle} title="Edit" />
-        </div>
+        <section className="shared-form-section vendor-details-heading-section">
+          <div className="shared-form-section-heading vendor-details-section-heading">
+            <span className="vendor-details-heading-icon">
+              <MdBusiness size={18} aria-hidden="true" />
+            </span>
+            <h2>Vendor Details</h2>
+            <button type="button" className="vendor-details-edit-button" onClick={handleEditToggle}>
+            {isEditing ? (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                style={{ display: "block", flex: "0 0 auto" }}
+              >
+                <path
+                  d="m18 6-12 12M6 6l12 12"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                style={{ display: "block", flex: "0 0 auto" }}
+              >
+                <path
+                  d="m15 5 4 4M4 20l4.5-1 11-11a2.12 2.12 0 0 0-3-3l-11 11L4 20ZM14 6l4 4"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+            <span>{isEditing ? "Cancel" : "Edit"}</span>
+            </button>
+          </div>
+        </section>
 
-        <div className="h-[51vh] overflow-y-auto">
+        <div className="vendor-detail-edit-content">
           <div>
-            <form onSubmit={handleSubmit(onSubmit)}>
-              <div className="grid grid-cols-2 sm:grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <div className="pb-4 border-b-default border-borderGray">
-                    <span className="text-subtitle font-pmedium">
-                      Basic Information
-                    </span>
+            <form onSubmit={handleSubmit(onSubmit)} className="shared-form">
+              <div className="shared-form-section-grid vendor-detail-edit-grid">
+                <div className="shared-form-section vendor-detail-edit-section">
+                  <div className="shared-form-section-heading">
+                    <h2>Basic Information</h2>
                   </div>
 
-                  <div className="grid grid-cols sm:grid-cols-1 lg:grid-cols-1 gap-4 p-4">
+                  <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 p-4 ${isEditing ? "vendor-basic-edit-grid" : ""}`}>
                     {mailingFields.map((fieldKey) => (
                       <div key={fieldKey}>
                         {isEditing ? (
@@ -395,7 +568,9 @@ const getCountryIsoCode = (countryValue) => {
                                   select
                                   size="small"
                                   label="Status"
+                                  InputLabelProps={{ shrink: true }}
                                   fullWidth
+                                  className="vendor-edit-input"
                                 >
                                   <MenuItem value="Active">Active</MenuItem>
                                   <MenuItem value="Inactive">Inactive</MenuItem>
@@ -410,10 +585,21 @@ const getCountryIsoCode = (countryValue) => {
                                 <TextField
                                   {...field}
                                   size="small"
-                                  label={fieldKey
-                                    .replace(/([A-Z])/g, " $1")
-                                    .replace(/^./, (str) => str.toUpperCase())}
+                                  label={
+                                    {
+                                      vendorName: "Vendor Name",
+                                      email: "Email",
+                                      mobile: "Mobile No",
+                                      address: "Address",
+                                      pinCode: "Pin Code",
+                                      panIdNo: "PAN ID No",
+                                    }[fieldKey] || fieldKey
+                                      .replace(/([A-Z])/g, " $1")
+                                      .replace(/^./, (str) => str.toUpperCase())
+                                  }
+                                  InputLabelProps={{ shrink: true }}
                                   fullWidth
+                                  className="vendor-edit-input"
                                 />
                               )}
                             />
@@ -439,8 +625,6 @@ const getCountryIsoCode = (countryValue) => {
                         )}
                       </div>
                     ))}
-                  </div>
-                  <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4">
                     {isEditing ? (
                       <>
                         {/* <Controller
@@ -508,10 +692,14 @@ const getCountryIsoCode = (countryValue) => {
                          defaultValue=""
                          rules={{ required: "Country is required" }}
                          render={({ field, fieldState: { error } }) => (
-                           <Select
+                           <TextField
                              {...field}
+                             select
                              fullWidth
-                             displayEmpty
+                             label="Country"
+                             InputLabelProps={{ shrink: true }}
+                             SelectProps={{ displayEmpty: true }}
+                             className="vendor-edit-input"
                              onChange={(e) => {
                                const selectedCountryName = e.target.value;
                                const matchedCountry = countries.find(
@@ -521,7 +709,8 @@ const getCountryIsoCode = (countryValue) => {
                                handleCountryChange(matchedCountry?.isoCode || "");
                              }}
                              size="small"
-                             error={!!error}>
+                             error={!!error}
+                           >
                              <MenuItem value="">Select Country</MenuItem>
                              {countries.map((country) => (
                                <MenuItem
@@ -530,7 +719,7 @@ const getCountryIsoCode = (countryValue) => {
                                  {country.name}
                                </MenuItem>
                              ))}
-                           </Select>
+                           </TextField>
                          )}
                        />
                        <Controller
@@ -539,10 +728,14 @@ const getCountryIsoCode = (countryValue) => {
                          defaultValue=""
                          rules={{ required: "State is required" }}
                          render={({ field, fieldState: { error } }) => (
-                           <Select
+                           <TextField
                              {...field}
+                             select
                              fullWidth
-                             displayEmpty
+                           label="State"
+                           InputLabelProps={{ shrink: true }}
+                           SelectProps={{ displayEmpty: true }}
+                           className="vendor-edit-input"
                              onChange={(e) => {
                                const selectedStateName = e.target.value;
                                const matchedState = states.find(
@@ -553,14 +746,15 @@ const getCountryIsoCode = (countryValue) => {
                              }}
                              size="small"
                              disabled={!selectedCountry}
-                             error={!!error}>
+                             error={!!error}
+                           >
                              <MenuItem value="">Select State</MenuItem>
                              {states.map((state) => (
                                <MenuItem key={state.isoCode} value={state.name}>
                                  {state.name}
                                </MenuItem>
                              ))}
-                           </Select>
+                           </TextField>
                          )}
                        />
                         <Controller
@@ -573,6 +767,9 @@ const getCountryIsoCode = (countryValue) => {
                               fullWidth
                               select
                               label="City"
+                              InputLabelProps={{ shrink: true }}
+                              SelectProps={{ displayEmpty: true }}
+                              className="vendor-edit-input"
                               onChange={(e) => {
                                 field.onChange(e);
 
@@ -621,17 +818,16 @@ const getCountryIsoCode = (countryValue) => {
                         </div>
                       ))
                     )}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="pb-4 border-b-default border-borderGray">
-                    <span className="text-subtitle font-pmedium">
-                      Other Information
-                    </span>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4">
+                <div className="vendor-detail-edit-right-column">
+                <div className="shared-form-section vendor-detail-edit-section">
+                  <div className="shared-form-section-heading">
+                    <h2>Other Information</h2>
+                  </div>
+
+                  <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 p-4 ${isEditing ? "vendor-basic-edit-grid" : ""}`}>
                     {gstFields.map((fieldKey) => (
                       <div key={fieldKey}>
                         {isEditing ? (
@@ -645,7 +841,9 @@ const getCountryIsoCode = (countryValue) => {
                                 label={fieldKey
                                   .replace(/([A-Z])/g, " $1")
                                   .replace(/^./, (str) => str.toUpperCase())}
+                                InputLabelProps={{ shrink: true }}
                                 fullWidth
+                                className="vendor-edit-input"
                               />
                             )}
                           />
@@ -671,7 +869,6 @@ const getCountryIsoCode = (countryValue) => {
                       </div>
                     ))}
 
-                    <div className="grid grid-cols-1 gap-4">
                       {isEditing ? (
                         <>
                           <Controller
@@ -685,10 +882,13 @@ const getCountryIsoCode = (countryValue) => {
                                 size="small"
                                 select
                                 label="Party Type"
+                                InputLabelProps={{ shrink: true }}
+                                SelectProps={{ displayEmpty: true }}
+                                className="vendor-edit-input"
                                 error={!!error}
                               >
                                 <MenuItem value="" disabled>
-                                  Party Type
+                                  Select Party Type
                                 </MenuItem>
                                 <MenuItem value="Domestic">Domestic</MenuItem>
                                 <MenuItem value="International">
@@ -788,6 +988,8 @@ const getCountryIsoCode = (countryValue) => {
                                     {...params}
                                     size="small"
                                     label="Type Of Vendor"
+                                    InputLabelProps={{ shrink: true }}
+                                    className="vendor-edit-input"
                                     placeholder={
                                       canCreateVendorType
                                         ? "Select or Add Vendor Type"
@@ -820,7 +1022,9 @@ const getCountryIsoCode = (countryValue) => {
                                 {...field}
                                 size="small"
                                 label="Company Name"
+                                InputLabelProps={{ shrink: true }}
                                 fullWidth
+                                className="vendor-edit-input"
                               />
                             )}
                           />
@@ -847,63 +1051,42 @@ const getCountryIsoCode = (countryValue) => {
                           ))}
                         </>
                       )}
-                    </div>
                   </div>
 
-                  <div>
-                    <div className="pb-4 border-b-default border-borderGray">
-                      <span className="text-subtitle font-pmedium">
-                        Bank Information
-                      </span>
-                    </div>
-                    <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4">
-                      {bankFields.map((fieldKey) => (
-                        <div key={fieldKey}>
-                          {isEditing ? (
-                            <Controller
-                              name={fieldKey}
-                              control={control}
-                              render={({ field }) => (
-                                <TextField
-                                  {...field}
-                                  size="small"
-                                  label={fieldKey
-                                    .replace(/([A-Z])/g, " $1")
-                                    .replace(/^./, (str) => str.toUpperCase())}
-                                  fullWidth
-                                />
-                              )}
-                            />
-                          ) : (
-                            <div className="py-2 flex justify-between items-start gap-2">
-                              <div className="w-[35%] justify-start flex">
-                                <span className="font-pmedium text-gray-600 text-content">
-                                  {fieldKey
-                                    .replace(/([A-Z])/g, " $1")
-                                    .replace(/^./, (str) => str.toUpperCase())}
-                                </span>
-                              </div>
-                              <div>
-                                <span>:</span>
-                              </div>
-                              <div className="w-full">
-                                <span className="text-gray-500">
-                                  {getValues(fieldKey)}
-                                </span>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                </div>
+                {bankFormSection}
                 </div>
               </div>
-              {isEditing && (
-                <div className="flex justify-center items-center">
-                  <PrimaryButton type={"submit"} title={"Submit"} />
-                </div>
-              )}
+              <div className="vendor-form-actions">
+                <button
+                  type="button"
+                  className="vendor-form-reset-button"
+                  onClick={handleReset}
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M3 12a9 9 0 1 0 2.64-6.36L3 8m0-5v5h5"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span>Reset</span>
+                </button>
+                <button type="submit" className="vendor-form-submit-button">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span>Submit</span>
+                </button>
+              </div>
             </form>
           </div>
         </div>

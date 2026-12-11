@@ -9,11 +9,9 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
 import { toast } from "sonner";
 import DetalisFormatted from "../../components/DetalisFormatted";
-import MuiModal from "../../components/MuiModal";
-import PageFrame from "../../components/Pages/PageFrame";
-import PrimaryButton from "../../components/PrimaryButton";
 import ThreeDotMenu from "../../components/ThreeDotMenu";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import { PERMISSIONS } from "../../constants/permissions";
 import useAuth from "../../hooks/useAuth";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
@@ -340,6 +338,14 @@ const RepeatInternalVisitors = () => {
     resetRepeatForm();
   };
 
+  const resetRepeatVisitorForm = () => {
+    if (selectedVisitor) openRepeatModal(selectedVisitor);
+  };
+
+  const resetVisitorEditForm = () => {
+    if (selectedVisitor) openModalWithMode(selectedVisitor, "edit");
+  };
+
   const submit = (data) => {
     const checkInDate = selectedVisitor?.checkIn
       ? dayjs(selectedVisitor.checkIn)
@@ -510,13 +516,18 @@ const RepeatInternalVisitors = () => {
   const showBiznestEmployees = isBiznest && selectedDepartment;
 
   return (
-    <div className="p-4">
-      <PageFrame>
+    <div className="flex flex-col gap-8 p-4">
         <YearWiseTable
+          containerClassName="meeting-reports-table book-meetings-table"
           dateColumn={"checkIn"}
           search
-          tableTitle="Repeat Internal Visitors"
+          searchAlignment="left"
+          tableTitle="Repeat Visitors"
           loading={isVisitorsLoading}
+          showMeetingUtilityActions
+          exportAllColumns
+          taskExportDateTimeFormatting
+          rowHeight={46}
           // data={visitorsData
           //   .filter((m) => m.visitorFlag !== "Client")
           //   .map((item, index) => ({
@@ -554,14 +565,21 @@ const RepeatInternalVisitors = () => {
           data={visitorsTableData}
           columns={visitorsColumns}
         />
-      </PageFrame>
 
-      <MuiModal
+      <CommonManageModal
         open={isViewEditModalOpen}
         onClose={closeViewEditModal}
         title="Visitor Details"
+        mode={modalMode}
+        viewSectionTitle="Visitor Details"
+        formSectionTitle="Visitor Details"
+        formId="repeat-visitor-details-form"
+        onReset={modalMode === "edit" ? resetVisitorEditForm : undefined}
+        submitLabel={isUpdating ? "Saving..." : "Save"}
+        submitDisabled={isUpdating}
       >
         <form
+          id="repeat-visitor-details-form"
           onSubmit={handleSubmit(submit)}
           className="grid grid-cols-1 gap-4"
         >
@@ -700,22 +718,24 @@ const RepeatInternalVisitors = () => {
                   />
                 )}
               />
-              <PrimaryButton
-                title={isUpdating ? "Saving..." : "Save"}
-                disabled={isUpdating}
-                type="submit"
-              />
             </>
           )}
         </form>
-      </MuiModal>
+      </CommonManageModal>
 
-      <MuiModal
+      <CommonManageModal
         open={isRepeatModalOpen}
         onClose={closeRepeatModal}
+        onReset={resetRepeatVisitorForm}
         title="Repeat Visitor"
+        mode="edit"
+        formSectionTitle="Visit Details"
+        formId="repeat-internal-visitor-form"
+        submitLabel={isRepeatingVisitor ? "Submitting..." : "Submit"}
+        submitDisabled={isRepeatingVisitor}
       >
         <form
+          id="repeat-internal-visitor-form"
           className="grid grid-cols-1 gap-4"
           onSubmit={handleRepeatSubmit(submitRepeatVisitor)}
         >
@@ -1050,14 +1070,8 @@ const RepeatInternalVisitors = () => {
               />
             </div>
           </LocalizationProvider>
-          <PrimaryButton
-            className="w-full"
-            title={isRepeatingVisitor ? "Submitting..." : "Submit"}
-            type="submit"
-            disabled={isRepeatingVisitor}
-          />
         </form>
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

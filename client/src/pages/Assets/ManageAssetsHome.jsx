@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import AgTable from "../../components/AgTable";
-import WidgetSection from "../../components/WidgetSection";
+import YearWiseTable from "../../components/Tables/YearWiseTable";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
@@ -227,7 +226,8 @@ const ManageAssetsHome = () => {
     {
       headerName: "Department",
       field: "department",
-      width: 300,
+      minWidth: 150,
+      flex: 2,
       cellRenderer: (params) => {
         return (
           <span
@@ -255,37 +255,34 @@ const ManageAssetsHome = () => {
         );
       },
     },
-    { headerName: "No. Of Assets", field: "noOfAssets" },
+    { headerName: "No. Of Assets", field: "noOfAssets", minWidth: 110, flex: 1 },
     {
       headerName: "Value (INR)",
-      field: "value",
+      field: "value", minWidth: 130, flex: 1,
       cellRenderer: (params) => inrFormat(params.value),
     },
-    { headerName: "In Use", field: "inUse" },
-    { headerName: "Damaged", field: "damaged" },
-    { headerName: "Under Maintenance", field: "underMaintenance" },
-    {headerName: "Extra", field: "extra"},
+    { headerName: "In Use", field: "inUse", minWidth: 90, flex: 1 },
+    { headerName: "Damaged", field: "damaged", minWidth: 90, flex: 1 },
+    { headerName: "Under Maintenance", field: "underMaintenance", minWidth: 150, flex: 1 },
+    {headerName: "Extra", field: "extra", minWidth: 80, flex: 1},
   ];
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <WidgetSection
-        layout={1}
-        padding
-        border
-        title={"DEPARTMENT WISE ASSETS"}
-        TitleAmount={`TOTAL ASSET VALUE : INR ${
-          inrFormat(totalAssetValue) || 0
-        }`}
-      >
-        <AgTable
+      <YearWiseTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        tableTitle="DEPARTMENT WISE ASSETS"
+        searchAlignment="left"
+        titleRightContent={<span className="inline-flex items-center rounded-lg border border-blue-200 bg-blue-100 px-4 py-2 text-base font-pmedium uppercase text-blue-800">Total Asset Value : INR {inrFormat(totalAssetValue) || 0}</span>}
           loading={isLoading || (isInUseView && isAssignedAssetsLoading) || (isAvailableView && isAvailableAssetsLoading)}
           data={tableData}
           columns={departmentColumns}
-          hideFilter
-          search={false}
-        />
-      </WidgetSection>
+          search
+          showMeetingUtilityActions
+          exportAllColumns
+          taskExportDateTimeFormatting
+          rowHeight={50}
+      />
     </div>
   );
 };

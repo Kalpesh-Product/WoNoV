@@ -50,6 +50,8 @@ const AssetsCategoriesLayout = () => {
       basePath={basePath}
       tabs={tabs}
       defaultTabPath="assets-categories"
+      tabVariant="segmented"
+      contentClassName="pt-4 pb-4"
     />
   );
 };

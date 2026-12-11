@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { DateRangePicker } from "react-date-range";
 import dayjs from "dayjs";
 import { MdCalendarToday } from "react-icons/md";
-import AgTable from "../../components/AgTable";
+import YearWiseTable from "../../components/Tables/YearWiseTable";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import humanDate from "../../utils/humanDateForamt";
 import humanTime from "../../utils/humanTime";
@@ -3166,13 +3166,10 @@ const DepartmentReportCommon = () => {
   }
 
   return (
-    <div className="bg-white min-h-full p-4">
-      <div className="rounded-xl border border-borderGray bg-white p-4 shadow-sm flex flex-col gap-4">
-          <span className="font-pmedium text-title text-primary uppercase">
-            {selectedModule.title}
-          </span>
-
-        <AgTable
+    <div className="min-w-0 w-full max-w-full p-4">
+        <YearWiseTable
+          containerClassName="meeting-reports-table book-meetings-table"
+          tableTitle={selectedModule.title}
           toolbarDateControls={
           <div className="flex justify-center items-center gap-3">
             <div className="flex items-center gap-2 justify-center">
@@ -3214,14 +3211,16 @@ const DepartmentReportCommon = () => {
             </Popover>
           </div>
           }
-          showDateControls={false}
-          hideTitle
           data={tableData}
           columns={columns}
           search={true}
+          searchAlignment="left"
           loading={isLoading}
+          showMeetingUtilityActions
+          exportAllColumns
+          taskExportDateTimeFormatting
+          rowHeight={46}
         />
-      </div>
     </div>
   );
 };

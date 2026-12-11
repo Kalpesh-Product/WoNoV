@@ -11,6 +11,9 @@ const WidgetSection = ({
   title,
   titleClassName = "",
   titleStyle,
+  headerStyle,
+  bodyStyle,
+  containerStyle,
   titleData,
   height,
   titleDataColor,
@@ -81,18 +84,23 @@ const WidgetSection = ({
 
 
   return (
-    <div className={`py-0 motion-preset-slide-up-sm ${fillHeight ? "flex h-full min-h-0 flex-col" : ""} ${height ? height : ""}`}>
+    <div
+      style={containerStyle}
+      className={`py-0 motion-preset-slide-up-sm ${fillHeight ? "flex h-full min-h-0 flex-col" : ""} ${height ? height : ""}`}>
       {title && (
         <div
           style={
-            borderColor
+            borderColor || headerStyle
               ? {
+                  ...(borderColor ? {
                   borderWidth: "2px",
                   borderStyle: "solid",
                   borderColor,
                   borderBottomWidth: "0px",
                   boxShadow: "none",
                   outline: "none",
+                  } : {}),
+                  ...headerStyle,
                 }
               : undefined
           }
@@ -242,6 +250,7 @@ const WidgetSection = ({
                   : "none",
                 boxShadow: "none",
                 outline: "none",
+                ...bodyStyle,
               }
             : {}
         }

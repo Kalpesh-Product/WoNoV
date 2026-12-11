@@ -905,6 +905,11 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
       });
   }, [events, scheduleDate]);
 
+  const firstAvailableSlotIndex = scheduleSlots.findIndex(
+    (slot) => slot.status === "available" || slot.status === "partial",
+  );
+  const visibleScheduleSlots = scheduleSlots;
+
   const scheduleWeekDates = useMemo(() => {
     const daysSinceMonday = (scheduleDate.day() + 6) % 7;
     const monday = scheduleDate.subtract(daysSinceMonday, "day");
@@ -928,20 +933,12 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
     const scrollContainer = scheduleSlotScrollRef.current;
     if (!scrollContainer || isCheckingAvailability) return;
 
-    const focusTime = scheduleDate.isSame(currentTime, "day")
-      ? currentTime.add(30 - (currentTime.minute() % 30), "minute")
-      : scheduleDate.hour(9);
-    const slotIndex = focusTime.hour() * 2 + Math.floor(focusTime.minute() / 30);
-    const slotWidth = 90;
-    const roomColumnWidth = 64;
-    const centeredPosition =
-      roomColumnWidth + slotIndex * slotWidth - scrollContainer.clientWidth / 2;
-
+    const rowHeight = 64;
     scrollContainer.scrollTo({
-      left: Math.max(0, centeredPosition),
+      top: Math.max(0, firstAvailableSlotIndex * rowHeight - rowHeight),
       behavior: "smooth",
     });
-  }, [currentTime, isCheckingAvailability, scheduleDate]);
+  }, [currentTime, isCheckingAvailability, scheduleDate, firstAvailableSlotIndex]);
 
   //-------------------------------API POST-------------------------------//
   const { mutate: createMeeting, isPending: isCreateMeeting } = useMutation({
@@ -1194,7 +1191,7 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
   return (
     <div className="space-y-4 p-4">
       <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[auto_minmax(280px,1fr)_auto]">
-        <div className="min-h-[78px] w-fit max-w-full rounded-xl border border-[#d7e0f0] bg-white px-4 py-3 shadow-[0_3px_14px_rgba(30,61,115,0.07)]">
+        <div className="min-h-[78px] w-fit max-w-full rounded-2xl border border-[#e5ebf3] bg-white px-4 py-3 shadow-[0_2px_8px_rgba(15,23,42,0.06)]">
           <h2 className="text-xl font-pmedium text-[#0A2472]">
             {displayedMeetingRoomName || "Meeting Room"}
           </h2>
@@ -1204,7 +1201,7 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
             <span>{displayedUnitName || "N/A"}</span>
           </div>
         </div>
-        <section className="flex min-h-[78px] items-center justify-center overflow-hidden rounded-xl border border-[#d7e0f0] bg-white px-4 py-3 shadow-[0_3px_14px_rgba(30,61,115,0.07)]">
+        <section className="flex min-h-[78px] items-center justify-center overflow-hidden rounded-2xl border border-[#e5ebf3] bg-white px-4 py-3 shadow-[0_2px_8px_rgba(15,23,42,0.06)]">
           <div className="meeting-heading-content flex w-full min-w-0 items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0A2472] text-white shadow-[0_4px_10px_rgba(10,36,114,0.22)]">
               <MdCalendarMonth size={22} aria-hidden="true" />
@@ -1219,7 +1216,7 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
             </h1>
           </div>
         </section>
-        <div className="flex min-h-[78px] flex-wrap items-center gap-3 rounded-xl border border-[#d7e0f0] bg-white px-3 py-2 shadow-[0_3px_14px_rgba(30,61,115,0.07)]">
+        <div className="flex min-h-[78px] flex-wrap items-center gap-3 rounded-2xl border border-[#e5ebf3] bg-white px-3 py-2 shadow-[0_2px_8px_rgba(15,23,42,0.06)]">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -1288,7 +1285,7 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
       </div>
 
       <div className="grid grid-cols-1 items-stretch gap-2.5 lg:min-h-[calc(100vh-250px)] lg:grid-cols-[minmax(0,1fr)_250px]">
-        <section className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#dce4f3] bg-white p-3 shadow-[0_4px_18px_rgba(64,74,130,0.08)]">
+        <section className="meeting-calendar-card meeting-slots-calendar-card flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e5ebf3] bg-white p-3 shadow-[0_2px_8px_rgba(15,23,42,0.06)]">
           <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-4 pt-1">
             <div className="flex items-center gap-2 text-lg font-pmedium text-slate-950">
               <MdAccessTime className="text-slate-950" size={22} />
@@ -1359,36 +1356,30 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
           </div>
           <div
             ref={scheduleSlotScrollRef}
-            className="flex min-h-[230px] flex-1 flex-col overflow-x-auto scroll-smooth pb-2 [scrollbar-color:#9aa9c7_#edf1f7] [scrollbar-width:thin]"
+            className="flex max-h-[calc(100vh-390px)] min-h-[230px] flex-1 flex-col overflow-x-auto overflow-y-auto scroll-smooth pb-2 [scrollbar-color:#9aa9c7_#edf1f7] [scrollbar-width:thin]"
           >
             {isCheckingAvailability ? (
               <div className="flex min-h-[250px] flex-1 items-center justify-center">
                 <CircularProgress color="#1E3D73" />
               </div>
             ) : (
-              <div className="flex h-full w-max min-w-full flex-1 flex-col">
-                <div className="grid grid-cols-[64px_repeat(48,90px)] gap-0 rounded-lg bg-[#f4f5fb] p-0.5 text-center text-xs font-pmedium text-slate-950">
-                  <div className="sticky left-0 z-20 mr-0.5 flex h-9 items-center bg-[#f4f5fb] px-3 text-left">Room</div>
-                  {scheduleSlots.map((slot) => (
-                    <div
-                      key={slot.start.toISOString()}
-                      className="flex h-9 items-center justify-end"
-                    >
-                      {slot.start.minute() === 0 && (
-                        <span className="relative z-10 translate-x-1/2 whitespace-nowrap text-xs font-pmedium text-slate-950">
-                          {slot.start.format("h:mm A")}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <div className="relative mt-0.5 grid min-h-48 flex-1 grid-cols-[64px_repeat(48,90px)] gap-0">
-                  <div className="sticky left-0 z-20 mr-0.5 flex h-full min-h-48 items-center justify-center rounded-lg bg-[#f1f2f4] px-2 py-4 shadow-[4px_0_8px_rgba(15,23,42,0.06)]">
-                    <span className="rotate-180 whitespace-nowrap text-sm font-pmedium text-slate-950 [writing-mode:vertical-rl]">
-                      {displayedMeetingRoomName || "Meeting Room"}
-                    </span>
+              <div className="flex h-full min-w-full flex-1 flex-col">
+                <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-0 rounded-lg bg-[#f4f5fb] p-0.5 text-center text-xs font-pmedium text-slate-950">
+                  <div className="flex h-10 items-center px-3 text-left">Time</div>
+                  <div className="flex h-10 items-center justify-center rounded-md bg-[#eef0ff] text-sm font-pmedium">
+                    {displayedMeetingRoomName || "Meeting Room"}
                   </div>
-                  {scheduleSlots.map((slot) => {
+                </div>
+                <div className="relative mt-0.5 grid min-h-48 flex-1 grid-cols-[110px_minmax(0,1fr)] gap-0">
+                  <div className="relative flex flex-col">
+                    {visibleScheduleSlots.map((slot) => (
+                      <div key={`time-${slot.start.toISOString()}`} className="flex min-h-16 items-center border-b border-dashed border-[#cbd5e1]/55 px-3 text-xs font-pmedium text-slate-950">
+                        {slot.start.format("h:mm A")}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="relative flex flex-col">
+                  {visibleScheduleSlots.map((slot) => {
                     const isAvailable = slot.status === "available";
                     const isBooked = slot.status === "booked";
                     const isPartial = slot.status === "partial";
@@ -1418,11 +1409,7 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
                                 }
                               : undefined
                         }
-                        className={`relative flex h-full min-h-48 items-start justify-center overflow-hidden pt-4 opacity-100 transition-transform disabled:opacity-100 ${
-                          slot.start.minute() === 0
-                            ? "ml-0.5 rounded-l-lg border-r border-dashed border-[#cbd5e1]/55"
-                            : "mr-0.5 rounded-r-lg"
-                        } ${
+                        className={`relative flex min-h-16 w-full items-center justify-center overflow-hidden border-b border-dashed border-[#cbd5e1]/55 opacity-100 transition-transform disabled:opacity-100 ${
                           isAvailable
                             ? "cursor-pointer bg-gradient-to-b from-[#ddffe3] to-[#effff2] text-[#00bd2f] hover:-translate-y-0.5 hover:shadow-md"
                             : isBooked
@@ -1448,28 +1435,34 @@ const MeetingFormLayout = ({ calendarRoute = "/app/meetings/calendar" }) => {
                       </button>
                     );
                   })}
-                  {scheduleBookedBars.map((event) => (
-                    <div
-                      key={event.id}
-                      title={`${event.displayStart.format("h:mm A")} - ${event.displayEnd.format("h:mm A")} | Booked`}
-                      className="absolute bottom-0 top-0 z-10 flex min-w-6 cursor-default flex-col items-center justify-start overflow-hidden rounded-md border border-[#0A2472]/25 bg-gradient-to-b from-[#e7efff] to-[#f1f5ff] px-2 pt-4 text-[#0A2472] shadow-sm"
-                      style={{ left: event.left, width: event.width }}
-                    >
-                      <span className="w-full overflow-hidden whitespace-nowrap text-center text-[11px] font-pmedium leading-4 text-slate-950">
-                        {event.displayStart.format("h:mm")} - {event.displayEnd.format("h:mm")}
-                      </span>
-                      <span className="mt-0.5 w-full overflow-hidden whitespace-nowrap text-center text-[11px] font-pmedium leading-4 text-slate-950">
-                        Booked
-                      </span>
-                    </div>
-                  ))}
+                  {scheduleBookedBars.map((event) => {
+                    const displayStart = scheduleSlots[0]?.start || scheduleDate.startOf("day");
+                    const top = Math.max(0, event.displayStart.diff(displayStart, "minute", true) / 30) * 64;
+                    const height = Math.max(64, event.displayEnd.diff(event.displayStart, "minute", true) / 30 * 64);
+                    return (
+                      <div
+                        key={`vertical-${event.id}`}
+                        title={`${event.displayStart.format("h:mm A")} - ${event.displayEnd.format("h:mm A")} | Booked`}
+                        className="pointer-events-none absolute left-0 right-0 z-10 flex flex-col items-center justify-center overflow-hidden rounded-md border border-[#0A2472]/25 bg-gradient-to-b from-[#e7efff] to-[#f1f5ff] px-2 text-[#0A2472] shadow-sm"
+                        style={{ top, height }}
+                      >
+                        <span className="w-full overflow-hidden whitespace-nowrap text-center text-[11px] font-pmedium leading-4 text-slate-950">
+                          {event.displayStart.format("h:mm")} - {event.displayEnd.format("h:mm")}
+                        </span>
+                        <span className="w-full overflow-hidden whitespace-nowrap text-center text-[11px] font-pmedium leading-4 text-slate-950">
+                          Booked
+                        </span>
+                      </div>
+                    );
+                  })}
+                  </div>
                 </div>
               </div>
             )}
           </div>
         </section>
 
-        <aside className="h-full overflow-hidden rounded-xl border border-[#dce4f3] bg-white p-4 shadow-[0_4px_18px_rgba(64,74,130,0.08)]">
+        <aside className="h-full overflow-hidden rounded-2xl border border-[#e5ebf3] bg-white p-4 shadow-[0_2px_8px_rgba(15,23,42,0.06)]">
           {displayedRoomImage ? (
             <img
               src={displayedRoomImage}

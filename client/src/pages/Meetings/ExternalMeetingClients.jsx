@@ -74,6 +74,7 @@ const refreshMeetingQueries = () => {
     queryKey: ["meetings", "external-meetings"],
     exact: false,
   });
+  queryClient.invalidateQueries({ queryKey: ["meetings-revenue"] });
 };
 
 const ExternalMeetingCLients = ({ financeView = false }) => {
@@ -740,6 +741,28 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
     });
   };
 
+  const handleToggleAllChecklistItems = (type) => {
+    if (!selectedMeetingId) return;
+    setChecklists((previous) => {
+      const checklist = previous[selectedMeetingId];
+      if (!checklist) return previous;
+
+      const items = checklist[type] || [];
+      const shouldSelectAll = !items.every((item) => item.checked);
+
+      return {
+        ...previous,
+        [selectedMeetingId]: {
+          ...checklist,
+          [type]: items.map((item) => ({
+            ...item,
+            checked: shouldSelectAll,
+          })),
+        },
+      };
+    });
+  };
+
   const handleRemoveChecklistItem = (index) => {
     if (!selectedMeetingId) return;
     setChecklists((prev) => {
@@ -864,26 +887,22 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
           },
         ]
       : []),
-    ...(financeView || isTechDepartment
-      ? [
-          {
-            field: "displayMeetingStatus",
-            headerName: financeView ? "Meeting Status" : "Status",
-            sort: "desc",
-            cellRenderer: (params) => (
-              <Chip
-                label={params.value || ""}
-                sx={{
-                  backgroundColor:
-                    statusColors[params.value]?.bg || "#F5F5F5",
-                  color: statusColors[params.value]?.text || "#000",
-                  fontWeight: "bold",
-                }}
-              />
-            ),
-          },
-        ]
-      : []),
+    {
+      field: "displayMeetingStatus",
+      headerName: "Meeting Status",
+      sort: "desc",
+      cellRenderer: (params) => (
+        <Chip
+          label={params.value || ""}
+          sx={{
+            backgroundColor:
+              statusColors[params.value]?.bg || "#F5F5F5",
+            color: statusColors[params.value]?.text || "#000",
+            fontWeight: "bold",
+          }}
+        />
+      ),
+    },
     {
       field: "housekeepingStatus",
       headerName: "Housekeeping Status",
@@ -1079,6 +1098,16 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
     ...(checklistForModal.defaultItems || []),
     ...(checklistForModal.customItems || []),
   ];
+  const allDefaultTasksSelected =
+    checklistForModal.defaultItems.length > 0 &&
+    checklistForModal.defaultItems.every((item) => item.checked);
+  const someDefaultTasksSelected =
+    checklistForModal.defaultItems.some((item) => item.checked);
+  const allCustomTasksSelected =
+    checklistForModal.customItems.length > 0 &&
+    checklistForModal.customItems.every((item) => item.checked);
+  const someCustomTasksSelected =
+    checklistForModal.customItems.some((item) => item.checked);
   const completedChecklistItems = checklistItems.filter(
     (item) => item.checked,
   ).length;
@@ -1098,6 +1127,7 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
         ].map((card) => ({ ...card, value: isSummaryLoading ? "…" : card.value }))}
       />
         <YearWiseTable
+            tableTitle="External Meeting"
             search
             dateColumn={"date"}
             initialDateRange={initialMeetingDateRange}
@@ -1128,9 +1158,8 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
             onToolbarTabChange={handleMeetingStatusTabChange}
             showMeetingUtilityActions
             onBookRoom={handleBookRoom}
-            containerClassName="meeting-table-card"
             rowHeight={46}
-            hideHeaderDivider
+            containerClassName="meeting-reports-table book-meetings-table"
           />
 
       <MuiModal
@@ -1164,9 +1193,20 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
                 <h3 className="flex items-center gap-2 font-pmedium text-black">
                   <MdOutlineEventNote size={19} /> Default Tasks
                 </h3>
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-pmedium text-black">
-                  {checklistForModal.defaultItems.filter((item) => item.checked).length} of {checklistForModal.defaultItems.length} completed
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-pmedium text-black">
+                    {checklistForModal.defaultItems.filter((item) => item.checked).length} of {checklistForModal.defaultItems.length} completed
+                  </span>
+                  <Checkbox
+                    size="small"
+                    aria-label="Select all default tasks"
+                    disabled={modalMode === "view"}
+                    checked={allDefaultTasksSelected}
+                    indeterminate={someDefaultTasksSelected && !allDefaultTasksSelected}
+                    onChange={() => handleToggleAllChecklistItems("defaultItems")}
+                    sx={{ p: 0, color: "#1E3D73", "&.Mui-checked": { color: "#1E3D73" } }}
+                  />
+                </div>
               </div>
               <div className="space-y-2 p-3">
                 {checklistForModal.defaultItems.map((item, index) => (
@@ -1189,9 +1229,20 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
                   <h3 className="flex items-center gap-2 font-pmedium text-black">
                     <MdOutlineEventNote size={19} /> Custom Tasks
                   </h3>
-                  <span className="rounded-full bg-white px-3 py-1 text-xs font-pmedium text-black">
-                    {checklistForModal.customItems.filter((item) => item.checked).length} of {checklistForModal.customItems.length} completed
-                  </span>
+                  <div className="flex items-center gap-3">
+                    <span className="rounded-full bg-white px-3 py-1 text-xs font-pmedium text-black">
+                      {checklistForModal.customItems.filter((item) => item.checked).length} of {checklistForModal.customItems.length} completed
+                    </span>
+                    <Checkbox
+                      size="small"
+                      aria-label="Select all custom tasks"
+                      disabled={modalMode === "view"}
+                      checked={allCustomTasksSelected}
+                      indeterminate={someCustomTasksSelected && !allCustomTasksSelected}
+                      onChange={() => handleToggleAllChecklistItems("customItems")}
+                      sx={{ p: 0, color: "#1E3D73", "&.Mui-checked": { color: "#1E3D73" } }}
+                    />
+                  </div>
                 </div>
                 <div className="space-y-2 p-3">
                   {checklistForModal.customItems.map((item, index) => (

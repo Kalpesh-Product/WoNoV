@@ -168,6 +168,7 @@ const RepeatDayPass = () => {
       <PageFrame>
         <AgTable
           search
+          searchAlignment="left"
           tableTitle="Repeat Bookings"
           data={repeatDayPassRows}
           columns={columns}

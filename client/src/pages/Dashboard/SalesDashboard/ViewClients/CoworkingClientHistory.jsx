@@ -6,10 +6,12 @@ import { Chip } from "@mui/material";
 import dayjs from "dayjs";
 import AgTable from "../../../../components/AgTable";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
-import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../../components/Forms/FormLayout";
 import PageFrame from "../../../../components/Pages/PageFrame";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { inrFormat } from "../../../../utils/currencyFormat";
+import { LuBuilding2, LuCalendarDays, LuContactRound, LuFileText, LuUserRound } from "react-icons/lu";
 
 const displayValue = (value) =>
   value === undefined || value === null || value === "" ? "N/A" : value;
@@ -309,34 +311,35 @@ const CoworkingClientHistory = () => {
 
   return (
     <PageFrame>
-      <div className="mb-4">
-        <h1 className="text-2xl font-semibold text-primary">
-          COWORKING CLIENT HISTORY
-        </h1>
-      </div>
-
       {isError ? (
         <p className="p-4 text-red-600">Unable to fetch client history.</p>
       ) : (
         <AgTable
+          containerClassName="visitor-team-members-table coworking-client-history-table"
+          tableTitle="CO-WORKING CLIENT HISTORY"
           data={rows}
           columns={columns}
           loading={isPending}
           search
           exportData
+          exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+          rowHeight={46}
+          hideHeaderDivider
           tableHeight={480}
         />
       )}
 
-      <MuiModal
+      <CommonManageModal
         open={Boolean(selectedEntry)}
         onClose={() => setSelectedEntry(null)}
-        title={<span className="text-gray-900">VIEW CLIENT DETAILS</span>}
-        widthClass="w-[calc(100vw-2rem)] max-w-[820px]"
+        title="View Client Details"
+        mode="view"
+        viewHeightClass="h-auto max-h-[86vh]"
+        viewWidthClass="w-[min(94vw,820px)]"
+        headerIcon={MdOutlineRemoveRedEye}
       >
         <div className="flex flex-col gap-7 text-gray-700">
-          <section className="space-y-2">
-            <h3 className="text-lg font-pmedium text-gray-900">Customer Details</h3>
+          <FormSection title="Customer Details" icon={LuUserRound} fullWidth bodyClassName="!block !p-4">
             <div className="space-y-1">
               <DetalisFormatted title="Client Name" detail={displayValue(snapshot.clientName)} />
               <DetalisFormatted title="Sector" detail={displayValue(snapshot.sector || snapshot.service?.serviceName)} />
@@ -347,10 +350,9 @@ const CoworkingClientHistory = () => {
               <DetalisFormatted title="Sourcing" detail={displayValue(snapshot.channel || snapshot.sourcing)} />
               <DetalisFormatted title="Current Status" detail={displayValue(snapshot.currentStatus || "In Progress")} />
             </div>
-          </section>
+          </FormSection>
 
-          <section className="space-y-2">
-            <h3 className="text-lg font-pmedium text-gray-900">Company Details</h3>
+          <FormSection title="Company Details" icon={LuBuilding2} fullWidth bodyClassName="!block !p-4">
             <div className="space-y-1">
               <DetalisFormatted title="Building Name" detail={displayValue(buildingName)} />
               <DetalisFormatted title="Unit No" detail={displayValue(unitNo)} />
@@ -364,10 +366,9 @@ const CoworkingClientHistory = () => {
               <DetalisFormatted title="Invoice Rate" detail={formatMoney(invoiceRate)} />
               <DetalisFormatted title="Company Status" detail={snapshot.isActive ? "Active" : "Inactive"} />
             </div>
-          </section>
+          </FormSection>
 
-          <section className="space-y-2">
-            <h3 className="text-lg font-pmedium text-gray-900">Agreement Details</h3>
+          <FormSection title="Agreement Details" icon={LuCalendarDays} fullWidth bodyClassName="!block !p-4">
             <div className="space-y-1">
               <DetalisFormatted title="Annual Increment" detail={`${Number(snapshot.annualIncrement) || 0}%`} />
               <DetalisFormatted title="Per Desk Meeting Credits" detail={displayValue(snapshot.perDeskMeetingCredits ?? 0)} />
@@ -380,10 +381,9 @@ const CoworkingClientHistory = () => {
               <DetalisFormatted title="Total Term" detail={`${totalTerm} months`} />
               <DetalisFormatted title="Agreement Expiry" detail={totalDays ? `${remainingDays}/${totalDays} days` : "N/A"} />
             </div>
-          </section>
+          </FormSection>
 
-          <section className="space-y-2">
-            <h3 className="text-lg font-pmedium text-gray-900">POC Details</h3>
+          <FormSection title="POC Details" icon={LuContactRound} fullWidth bodyClassName="!block !p-4">
             <div className="space-y-1">
               <DetalisFormatted title="Local POC Name" detail={displayValue(snapshot.localPoc?.name)} />
               <DetalisFormatted title="Local POC Email" detail={displayValue(snapshot.localPoc?.email)} />
@@ -392,17 +392,16 @@ const CoworkingClientHistory = () => {
               <DetalisFormatted title="HO POC Email" detail={displayValue(snapshot.hOPoc?.email)} />
               <DetalisFormatted title="HO POC Phone" detail={displayValue(snapshot.hOPoc?.phone)} />
             </div>
-          </section>
+          </FormSection>
 
-          <section className="space-y-2">
-            <h3 className="text-lg font-pmedium text-gray-900">Update Details</h3>
+          <FormSection title="Update Details" icon={LuFileText} fullWidth bodyClassName="!block !p-4">
             <div className="space-y-1">
               <DetalisFormatted title="Updated By" detail={displayValue(selectedEntry?.updatedBy)} />
               <DetalisFormatted title="Updated On" detail={displayValue(selectedEntry?.updatedOn)} />
             </div>
-          </section>
+          </FormSection>
         </div>
-      </MuiModal>
+      </CommonManageModal>
     </PageFrame>
   );
 };

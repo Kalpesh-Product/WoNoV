@@ -12,6 +12,9 @@ const MuiModal = ({
   headerBackground,
   hideHeader = false,
   widthClass = "w-2/5",
+  widthStyle,
+  heightClass = "",
+  maxHeightClass = "max-h-[90vh]",
   contentClassName = "p-4 overflow-y-auto",
 }) => {
   const modalRef = useRef(null);
@@ -26,7 +29,8 @@ const MuiModal = ({
             initial={{ y: 30 }}
             animate={{ y: 0 }}
             exit={{ y: -30 }}
-            className={`${widthClass} bg-white shadow-xl rounded-xl overflow-hidden outline-none max-h-[90vh] flex flex-col`}
+            className={`${widthClass} ${heightClass} ${maxHeightClass} bg-white shadow-xl rounded-xl overflow-hidden outline-none flex flex-col`}
+            style={widthStyle}
           >
             {/* Sticky Header */}
             {!hideHeader && (

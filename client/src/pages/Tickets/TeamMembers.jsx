@@ -2,10 +2,6 @@ import React from "react";
 import AgTable from "../../components/AgTable";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
-import useAuth from "../../hooks/useAuth";
-import PageFrame from "../../components/Pages/PageFrame";
-import WidgetSection from "../../components/WidgetSection";
-import { useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 
 const TeamMembers = () => {
@@ -13,8 +9,6 @@ const TeamMembers = () => {
   const selectedDepartment = useSelector(
     (state) => state.performance.selectedDepartment
   );
-
-  const { auth } = useAuth();
 
   const { data: teamMembersData = [], isLoading: isTeamMembers } = useQuery({
     queryKey: ["teamMembers"],
@@ -85,28 +79,29 @@ const TeamMembers = () => {
   ];
 
   return (
-    <div className="w-full rounded-md bg-white p-4 ">
-      <WidgetSection
-        title={"Team Members"}
-        TitleAmount={`Total Members :  ${teamMembersData.length || 0}`}
-        border
-      >
-        <div>
-          <div className=" w-full">
-              <AgTable
-                loading={isTeamMembers}
-                search={true}
-                searchColumn={"kra"}
-                data={teamMembersData.map((item, index) => ({
-                  srNo: index + 1,
-                  ...item,
-                }))}
-                columns={laptopColumns}
-                paginationPageSize={10}
-              />
-          </div>
-        </div>
-      </WidgetSection>
+    <div className="flex w-full flex-col gap-4 p-4">
+      <AgTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        loading={isTeamMembers}
+        tableTitle="Team Members"
+        titleDivider
+        titleRightContent={(
+          <span className="inline-flex items-center rounded-lg border border-blue-200 bg-blue-100 px-4 py-2 text-sm font-pmedium uppercase text-blue-800">
+            Total Members : {teamMembersData.length || 0}
+          </span>
+        )}
+        showTableControls
+        search
+        exportData
+        exportButtonVariant="light"
+        searchAlignment="left"
+        data={teamMembersData.map((item, index) => ({
+          srNo: index + 1,
+          ...item,
+        }))}
+        columns={laptopColumns}
+        paginationPageSize={10}
+      />
     </div>
   );
 };

@@ -4,13 +4,11 @@ import AgTable from "../../../../components/AgTable";
 import { Chip, MenuItem, TextField } from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
 import humanDate from "../../../../utils/humanDateForamt";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
-import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
 import { Controller, useForm } from "react-hook-form";
 import { DatePicker } from "@mui/x-date-pickers";
 import dayjs from "dayjs";
-import PrimaryButton from "../../../../components/PrimaryButton";
 import { toast } from "sonner";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -477,6 +475,11 @@ const ClientMembers = () => {
     {
       field: "actions",
       headerName: "Actions",
+      width: 150,
+      minWidth: 150,
+      pinned: "right",
+      sortable: false,
+      filter: false,
       cellRenderer: (params) => (
         <ThreeDotMenu
           rowId={params.data.srno}
@@ -505,8 +508,9 @@ const ClientMembers = () => {
   return (
     <div>
       <div className="w-full">
-        <PageFrame>
+        <>
           <AgTable
+            containerClassName="visitor-team-members-table coworking-client-members-table"
             key={selectedClient?._id}
             search={true}
             searchColumn="Email"
@@ -518,7 +522,7 @@ const ClientMembers = () => {
                 ? { backgroundColor: "#f4f4f4", color: "#7a7a7a" }
                 : undefined
             }
-            summaryContent={
+            titleRightContent={
               <div className="flex items-center gap-2 flex-wrap">
                 <StatusChip status="Total" count={memberStats.total} variant="count" />
                 <StatusChip status="Active" count={memberStats.activeCount} variant="count" />
@@ -529,24 +533,34 @@ const ClientMembers = () => {
               </div>
             }
             exportData
+            exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+            rowHeight={46}
+            hideHeaderDivider
           />
-        </PageFrame>
+        </>
       </div>
       <div>
         <Outlet />
       </div>
 
-      <MuiModal
+      <CommonManageModal
         open={openEditModal}
         onClose={() => {
           setOpenEditModal(false);
           setSelectedMemberId(null);
         }}
         title="Edit Member"
+        mode="edit"
+        formId="edit-member-form"
+        submitLabel="Submit"
+        submitDisabled={isSubmitting}
+        onReset={() => reset()}
+        formSectionTitle="Member Details"
       >
         <form
+          id="edit-member-form"
           onSubmit={handleSubmit(handleUpdateMember)}
-          className="flex flex-col gap-4"
+          className="grid grid-cols-1 gap-4 md:grid-cols-2"
         >
           <TextField
             label="Company Name"
@@ -627,13 +641,8 @@ const ClientMembers = () => {
             )}
           />
 
-          <PrimaryButton
-            title="Submit"
-            type="submit"
-            isLoading={isSubmitting}
-          />
         </form>
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

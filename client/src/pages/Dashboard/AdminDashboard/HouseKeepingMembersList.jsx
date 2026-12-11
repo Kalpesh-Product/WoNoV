@@ -1,20 +1,19 @@
 import { useEffect, useState } from "react";
 import AgTable from "../../../components/AgTable";
-import PrimaryButton from "../../../components/PrimaryButton";
-import SecondaryButton from "../../../components/SecondaryButton";
 // import AssetModal from "./AssetModal";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import MuiModal from "../../../components/MuiModal";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
+import ConfirmationModal from "../../../components/ConfirmationModal";
 import { Controller, useForm } from "react-hook-form";
-import { Button, FormHelperText, MenuItem, TextField } from "@mui/material";
+import { FormHelperText, MenuItem, TextField } from "@mui/material";
 import AdminLoadingSkeleton from "./AdminLoadingSkeleton";
 import { toast } from "sonner";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import { DateRange } from "@mui/icons-material";
 import humanDate from "../../../utils/humanDateForamt";
 import { queryClient } from "../../../main";
-import PageFrame from "../../../components/Pages/PageFrame";
 import {
   isAlphanumeric,
   isValidPhoneNumber,
@@ -24,9 +23,8 @@ import {
 import { DesktopDatePicker } from "@mui/x-date-pickers";
 import CountryStateCitySelector from "../../../components/CountryStateCitySelector";
 import dayjs from "dayjs";
-import DangerButton from "../../../components/DangerButton";
 import { HiPencilSquare } from "react-icons/hi2";
-import { MdDeleteForever, MdOutlineRestore } from "react-icons/md";
+import { MdClose, MdDeleteForever, MdOutlineRestore, MdSave } from "react-icons/md";
 import useAuth from "../../../hooks/useAuth";
 
 const PRIVILEGED_DEPARTMENTS = new Set([
@@ -151,6 +149,12 @@ const HouseKeepingMembersList = () => {
     setIsModalOpen(true);
   };
 
+  const handleRestoreUser = (user) => {
+    setModalMode("restore");
+    setSelectedUser(user);
+    setIsModalOpen(true);
+  };
+
   const { mutate: editEmployee, isPending } = useMutation({
     mutationFn: async (formData) => {
       const response = await axios.patch(
@@ -203,6 +207,8 @@ const HouseKeepingMembersList = () => {
       },
       onSuccess: (data) => {
         toast.success(data.message || "Member restored successfully!");
+        setIsModalOpen(false);
+        setSelectedUser(null);
         queryClient.invalidateQueries({ queryKey: ["housekeeping-staff"] });
       },
       onError: (error) => {
@@ -231,7 +237,7 @@ const HouseKeepingMembersList = () => {
               aria-label="Restore housekeeping member"
               disabled={isRestorePending || isDeletePending}
               className="flex h-8 w-8 items-center justify-center text-black hover:text-primary disabled:text-gray-400"
-              onClick={() => restoreHousekeepingMember(params.data._id)}
+              onClick={() => handleRestoreUser(params.data)}
             >
               <MdOutlineRestore size={24} />
             </button>
@@ -285,35 +291,51 @@ const HouseKeepingMembersList = () => {
     setIsModalOpen(true);
   };
 
-  return (
-    <div>
-      <PageFrame>
-        {houseKeepingData?.length > 0 ? (
-          <AgTable
-            key={houseKeepingData.length}
-            search={true}
-            tableTitle={"Housekeeping Members List"}
-            // buttonTitle={"Assign Member"}
-            data={transformedData}
-            columns={memberColumns}
-            getRowStyle={(params) =>
-              params.data?.isDeleted
-                ? { backgroundColor: "#f4f4f4", color: "#7a7a7a" }
-                : undefined
-            }
-            handleClick={handleAddUser}
-            exportData
-          />
-        ) : (
-          <AdminLoadingSkeleton variant="table" />
-        )}
-      </PageFrame>
+  const MemberModal = modalMode === "edit" ? CommonManageModal : MuiModal;
+  const memberModalProps = modalMode === "edit"
+    ? {
+        open: isModalOpen,
+        onClose: () => setIsModalOpen(false),
+        title: "Edit Member",
+        mode: "edit",
+        headerIcon: HiPencilSquare,
+        sectionIcon: HiPencilSquare,
+        formSectionTitle: "Basic Information",
+        formId: "edit-housekeeping-member-form",
+        submitLabel: "Save Changes",
+        submitIcon: MdSave,
+        submitDisabled: isPending,
+        onReset: editReset,
+      }
+    : {
+        open: isModalOpen && !["delete", "restore"].includes(modalMode),
+        onClose: () => setIsModalOpen(false),
+        title: "Member Details",
+      };
 
-      <MuiModal
-        open={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title={`${modalMode === "edit" ? "Edit Member" : "Member Details"}`}
-      >
+  return (
+    <div className="px-2">
+      <AgTable
+        key={houseKeepingData?.length || 0}
+        containerClassName="meeting-reports-table book-meetings-table"
+        searchAlignment="left"
+        titleDivider
+        loading={isHouseKeepingPending}
+        search
+        tableTitle="Housekeeping Members List"
+        data={transformedData || []}
+        columns={memberColumns}
+        getRowStyle={(params) =>
+          params.data?.isDeleted
+            ? { backgroundColor: "#f4f4f4", color: "#7a7a7a" }
+            : undefined
+        }
+        handleClick={handleAddUser}
+        exportData
+        exportButtonVariant="light"
+      />
+
+      <MemberModal {...memberModalProps}>
         {modalMode === "view" && selectedUser && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <DetalisFormatted title="Name" detail={selectedUser.name} />
@@ -405,17 +427,13 @@ const HouseKeepingMembersList = () => {
         {modalMode === "edit" && selectedUser && (
           <>
             <form
+              id="edit-housekeeping-member-form"
               onSubmit={handleEditSubmit((data) => editEmployee(data))}
               className=""
             >
               <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-1 gap-4">
                 <div>
                   {/* Section: Basic Information */}
-                  <div className="py-4 border-b-default border-borderGray">
-                    <span className="text-subtitle font-pmedium">
-                      Basic Information
-                    </span>
-                  </div>
                   <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4 ">
                     <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-3 gap-4  ">
                       <Controller
@@ -567,47 +585,38 @@ const HouseKeepingMembersList = () => {
                 </div>
               </div>
 
-              {/* Submit Button */}
-              <div className="flex items-center justify-center gap-4">
-                <PrimaryButton
-                  type="submit"
-                  title={"Submit"}
-                  disabled={isPending}
-                />
-
-                <SecondaryButton
-                  handleSubmit={() => editReset()}
-                  title={"Reset"}
-                />
-              </div>
             </form>
           </>
         )}
-        {/* Delete comes here */}
-
-        {modalMode === "delete" && selectedUser && (
-          <div className="flex flex-col justify-center items-center gap-4 w-full">
-            <p className="text-content text-center">
-              Are you sure you want to{" "}
-              <strong className="text-red-600">
-                {canManageDeleted ? "PERMANENTLY DELETE" : "DELETE"}
-              </strong>{" "}
-              this housekeeping member?
-            </p>
-            <div className="flex gap-4">
-              <SecondaryButton
-                title="Cancel"
-                handleSubmit={() => setIsModalOpen(false)}
-              />
-              <DangerButton
-                title="Yes, Delete"
-                handleSubmit={() => deleteHousekeepingMember()}
-                disabled={isDeletePending}
-              />
-            </div>
-          </div>
-        )}
-      </MuiModal>
+      </MemberModal>
+      <ConfirmationModal
+        open={isModalOpen && modalMode === "delete" && Boolean(selectedUser)}
+        onClose={() => setIsModalOpen(false)}
+        onConfirm={() => deleteHousekeepingMember()}
+        title={canManageDeleted ? "Permanently Delete Confirmation" : "Delete Confirmation"}
+        viewSectionTitle={canManageDeleted ? "Permanently Delete Confirmation" : "Delete Confirmation"}
+        message="Are you sure you want to delete this housekeeping member?"
+        confirmText="Delete"
+        cancelText="Cancel"
+        isLoading={isDeletePending}
+        confirmDisabled={!selectedUser?._id}
+        confirmIcon={MdDeleteForever}
+        cancelIcon={MdClose}
+      />
+      <ConfirmationModal
+        open={isModalOpen && modalMode === "restore" && Boolean(selectedUser)}
+        onClose={() => setIsModalOpen(false)}
+        onConfirm={() => restoreHousekeepingMember(selectedUser?._id)}
+        title="Restore Confirmation"
+        viewSectionTitle="Restore Confirmation"
+        message="Are you sure you want to restore this housekeeping member?"
+        confirmText="Restore"
+        cancelText="Cancel"
+        isLoading={isRestorePending}
+        confirmDisabled={!selectedUser?._id}
+        confirmIcon={MdOutlineRestore}
+        cancelIcon={MdClose}
+      />
     </div>
   );
 };

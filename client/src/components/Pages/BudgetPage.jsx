@@ -1,10 +1,9 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
-import PrimaryButton from "../../components/PrimaryButton";
 import AllocatedBudget from "../../components/Tables/AllocatedBudget";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import MuiModal from "../../components/MuiModal";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import { Controller, useForm } from "react-hook-form";
 import { FormControl, MenuItem, Select, TextField } from "@mui/material";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
@@ -23,9 +22,16 @@ import usePageDepartment from "../../hooks/usePageDepartment";
 import WidgetSection from "../WidgetSection";
 import SalesDashboardChartSkeleton from "../../pages/Dashboard/SalesDashboard/SalesDashboardChartSkeleton";
 import FyBarGraph from "../graphs/FyBarGraph";
+import SummaryCards from "../SummaryCards";
+import {
+  CheckCircleOutline,
+  DescriptionOutlined,
+  PendingActionsOutlined,
+} from "@mui/icons-material";
 import { PERMISSIONS } from "../../constants/permissions";
 import useUserPermissions from "../../hooks/useUserPermissions";
 import AdminLoadingSkeleton from "../../pages/Dashboard/AdminDashboard/AdminLoadingSkeleton";
+import { MdAttachMoney, MdSave } from "react-icons/md";
 
 const getCurrentFinancialYearLabel = () => {
   const today = dayjs();
@@ -113,6 +119,7 @@ const BudgetPage = () => {
     .trim()
     .toLowerCase()
     .startsWith("finance");
+  const isStyledBudgetPage = /\/finance\/budget\/?$/i.test(location.pathname);
   const showManagedDepartment = (isFinanceManager || belongsToFinance) && isFinanceBudgetPage;
   const queryClient = useQueryClient();
   const fyFromQuery = useMemo(
@@ -122,6 +129,10 @@ const BudgetPage = () => {
   const [selectedFiscalYear, setSelectedFiscalYear] = useState(
     fyFromQuery || getCurrentFinancialYearLabel(),
   );
+  const [budgetDateRange, setBudgetDateRange] = useState(() => ({
+    startDate: dayjs().startOf("month").toDate(),
+    endDate: dayjs().endOf("month").toDate(),
+  }));
 
   const requestBudgetPermissionByDepartment = {
     "6798bab0e469e809084e249a": PERMISSIONS.FINANCE_REQUEST_BUDGET_BUTTON.value,
@@ -673,7 +684,9 @@ const BudgetPage = () => {
       stacked: true,
       fontFamily: "Poppins-Regular, Arial, sans-serif",
     },
-    colors: ["#54C4A7", "#C4C4C4"],
+    colors: isStyledBudgetPage
+      ? ["#9DD9B8", "#8C8C8C"]
+      : ["#54C4A7", "#C4C4C4"],
     plotOptions: {
       bar: {
         horizontal: false,
@@ -827,10 +840,67 @@ const BudgetPage = () => {
   );
 
   const navigate = useNavigate();
+  const budgetSummaryMonth = dayjs(budgetDateRange?.startDate).isValid()
+    ? dayjs(budgetDateRange.startDate).format("MMMM YYYY")
+    : "Selected Month";
+  const budgetSummaryCards = useMemo(() => {
+    const rangeStart = dayjs(budgetDateRange?.startDate).startOf("day");
+    const rangeEnd = dayjs(budgetDateRange?.endDate).endOf("day");
+    const monthBudgets = (hrFinance || []).filter((item) => {
+      if (item?.isDeleted) return false;
+      const dueDate = dayjs(item?.dueDate);
+      return (
+        dueDate.isValid() &&
+        (!rangeStart.isValid() || !dueDate.isBefore(rangeStart)) &&
+        (!rangeEnd.isValid() || !dueDate.isAfter(rangeEnd))
+      );
+    });
+    const approvedCount = monthBudgets.filter(
+      (item) => String(item?.status || "").trim().toLowerCase() === "approved",
+    ).length;
+    const pendingCount = monthBudgets.filter((item) =>
+      String(item?.status || "").trim().toLowerCase().includes("pending"),
+    ).length;
+
+    return [
+      {
+        id: "total-budget-items",
+        label: "Total Item",
+        value: monthBudgets.length,
+        subtitle: `Budget Items In ${budgetSummaryMonth}`,
+        icon: DescriptionOutlined,
+        color: "#1E3D73",
+        iconBackground: "#eaf0ff",
+      },
+      {
+        id: "approved-budget-items",
+        label: "Total Approved Item",
+        value: approvedCount,
+        subtitle: `Approved In ${budgetSummaryMonth}`,
+        icon: CheckCircleOutline,
+        color: "#1E3D73",
+        iconBackground: "#eaf0ff",
+        // color: "#17803D",
+        // iconBackground: "#e8f7ea",
+      },
+      {
+        id: "pending-budget-items",
+        label: "Total Pending Item",
+        value: pendingCount,
+        subtitle: `Pending In ${budgetSummaryMonth}`,
+        icon: PendingActionsOutlined,
+        color: "#1E3D73",
+        iconBackground: "#eaf0ff",
+        // color: "#d97706",
+        // iconBackground: "#fff5dc",
+      },
+    ];
+  }, [hrFinance, budgetDateRange, budgetSummaryMonth]);
   // BUDGET NEW END
 
   return (
     <div className="flex flex-col gap-8">
+      <SummaryCards cards={budgetSummaryCards} columns={3} className="mt-6" />
       {isHrLoading ? (
         <WidgetSection border title={`BIZ Nest ${department?.name?.toUpperCase()} DEPARTMENT EXPENSE`}>
           <SalesDashboardChartSkeleton title="Department Expense" />
@@ -852,6 +922,34 @@ const BudgetPage = () => {
         greenTitle="Actual"
         totalTitle="Projected"
         summaryChipVariant="budget"
+        borderColor={isStyledBudgetPage ? "#e5ebf3" : undefined}
+        bodyBorderColor={isStyledBudgetPage ? "#e5ebf3" : undefined}
+        headerStyle={isStyledBudgetPage ? {
+          boxSizing: "border-box",
+          width: "calc(100% + 24px)",
+          minHeight: "66px",
+          marginLeft: "-12px",
+          marginRight: "-12px",
+          padding: "0 24px",
+          border: "0",
+          borderBottom: "1px solid #e5ebf3",
+          borderRadius: "0",
+          background: "#fff",
+        } : undefined}
+        bodyStyle={isStyledBudgetPage ? {
+          border: 0,
+          borderTop: 0,
+          borderRadius: 0,
+        } : undefined}
+        containerStyle={isStyledBudgetPage ? {
+          boxSizing: "border-box",
+          padding: "12px",
+          border: "1px solid #e5e7eb",
+          borderRadius: "16px",
+          background: "#fff",
+          boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+        } : undefined}
+        titleClassName={isStyledBudgetPage ? "!text-left !text-title" : ""}
       />}
 
       <AllocatedBudget
@@ -863,16 +961,40 @@ const BudgetPage = () => {
         filterApprovedAndPendingOnly
         newTitle="BIZ Nest EXPENSE DETAILS"
         exportData
+        searchAlignment={isStyledBudgetPage ? "left" : "right"}
+        exportButtonVariant={isStyledBudgetPage ? "light" : "primary"}
+        tableCardHeader={isStyledBudgetPage}
+        tableContainerClassName={
+          isStyledBudgetPage
+            ? "meeting-reports-table book-meetings-table"
+            : ""
+        }
+        tableFilterOptions={
+          isStyledBudgetPage
+            ? ["All", "Approved", "Pending", "Projected", "Actual"]
+            : []
+        }
         onRequestBudget={
           canRequestBudget ? () => setOpenModal(true) : undefined
         }
+        onDateRangeChange={setBudgetDateRange}
       />
-      <MuiModal
+      <CommonManageModal
         title="Request Budget"
         open={openModal}
         onClose={() => setOpenModal(false)}
+        onReset={reset}
+        formId="request-budget-form"
+        mode="edit"
+        headerIcon={MdAttachMoney}
+        sectionIcon={MdAttachMoney}
+        formSectionTitle="Budget Information"
+        submitLabel="Submit"
+        submitIcon={MdSave}
+        submitDisabled={requestBudgetPending}
+        submitLoading={requestBudgetPending}
       >
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form id="request-budget-form" onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {/* Expense Name */}
           <Controller
             name="expanseName"
@@ -1083,12 +1205,8 @@ const BudgetPage = () => {
               </LocalizationProvider>
             )}
           />
-          <div className="flex justify-center items-center">
-            {/* Submit Button */}
-            <PrimaryButton type={"submit"} title={"Submit"} />
-          </div>
         </form>
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

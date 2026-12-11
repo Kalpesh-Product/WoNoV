@@ -55,13 +55,27 @@ const addReport = async (req, res, next) => {
   }
 };
 
+// Same filter the department report page uses, so card counts always match
+// the reports listed inside that module.
+const buildReportQuery = ({ module, reportType }) => {
+  const query = { status: true };
+
+  if (reportType === "dashboard") {
+    query.$or = [
+      { module },
+      { module: "cross-department" },
+      { multiModules: { $in: module } },
+    ];
+  } else {
+    query.module = module;
+  }
+
+  return query;
+};
+
 const getReports = async (req, res, next) => {
   try {
     const { module, reportType } = req.query;
-
-    const query = {
-      status: true,
-    };
 
     if (!reportType || !module) {
       return res
@@ -69,17 +83,7 @@ const getReports = async (req, res, next) => {
         .json({ message: "report type and module is required" });
     }
 
-    if (reportType == "dashboard") {
-      query.$or = [
-        { module },
-        { module: "cross-department" },
-        { multiModules: { $in: module } },
-      ];
-    } else {
-      query.module = module;
-    }
-
-    const reports = await Report.find(query)
+    const reports = await Report.find(buildReportQuery({ module, reportType }))
       .populate("departmentId", "name")
       .sort({ createdAt: -1 });
 
@@ -87,6 +91,33 @@ const getReports = async (req, res, next) => {
       count: reports.length,
       reports,
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const getReportCounts = async (req, res, next) => {
+  try {
+    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+
+    const requestedModules = items
+      .map((item) => ({
+        module: String(item?.module || "").trim(),
+        reportType: item?.reportType === "dashboard" ? "dashboard" : "app",
+      }))
+      .filter((item) => item.module);
+
+    const counts = await Promise.all(
+      requestedModules.map(async ({ module, reportType }) => ({
+        module: module.toLowerCase(),
+        reportType,
+        count: await Report.countDocuments(
+          buildReportQuery({ module, reportType }),
+        ),
+      })),
+    );
+
+    return res.status(200).json({ counts });
   } catch (err) {
     next(err);
   }
@@ -171,4 +202,10 @@ const seedReports = async (req, res, next) => {
   }
 };
 
-module.exports = { addReport, getReports, getSingleReport, seedReports };
+module.exports = {
+  addReport,
+  getReports,
+  getReportCounts,
+  getSingleReport,
+  seedReports,
+};

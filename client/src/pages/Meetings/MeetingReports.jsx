@@ -435,7 +435,7 @@ const MeetingReports = () => {
 
   return (
     <div className="flex flex-col gap-8 p-4">
-      <PageFrame>
+      <PageFrame className="!border-0 !p-0">
         <div>
           <YearWiseTable
               search={true}
@@ -561,7 +561,7 @@ const MeetingReports = () => {
               toolbarTabs={MEETING_STATUS_TABS}
               activeToolbarTab={activeStatusTab}
               onToolbarTabChange={handleMeetingStatusTabChange}
-              containerClassName="meeting-table-card meeting-reports-table"
+              containerClassName="meeting-reports-table"
               columns={meetingReportsColumn}
               serverPagination
               pageSizeOptions={PAGE_SIZE_OPTIONS}

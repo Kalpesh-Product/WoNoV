@@ -48,6 +48,7 @@ const SalesSettings = () => {
        <TabLayout
       basePath="/app/dashboard/sales-dashboard/settings"
       defaultTabPath="bulk-upload"
+      contentClassName="pt-8 pb-4"
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("bulk-upload/")}
     />

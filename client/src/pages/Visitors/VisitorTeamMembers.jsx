@@ -1,10 +1,7 @@
-import React from "react";
-import AgTable from "../../components/AgTable";
-import { BsThreeDotsVertical } from "react-icons/bs";
+import YearWiseTable from "../../components/Tables/YearWiseTable";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import useAuth from "../../hooks/useAuth";
-import PageFrame from "../../components/Pages/PageFrame";
 
 const VisitorTeamMembers = () => {
   const axios = useAxiosPrivate();
@@ -38,34 +35,32 @@ const VisitorTeamMembers = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-8 p-4">
-      <PageFrame>
-        <div>
-          <AgTable
-            search={true}
-            searchColumn={"kra"}
-            tableTitle={"Team Members"}
-            data={
-              isLoading
-                ? []
-                : [
-                  //   ...taskList.map((task, index) => ({
-                  ...teamMembersData.map((task, index) => ({
-                    srNo: index + 1,
-                    name: task.name,
-                    email: task.email,
-                    role: task.role,
-                    currentDesk: task.currentDesk,
-                    location: task.location,
-                    status: task.status,
-                  })),
-                ]
-            }
-            columns={teamMembersColumn}
-            loading={isLoading}
-          />
-        </div>
-      </PageFrame>
+    <div className="min-w-0 w-full max-w-full p-4">
+      <YearWiseTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        search
+        searchAlignment="left"
+        tableTitle="Team Members"
+        showMeetingUtilityActions
+        exportAllColumns
+        taskExportDateTimeFormatting
+        data={
+          isLoading
+            ? []
+            : teamMembersData.map((task, index) => ({
+                srNo: index + 1,
+                name: task.name,
+                email: task.email,
+                role: task.role,
+                currentDesk: task.currentDesk,
+                location: task.location,
+                status: task.status,
+              }))
+        }
+        columns={teamMembersColumn}
+        loading={isLoading}
+        rowHeight={46}
+      />
     </div>
   );
 };

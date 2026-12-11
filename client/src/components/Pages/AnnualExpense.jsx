@@ -369,7 +369,25 @@ const totalUtilised =
         onYearChange={setSelectedFiscalYear}
       /> */}
 
-      <AllocatedBudget financialData={financialData} annaualExpense={true} exportData isLoading={isHrLoading} />
+      <AllocatedBudget
+        financialData={financialData}
+        annaualExpense={true}
+        exportData
+        isLoading={isHrLoading}
+        searchAlignment={isAdminAnnualExpensesRoute ? "left" : "right"}
+        exportButtonVariant={isAdminAnnualExpensesRoute ? "light" : "primary"}
+        tableCardHeader={isAdminAnnualExpensesRoute}
+        tableFilterOptions={
+          isAdminAnnualExpensesRoute
+            ? ["All", "Approved", "Pending", "Projected", "Actual"]
+            : []
+        }
+        tableContainerClassName={
+          isAdminAnnualExpensesRoute
+            ? "meeting-reports-table book-meetings-table"
+            : ""
+        }
+      />
       <MuiModal
         title="Request Budget"
         open={openModal}

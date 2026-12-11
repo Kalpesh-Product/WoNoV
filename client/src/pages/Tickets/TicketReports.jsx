@@ -5,12 +5,12 @@ import useAuth from "../../hooks/useAuth";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import humanDate from "../../utils/humanDateForamt";
 import { Chip, CircularProgress } from "@mui/material";
-import MuiModal from "../../components/MuiModal";
+import { FaTicketAlt } from "react-icons/fa";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
 import DetalisFormatted from "../../components/DetalisFormatted";
 import TicketAttachments from "../../components/TicketAttachments";
 import dayjs from "dayjs";
-import PageFrame from "../../components/Pages/PageFrame";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
 import humanTime from "../../utils/humanTime";
 import StatusChip from "../../components/StatusChip";
@@ -36,6 +36,17 @@ const toUtcDayBoundary = (value, endOfDay = false) => {
   ).toISOString();
 };
 
+const TICKET_REPORT_FILTERS = [
+  { label: "All", value: "all" },
+  { label: "Open", value: "open" },
+  { label: "In-Progress", value: "in-progress" },
+  { label: "Closed", value: "closed" },
+  { label: "Rejected", value: "rejected" },
+  { label: "Accepted Tickets", value: "accepted" },
+  { label: "Assigned Tickets", value: "assigned" },
+  { label: "Escalated Tickets", value: "escalated" },
+];
+
 const TicketReports = () => {
   const { auth } = useAuth();
   const axios = useAxiosPrivate();
@@ -50,6 +61,7 @@ const TicketReports = () => {
   });
   const [ticketSearch, setTicketSearch] = useState("");
   const [debouncedTicketSearch, setDebouncedTicketSearch] = useState("");
+  const [ticketFilter, setTicketFilter] = useState("all");
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -103,6 +115,12 @@ const TicketReports = () => {
     setSelectedMeeting(meeting);
     setDetailsModal(true);
   };
+  const handleTicketFilterChange = (value) => {
+    setTicketFilter(value);
+    setPagination((current) =>
+      current.page === 1 ? current : { ...current, page: 1 },
+    );
+  };
   const { data: ticketsData = [], isLoading } = useQuery({
     queryKey: [
       "tickets-data",
@@ -112,6 +130,7 @@ const TicketReports = () => {
       pagination.page,
       pagination.limit,
       debouncedTicketSearch,
+      ticketFilter,
     ],
     placeholderData: keepPreviousData,
     queryFn: async () => {
@@ -123,6 +142,7 @@ const TicketReports = () => {
             page: pagination.page,
             limit: pagination.limit,
             search: debouncedTicketSearch || undefined,
+            ticketFilter,
           },
         });
         const responsePagination = response.data.pagination;
@@ -404,12 +424,14 @@ const TicketReports = () => {
 
   return (
     <div className="flex flex-col gap-8 p-4">
-      <PageFrame>
-        <div>
-          <YearWiseTable
+      <YearWiseTable
+              containerClassName="meeting-reports-table book-meetings-table"
               loading={isLoading}
               search={true}
+              searchAlignment="left"
+              titleDivider
               exportData={true}
+              exportButtonVariant="light"
               tableTitle={"Ticket Reports"}
               hideFilter={false}
               data={[
@@ -533,13 +555,20 @@ const TicketReports = () => {
               serverSearch
               searchValue={ticketSearch}
               onSearchChange={handleTicketSearchChange}
-            />
-        </div>
-      </PageFrame>
-      <MuiModal
+              toolbarTabs={TICKET_REPORT_FILTERS}
+              activeToolbarTab={ticketFilter}
+              onToolbarTabChange={handleTicketFilterChange}
+      />
+      <CommonManageModal
         open={detailsModal}
         onClose={() => setDetailsModal(false)}
-        title={"Ticket Details"}
+        title="Ticket Details"
+        mode="view"
+        headerIcon={FaTicketAlt}
+        sectionIcon={FaTicketAlt}
+        viewSectionTitle="Ticket Information"
+        viewWidthClass="w-[min(94vw,900px)]"
+        viewHeightClass="h-[86vh]"
       >
         {!isLoading && selectedMeeting ? (
           <div className="w-full grid grid-cols-1 md:grid-cols-1 lg:grid-cols-1 gap-4">
@@ -694,7 +723,7 @@ const TicketReports = () => {
         ) : (
           <CircularProgress />
         )}
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

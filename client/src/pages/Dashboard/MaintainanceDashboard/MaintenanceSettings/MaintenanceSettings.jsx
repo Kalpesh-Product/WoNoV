@@ -48,6 +48,7 @@ const MaintenanceSettings = () => {
       <TabLayout
       basePath="/app/dashboard/maintenance-dashboard/settings"
       defaultTabPath="bulk-upload"
+      contentClassName="pt-8 pb-4"
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("bulk-upload/")}
     />

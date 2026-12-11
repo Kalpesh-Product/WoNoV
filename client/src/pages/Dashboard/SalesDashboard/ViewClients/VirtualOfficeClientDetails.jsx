@@ -68,15 +68,10 @@ const canCreateVirtualOfficeSourcingOption = (user) => {
   );
 };
 
-const buildRateSchedule = (
-  startDate,
-  endDate,
-  openDeskRate,
-  annualIncrement,
-) => {
+const buildRateSchedule = (startDate, endDate, deskRate, annualIncrement) => {
   const start = dayjs(startDate);
   const end = dayjs(endDate);
-  const baseRate = Number(openDeskRate) || 0;
+  const baseRate = Number(deskRate) || 0;
   const increment = Number(annualIncrement) || 0;
 
   if (
@@ -273,7 +268,7 @@ const VirtualOfficeClientDetails = () => {
       monthlyFee: 0,
       deskRate: 0,
       billingFrequency: "Yearly",
-      openDesks: 0,
+      openDesks: 1,
       totalDesks: 0,
       bookingType: DEFAULT_BOOKING_TYPE,
       openDeskRate: 0,
@@ -436,7 +431,7 @@ const VirtualOfficeClientDetails = () => {
   const selectedBuilding = useWatch({ control, name: "building" });
   const watchedCabinDesks = useWatch({ control, name: "cabinDesks" });
   const watchedOpenDesks = useWatch({ control, name: "openDesks" });
-  const watchedOpenDeskRate = useWatch({ control, name: "openDeskRate" });
+  const watchedDeskRate = useWatch({ control, name: "deskRate" });
   const watchedTotalReceivedAmount = useWatch({
     control,
     name: "totalReceivedAmount",
@@ -479,6 +474,9 @@ const VirtualOfficeClientDetails = () => {
     termEndValue,
     termStartDateValue,
   ]);
+  const invoiceBaseRate = isEditing
+    ? watchedDeskRate
+    : (selectedClient?.deskRate ?? watchedDeskRate ?? 0);
   const rateSchedule = useMemo(
     () =>
       buildRateSchedule(
@@ -486,10 +484,11 @@ const VirtualOfficeClientDetails = () => {
           selectedClient?.termStartDate ||
           selectedClient?.startDate,
         termEndValue || selectedClient?.termEnd || selectedClient?.endDate,
-        watchedOpenDeskRate,
+        invoiceBaseRate,
         watchedAnnualIncrement,
       ),
     [
+      invoiceBaseRate,
       selectedClient?.endDate,
       selectedClient?.startDate,
       selectedClient?.termEnd,
@@ -497,15 +496,11 @@ const VirtualOfficeClientDetails = () => {
       termEndValue,
       termStartDateValue,
       watchedAnnualIncrement,
-      watchedOpenDeskRate,
     ],
   );
-  const computedCurrentRate = useMemo(() => {
-    if (!rateSchedule.length) {
-      return Number(watchedOpenDeskRate) || selectedClient?.openDeskRate || 0;
-    }
-    return rateSchedule[rateSchedule.length - 1].rate;
-  }, [rateSchedule, selectedClient?.openDeskRate, watchedOpenDeskRate]);
+  const computedCurrentRate = rateSchedule.length
+    ? rateSchedule[rateSchedule.length - 1].rate
+    : Number(invoiceBaseRate) || 0;
   const computedTotalDesks = useMemo(
     () => Number(watchedCabinDesks || 0) + Number(watchedOpenDesks || 0),
     [watchedCabinDesks, watchedOpenDesks],
@@ -615,7 +610,7 @@ const VirtualOfficeClientDetails = () => {
         monthlyFee: selectedClient.monthlyFee ?? 0,
         deskRate: selectedClient.deskRate ?? 0,
         billingFrequency: selectedClient.billingFrequency || "Yearly",
-        openDesks: selectedClient.openDesks || 0,
+        openDesks: selectedClient.openDesks || 1,
         totalDesks:
           Number(selectedClient.cabinDesks || 0) +
           Number(selectedClient.openDesks || 0),
@@ -909,7 +904,7 @@ const VirtualOfficeClientDetails = () => {
           resetUnit?.building?.fullAddress ||
           "",
         cabinDesks: selectedClient.cabinDesks || 0,
-        openDesks: selectedClient.openDesks || 0,
+        openDesks: selectedClient.openDesks || 1,
         securityDeposit: selectedClient.securityDeposit || 0,
         monthlyFee: selectedClient.monthlyFee ?? 0,
         deskRate: selectedClient.deskRate ?? 0,
@@ -1044,7 +1039,7 @@ const VirtualOfficeClientDetails = () => {
       value: formatCurrency(selectedClient?.monthlyFee ?? 0),
     },
     { label: "Open Desks", value: selectedClient?.openDesks ?? 0 },
-    { label: "Open Desk Rate", value: selectedClient?.openDeskRate ?? 0 },
+    { label: "Open Desk Rate", value: 0 },
     { label: "No Of Desk", value: selectedClient?.totalDesks ?? 0 },
     { label: "Invoice Rate", value: formatCurrency(computedCurrentRate) },
     {
@@ -1142,6 +1137,7 @@ const VirtualOfficeClientDetails = () => {
     <DetailLayout
       title="Client Details"
       icon={LuUserRound}
+      embedded
       actions={
         <PrimaryButton
           handleSubmit={handleEditToggle}
@@ -1442,7 +1438,7 @@ const VirtualOfficeClientDetails = () => {
                     )}
                   />
                 </div>
-                <div className="shared-form-inline-fields shared-form-inline-fields--three">
+                <div className="shared-form-inline-fields shared-form-inline-fields--two">
                   <Controller
                     name="openDesks"
                     control={control}
@@ -1462,6 +1458,7 @@ const VirtualOfficeClientDetails = () => {
                     render={({ field }) => (
                       <TextField
                         {...field}
+                        value={0}
                         disabled
                         size="small"
                         label="Open Desk Rate"
@@ -1469,6 +1466,8 @@ const VirtualOfficeClientDetails = () => {
                       />
                     )}
                   />
+                </div>
+                <div className="shared-form-inline-fields shared-form-inline-fields--three">
                   <Controller
                     name="totalDesks"
                     control={control}
@@ -1482,8 +1481,6 @@ const VirtualOfficeClientDetails = () => {
                       />
                     )}
                   />
-                </div>
-                <div className="shared-form-inline-fields shared-form-inline-fields--two">
                   <Controller
                     name="currentRate"
                     control={control}

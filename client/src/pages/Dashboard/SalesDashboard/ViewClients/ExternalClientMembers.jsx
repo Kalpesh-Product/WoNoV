@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import AgTable from "../../../../components/AgTable";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 
 const getVisitorCompanyName = (visitor = {}) =>
@@ -134,8 +133,9 @@ const ExternalClientMembers = () => {
 
     return (
         <div className="w-full">
-            <PageFrame>
+            <>
                 <AgTable
+                    containerClassName="visitor-team-members-table external-client-members-table"
                     key={decodedClientName}
                     loading={isVisitorsLoading || isCoWorkingClientsLoading}
                     search={true}
@@ -143,8 +143,12 @@ const ExternalClientMembers = () => {
                     tableTitle={`${decodedClientName || "External Company"} Members & Visitors`}
                     data={externalMembers}
                     columns={columns}
+                    exportData
+                    exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+                    rowHeight={46}
+                    hideHeaderDivider
                 />
-            </PageFrame>
+            </>
         </div>
     );
 };

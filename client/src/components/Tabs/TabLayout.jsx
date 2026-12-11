@@ -4,6 +4,7 @@ import useIsMobile from "../../hooks/useIsMobile"; // adjust the path
 import { motion } from "motion/react";
 
 const ACTIVE_COLOR = "#0A2472";
+const EMPTY_PERMISSIONS = [];
 import useAuth from "../../hooks/useAuth"; // 🆕 added
 
 const TabLayout = ({
@@ -15,15 +16,20 @@ const TabLayout = ({
   containerClassName = "p-4",
   contentClassName = "py-4",
   fitTabLabels = false,
+  tabTransition = { type: "spring", stiffness: 380, damping: 32 },
+  activeTabIndex,
+  onTabChange,
+  children,
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const isMobile = useIsMobile(768);
+  const isLocalTabs = Number.isInteger(activeTabIndex) && typeof onTabChange === "function";
   const normalizedBasePath = (location.pathname.startsWith("/app/dashboard/finance-dashboard1")
-    ? basePath.replace(/^\/app\/dashboard\/finance-dashboard(?=\/|$)/, "/app/dashboard/finance-dashboard1")
-    : basePath).replace(/\/+$/, "");
+    ? (basePath || location.pathname).replace(/^\/app\/dashboard\/finance-dashboard(?=\/|$)/, "/app/dashboard/finance-dashboard1")
+    : (basePath || location.pathname)).replace(/\/+$/, "");
   const { auth } = useAuth(); // 🆕 get user
-  const userPermissions = auth?.user?.permissions?.permissions || []; // 🆕
+  const userPermissions = auth?.user?.permissions?.permissions || EMPTY_PERMISSIONS;
 
   // 🧠 Filter tabs based on permissions
   const filteredTabs = useMemo(() => {
@@ -40,6 +46,7 @@ const TabLayout = ({
 
   // 🧠 Check if current path is authorized
   const isAuthorized = useMemo(() => {
+    if (isLocalTabs) return true;
     const currentTab = tabs.find((tab) => location.pathname.includes(tab.path));
     if (!currentTab) return true;
     if (!currentTab.permission) return true;
@@ -49,11 +56,12 @@ const TabLayout = ({
     return requiredPermissions.some((permission) =>
       userPermissions.includes(permission)
     );
-  }, [tabs, location.pathname, userPermissions]);
+  }, [tabs, location.pathname, userPermissions, isLocalTabs]);
 
   // Redirect to first allowed default tab if on basePath
   useEffect(() => {
     if (
+      !isLocalTabs &&
       location.pathname === normalizedBasePath &&
       defaultTabPath &&
       filteredTabs.length > 0
@@ -68,19 +76,20 @@ const TabLayout = ({
     normalizedBasePath,
     defaultTabPath,
     filteredTabs,
+    isLocalTabs,
   ]);
 
    useEffect(() => {
-    if (!isAuthorized && filteredTabs.length > 0) {
+    if (!isLocalTabs && !isAuthorized && filteredTabs.length > 0) {
       navigate(`${normalizedBasePath}/${filteredTabs[0].path}`, {
         replace: true,
       });
     }
-  }, [isAuthorized, filteredTabs, navigate, normalizedBasePath]);
+  }, [isAuthorized, filteredTabs, navigate, normalizedBasePath, isLocalTabs]);
 
   // const activeTab = filteredTabs.findIndex((tab) =>
   //   location.pathname.includes(tab.path)
-   const activeTab = filteredTabs.reduce(
+   const routeActiveTab = filteredTabs.reduce(
     (activeIndex, tab, index) =>
       location.pathname.includes(tab.path) &&
       (activeIndex === -1 ||
@@ -89,6 +98,7 @@ const TabLayout = ({
         : activeIndex,
     -1,
   );
+  const activeTab = isLocalTabs ? activeTabIndex : routeActiveTab;
 
   const showTabs =
     //!hideTabsCondition(location.pathname) &&
@@ -108,54 +118,27 @@ const TabLayout = ({
             alignItems: "center",
             gap: 0,
             backgroundColor: "white",
-            borderRadius: 999,
-            border: "none",
-            padding: 7,
-            boxShadow:
-              "0 0 0 1px rgba(16, 24, 40, 0.04), 0 2px 8px rgba(16, 24, 40, 0.08)",
+            borderRadius: 18,
+            border: "1px solid #edf0f5",
+            padding: "7px 4px",
+            boxShadow: "0 2px 8px rgba(16, 24, 40, 0.06)",
             overflowX: isMobile ? "auto" : "hidden",
             scrollbarWidth: "none",
           }}
         >
           {filteredTabs.map((tab, index) => {
             const isActive = index === activeTab;
-            return (
-              <NavLink
-                key={index}
-                to={`${normalizedBasePath}/${tab.path}`}
-                state={location.state}
-                end
-                className={`transition-colors ${
-                  isActive
-                    ? "text-white"
-                    : "text-[#0A2472] hover:text-black hover:bg-[#f2f5fb]"
-                }`}
-                style={{
-                  position: "relative",
-                  flex: isMobile
-                    ? "0 0 auto"
-                    : fitTabLabels
-                      ? "1 1 auto"
-                      : "1 1 0",
-                  minWidth: isMobile ? "max-content" : 0,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: "11px 18px",
-                  minHeight: 40,
-                  borderRadius: 999,
-                  textDecoration: "none",
-                }}
-              >
+            const tabContent = (
+              <>
                 {isActive && (
                   <motion.span
-                    layoutId="tabLayoutActivePill"
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    layoutId={`tabLayoutActivePill-${normalizedBasePath}`}
+                    transition={tabTransition}
                     style={{
                       position: "absolute",
                       inset: 0,
                       backgroundColor: ACTIVE_COLOR,
-                      borderRadius: 999,
+                      borderRadius: 12,
                     }}
                   />
                 )}
@@ -175,6 +158,43 @@ const TabLayout = ({
                 >
                   {tab.label}
                 </span>
+              </>
+            );
+            const tabStyle = {
+                  position: "relative",
+                  flex: isMobile
+                    ? "0 0 auto"
+                    : fitTabLabels
+                      ? "1 1 auto"
+                      : "1 1 0",
+                  minWidth: isMobile ? "max-content" : 0,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "11px 18px",
+                  minHeight: 44,
+                  borderRadius: 16,
+                  border: "1px solid transparent",
+                  borderLeftWidth: 5,
+                  borderLeftColor: isActive ? "transparent" : ACTIVE_COLOR,
+                  textDecoration: "none",
+            };
+
+            return (
+              <NavLink
+                key={tab.path || index}
+                to={isLocalTabs ? location.pathname : `${normalizedBasePath}/${tab.path}`}
+                state={location.state}
+                end={!isLocalTabs}
+                aria-current={isLocalTabs && isActive ? "page" : undefined}
+                onClick={isLocalTabs ? (event) => {
+                  event.preventDefault();
+                  onTabChange(index);
+                } : undefined}
+                className={`transition-colors duration-200 ${isActive ? "text-white hover:brightness-105" : "text-[#0A2472] hover:bg-[#f1f4fa] hover:text-black"}`}
+                style={tabStyle}
+              >
+                {tabContent}
               </NavLink>
             );
           })}
@@ -182,7 +202,7 @@ const TabLayout = ({
       )}
 
       <div className={contentClassName}>
-        <Outlet />
+        {isLocalTabs ? children : <Outlet />}
       </div>
     </div>
   );

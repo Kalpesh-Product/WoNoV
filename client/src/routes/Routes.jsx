@@ -3653,8 +3653,8 @@ export const routes = createBrowserRouter([
                             <VisitorMixBag
                               basePath="/app/dashboard/sales-dashboard/day-pass/mix-bag"
                               ignoreCardPermissions
-                              financeCardStyle
                               closeRoute="/app/dashboard/sales-dashboard/day-pass"
+                              descriptionColor="#94a3b8"
                               allowedCardTypes={["dayPass", "convert"]}
                             />
                           </SidebarDropdown>
@@ -4081,7 +4081,7 @@ export const routes = createBrowserRouter([
                               .value,
                         },
                         {
-                          path: "onboard-new-customers",
+                          path: "client-onboarding",
                           permission:
                             PERMISSIONS
                               .SALES_VERTICAL_WORKATION_ONBOARD_CUSTOMERS_CARD
@@ -4089,6 +4089,13 @@ export const routes = createBrowserRouter([
                         },
                         {
                           path: "overall-summary",
+                          permission:
+                            PERMISSIONS
+                              .SALES_VERTICAL_WORKATION_OVERALL_SUMMARY_CARD
+                              .value,
+                        },
+                        {
+                          path: "client-details",
                           permission:
                             PERMISSIONS
                               .SALES_VERTICAL_WORKATION_OVERALL_SUMMARY_CARD
@@ -4110,10 +4117,30 @@ export const routes = createBrowserRouter([
                               permission,
                             ]}
                           >
-                            {null}
+                            {path === "client-onboarding" ? (
+                              <WorkationClients autoOpenCreate />
+                            ) : path === "client-details" ? (
+                              <WorkationClients />
+                            ) : path === "data" ? (
+                              <VendorTable />
+                            ) : null}
                           </SidebarDropdown>
                         ),
                       })),
+                      {
+                        path: "workation/data/vendor-onboard",
+                        element: (
+                          <SidebarDropdown
+                            permissions={[
+                              PERMISSIONS.SIDEBAR_SALES_DASHBOARD.value,
+                              PERMISSIONS.SALES_VERTICAL_WORKATION.value,
+                              PERMISSIONS.SALES_VERTICAL_WORKATION_DATA_CARD.value,
+                            ]}
+                          >
+                            <Vendor />
+                          </SidebarDropdown>
+                        ),
+                      },
                       ...[
                         {
                           path: "annual-revenue-target",
@@ -4303,7 +4330,7 @@ export const routes = createBrowserRouter([
                       },
                       ...[
                         {
-                          path: "onboard-new-customers",
+                          path: "client-onboarding",
                           permission:
                             PERMISSIONS
                               .SALES_VERTICAL_ALTERNATE_ONBOARD_CUSTOMERS_CARD
@@ -4311,6 +4338,13 @@ export const routes = createBrowserRouter([
                         },
                         {
                           path: "overall-summary",
+                          permission:
+                            PERMISSIONS
+                              .SALES_VERTICAL_ALTERNATE_OVERALL_SUMMARY_CARD
+                              .value,
+                        },
+                        {
+                          path: "client-details",
                           permission:
                             PERMISSIONS
                               .SALES_VERTICAL_ALTERNATE_OVERALL_SUMMARY_CARD
@@ -4339,10 +4373,30 @@ export const routes = createBrowserRouter([
                               permission,
                             ]}
                           >
-                            {null}
+                            {path === "client-onboarding" ? (
+                              <AlternateClients autoOpenCreate />
+                            ) : path === "client-details" ? (
+                              <AlternateClients />
+                            ) : path === "data" ? (
+                              <VendorTable />
+                            ) : null}
                           </SidebarDropdown>
                         ),
                       })),
+                      {
+                        path: "alternate-channel/data/vendor-onboard",
+                        element: (
+                          <SidebarDropdown
+                            permissions={[
+                              PERMISSIONS.SIDEBAR_SALES_DASHBOARD.value,
+                              PERMISSIONS.SALES_VERTICAL_ALTERNATE_CHANNEL.value,
+                              PERMISSIONS.SALES_VERTICAL_ALTERNATE_DATA_CARD.value,
+                            ]}
+                          >
+                            <Vendor />
+                          </SidebarDropdown>
+                        ),
+                      },
                       ...[
                         {
                           path: "annual-revenue-target",
@@ -7698,7 +7752,7 @@ export const routes = createBrowserRouter([
                       },
                       {
                         path: "external-clients", // Page with table showing a list of all visitors
-                        element: <ExternalClients />,
+                        element: <ExternalClients tableTitle="" showVisitStatusTabs />,
                         index: true,
                       },
                       {
@@ -7711,7 +7765,7 @@ export const routes = createBrowserRouter([
                     path: "mix-bag",
                     element: (
                       <PerformancePermissionRoute
-                        element={<VisitorMixBag />}
+                        element={<VisitorMixBag titleColor="#111827" />}
                         permissions={[PERMISSIONS.VISITORS_MIX_BAG]}
                       />
                     ),

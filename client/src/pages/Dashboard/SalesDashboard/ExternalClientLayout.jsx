@@ -56,6 +56,8 @@ const ExternalClientLayout = () => {
       basePath={fullBasePath}
       defaultTabPath="client-details"
       tabs={tabs}
+      containerClassName="external-client-tab-layout"
+      contentClassName="external-client-tab-content"
     />
   );
 };

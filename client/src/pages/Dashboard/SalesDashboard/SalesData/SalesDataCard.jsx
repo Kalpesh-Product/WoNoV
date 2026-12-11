@@ -30,6 +30,7 @@ const tabs = [
     <TabLayout
       basePath="/app/dashboard/sales-dashboard/data"
       defaultTabPath="asset-list"
+      contentClassName="pt-8 pb-4"
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("vendor/")}
     />

@@ -80,6 +80,7 @@ const AgTableComponent = React.memo(
     titleRightContent,
     handleClick,
     buttonTitle,
+/*  */    buttonIcon,
     exportButtonExternalStyles,
     headerActions,
     summaryContent,
@@ -123,6 +124,11 @@ const AgTableComponent = React.memo(
     processExportCell,
     loading = false,
     skeletonRowCount = 6,
+    containerClassName = "",
+    useMeetingTableCard = true,
+    searchAlignment = "right",
+    exportButtonVariant = "primary",
+    titleDivider = false,
   }) => {
     const borderedSectionTitle = useContext(TableHeaderBorderContext);
     const hideToolbarDivider = shouldHideTableHeaderDivider(
@@ -200,13 +206,20 @@ const AgTableComponent = React.memo(
 
     useEffect(() => {
       if (!normalizedToolbarTabs.length) return undefined;
-      const frameId = requestAnimationFrame(updateToolbarTabIndicator);
+      const frameId = requestAnimationFrame(() => {
+        const activeTabNode = toolbarTabRefs.current[selectedToolbarTab];
+        const tabScroller = activeTabNode?.parentElement;
+        if (activeTabNode && tabScroller) {
+          tabScroller.scrollLeft = Math.max(0, activeTabNode.offsetLeft - (tabScroller.clientWidth - activeTabNode.offsetWidth) / 2);
+        }
+        updateToolbarTabIndicator();
+      });
       window.addEventListener("resize", updateToolbarTabIndicator);
       return () => {
         cancelAnimationFrame(frameId);
         window.removeEventListener("resize", updateToolbarTabIndicator);
       };
-    }, [normalizedToolbarTabs, updateToolbarTabIndicator]);
+    }, [normalizedToolbarTabs, selectedToolbarTab, updateToolbarTabIndicator]);
 
     useEffect(() => {
       if (
@@ -281,6 +294,7 @@ const AgTableComponent = React.memo(
       headerActions,
       searchRowActions,
       buttonTitle,
+      buttonIcon,
       advancedFilterAction,
       exportAction,
       exportData,
@@ -530,12 +544,12 @@ const AgTableComponent = React.memo(
           sx={{
             width: 36,
             height: 36,
-            border: "1px solid #0A2472",
+            border: `1px solid ${exportButtonVariant === "light" ? "#dfe6ef" : "#0A2472"}`,
             borderRadius: "12px",
-            bgcolor: "#0A2472",
-            color: "#fff",
+            bgcolor: exportButtonVariant === "light" ? "#fff" : "#0A2472",
+            color: exportButtonVariant === "light" ? "#0A2472" : "#fff",
             boxShadow: "0 1px 3px rgba(15, 23, 42, 0.12)",
-            "&:hover": { bgcolor: "#081d5b" },
+            "&:hover": { bgcolor: exportButtonVariant === "light" ? "#f5f8ff" : "#081d5b" },
           }}
           className={exportButtonExternalStyles}
         >
@@ -614,13 +628,16 @@ const AgTableComponent = React.memo(
 
     return (
       <div
-        className={`w-full min-w-0 max-w-full border-b-[1px] border-borderGray ${
+        className={`${useMeetingTableCard ? "meeting-table-card" : ""} ${titleDivider ? "meeting-table-card--title-divider" : ""} ${containerClassName} w-full min-w-0 max-w-full ${
           fillAvailableHeight ? "flex flex-col flex-1 min-h-0" : ""
         }`}
       >
         {!hideTitle && tableTitle && (
           titleCenterContent ? (
-            <div className="meeting-table-main-heading grid grid-cols-1 items-center gap-3 pb-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <div
+              className="meeting-table-main-heading grid grid-cols-1 items-center gap-3 pb-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+              style={titleDivider ? { borderBottom: "1px solid #e5ebf3" } : undefined}
+            >
               <span className="font-pmedium text-title uppercase text-primary">
                 {tableTitle}
               </span>
@@ -628,7 +645,10 @@ const AgTableComponent = React.memo(
               <div className="justify-self-end">{titleRightContent}</div>
             </div>
           ) : (
-            <div className="meeting-table-main-heading flex flex-wrap items-center justify-between gap-3 pb-4">
+            <div
+              className="meeting-table-main-heading flex flex-wrap items-center justify-between gap-3 pb-4"
+              style={titleDivider ? { borderBottom: "1px solid #e5ebf3" } : undefined}
+            >
               <span className="font-pmedium text-title uppercase text-primary">
                 {tableTitle}
               </span>
@@ -668,7 +688,19 @@ const AgTableComponent = React.memo(
             data-stacked={stackToolbar || undefined}
             data-compact={compactToolbar || undefined}
             data-has-tabs={normalizedToolbarTabs.length > 0 || undefined}
+            data-has-date-controls={
+              showTableControls &&
+              (toolbarDateControls !== undefined || dateControlsEnabled)
+                ? "true"
+                : undefined
+            }
             className={`table-toolbar grid w-full min-w-0 max-w-full items-center bg-[#f5f7fa] py-2 ${compactToolbar ? "gap-2" : "gap-3"}`}
+            style={{
+              ...(searchAlignment === "left" && !stackToolbar && !normalizedToolbarTabs.length
+                ? { gridTemplateColumns: "minmax(180px, 280px) minmax(0, 1fr) auto" }
+                : {}),
+              ...(titleDivider ? { borderTop: 0, borderRadius: 0, marginTop: 0 } : {}),
+            }}
           >
             {normalizedToolbarTabs.length > 0 ? (
               <div
@@ -677,9 +709,23 @@ const AgTableComponent = React.memo(
                 role="tablist"
                 aria-label="Table status filters"
               >
+                {showTableControls && search && (
+                  <TextField
+                    label="Search"
+                    variant="outlined"
+                    size="small"
+                    value={searchQuery}
+                    onChange={handleSearch}
+                    placeholder="Search"
+                    sx={{ width: "100%", maxWidth: compactToolbar ? 210 : 280, minWidth: 0 }}
+                    InputProps={{
+                      startAdornment: <IoIosSearch size={20} style={{ marginRight: 8 }} />,
+                    }}
+                  />
+                )}
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute rounded-xl bg-[#0A2472] shadow-md shadow-[#0A2472]/40 transition-all duration-500 ease-out"
+                  className="pointer-events-none absolute rounded-xl bg-[#0A2472] shadow-md shadow-[#0A2472]/40 transition-all duration-700 ease-in-out"
                   style={{
                     left: toolbarTabIndicator.left,
                     top: toolbarTabIndicator.top,
@@ -715,7 +761,12 @@ const AgTableComponent = React.memo(
                 })}
               </div>
             ) : showTableControls && search ? (
-              <div className="table-toolbar-search flex min-w-0 flex-wrap items-center gap-3">
+              <div
+                className="table-toolbar-search flex min-w-0 flex-wrap items-center gap-3"
+                style={searchAlignment === "left" && !stackToolbar && !normalizedToolbarTabs.length
+                  ? { gridColumn: 1, width: "100%", justifySelf: "start" }
+                  : undefined}
+              >
                 <TextField
                   label="Search"
                   variant="outlined"
@@ -778,24 +829,33 @@ const AgTableComponent = React.memo(
             <div
               ref={toolbarActionsRef}
               className={`table-toolbar-actions flex w-max min-w-0 max-w-full flex-wrap items-center justify-end justify-self-end ${compactToolbar ? "gap-2" : "gap-4"}`}
+              style={searchAlignment === "left" && !stackToolbar && !normalizedToolbarTabs.length
+                ? { gridColumn: 3 }
+                : undefined}
             >
-              {normalizedToolbarTabs.length > 0 && showTableControls && search && (
+              {normalizedToolbarTabs.length > 0 && (
                 <TextField
-                  label="Search"
-                  variant="outlined"
+                  select
                   size="small"
-                  value={searchQuery}
-                  onChange={handleSearch}
-                  placeholder="Search"
-                  sx={{ width: "100%", maxWidth: compactToolbar ? 160 : 180, minWidth: 0 }}
-                  InputProps={{
-                    startAdornment: <IoIosSearch size={20} style={{ marginRight: 8 }} />,
+                  label="Select Filter"
+                  value={selectedToolbarTab}
+                  onChange={(event) => {
+                    setInternalToolbarTab(event.target.value);
+                    onToolbarTabChange?.(event.target.value);
                   }}
-                />
+                  className="table-toolbar-filter-select shrink-0"
+                  sx={{ width: 220, backgroundColor: "#fff" }}
+                  SelectProps={{ MenuProps: { PaperProps: { sx: { maxHeight: 280 } } } }}
+                >
+                  {normalizedToolbarTabs.map((tab) => (
+                    <MenuItem key={tab.value} value={tab.value}>{tab.label}</MenuItem>
+                  ))}
+                </TextField>
               )}
               {buttonTitle && (
                 <PrimaryButton
                   title={buttonTitle}
+                  icon={buttonIcon}
                   handleSubmit={handleClick}
                   disabled={disabled}
                 />

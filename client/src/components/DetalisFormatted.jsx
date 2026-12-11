@@ -1,4 +1,4 @@
-const DetalisFormatted = ({ title, detail, gap, upperCase = false }) => {
+const DetalisFormatted = ({ title, detail, gap, upperCase = false, detailClassName = "" }) => {
   return (
     <div>
       <span className={`text-content flex items-start w-full`}>
@@ -8,7 +8,7 @@ const DetalisFormatted = ({ title, detail, gap, upperCase = false }) => {
         <span
           className={`${
             upperCase ? "uppercase" : ""
-          } text-content flex flex-col gap-2 items-start w-full justify-start pl-4`}>
+          } text-content flex flex-col gap-2 items-start w-full justify-start pl-4 ${detailClassName}`}>
           {detail || "—"}
         </span>
       </span>

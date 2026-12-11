@@ -1,7 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import AgTable from "../../../components/AgTable";
-import PrimaryButton from "../../../components/PrimaryButton";
-import MuiModal from "../../../components/MuiModal";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import { Controller, useForm } from "react-hook-form";
 import { MenuItem, TextField } from "@mui/material";
 import AdminLoadingSkeleton from "./AdminLoadingSkeleton";
@@ -13,10 +12,10 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import { HiOutlinePencilSquare } from "react-icons/hi2";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { MdOutlineRemoveRedEye, MdOutlineEventNote, MdOutlineSend } from "react-icons/md";
+import { Add } from "@mui/icons-material";
 import humanDate from "../../../utils/humanDateForamt";
 import { queryClient } from "../../../main";
-import PageFrame from "../../../components/Pages/PageFrame";
 import usePageDepartment from "../../../hooks/usePageDepartment";
 
 const HousekeepingTeamMembersSchedule = () => {
@@ -433,37 +432,52 @@ const HousekeepingTeamMembersSchedule = () => {
 
   return (
     <div>
-      <PageFrame>
-        {isUnitsPending ? (
-          <AdminLoadingSkeleton variant="table" />
-        ) : isSuccess && unitsData.length > 0 ? (
-          <AgTable
-            search
-            tableTitle="Housekeeping Weekly Rotation Schedule"
-            buttonTitle="Assign Housekeeping Member"
-            data={unitsData}
-            columns={unitColumns}
-            handleClick={handleAddUser}
-          />
-        ) : (
-          <p className="text-center text-gray-500">No units found.</p>
-        )}
-      </PageFrame>
+      <AgTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        searchAlignment="left"
+        titleDivider
+        loading={isUnitsPending}
+        search
+        tableTitle="Housekeeping Weekly Rotation Schedule"
+        buttonTitle="Assign Housekeeping Member"
+        buttonIcon={Add}
+        exportData
+        exportButtonVariant="light"
+        data={unitsData}
+        columns={unitColumns}
+        handleClick={handleAddUser}
+      />
 
-      <MuiModal
+      <CommonManageModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={`${
+        title={
           modalMode === "add"
-            ? "Assign weekly schedule"
+            ? "Assign Weekly Schedule"
             : modalMode === "view"
-            ? "Schedule details"
-            : "Assign primary unit"
-        }`}
+              ? "Schedule Details"
+              : "Assign Primary Unit"
+        }
+        mode={modalMode === "view" ? "view" : "edit"}
+        headerIcon={modalMode === "view" ? MdOutlineRemoveRedEye : HiOutlinePencilSquare}
+        sectionIcon={MdOutlineEventNote}
+        viewSectionTitle="Schedule Information"
+        formSectionTitle={modalMode === "add" ? "Assign Weekly Schedule" : "Assign Primary Unit"}
+        formId={modalMode === "add" ? "housekeeping-weekly-schedule-form" : "housekeeping-primary-unit-form"}
+        submitLabel="Submit"
+        submitIcon={MdOutlineSend}
+        submitDisabled={modalMode === "add" ? isAssignMemberPending : isAssignPrimary}
+        onReset={() => {
+          if (modalMode === "add") reset();
+          else primaryReset();
+        }}
+        viewWidthClass="w-[min(94vw,980px)]"
+        viewHeightClass="h-auto max-h-[90vh]"
       >
         {modalMode === "add" && (
           <div>
             <form
+              id="housekeeping-weekly-schedule-form"
               onSubmit={handleSubmit(handleFormSubmit)}
               className="flex flex-col gap-4"
             >
@@ -615,14 +629,6 @@ const HousekeepingTeamMembersSchedule = () => {
                   )}
                 </div>
               </div>
-              <div className=" w-full">
-                <PrimaryButton
-                  title="Submit"
-                  externalStyles={"w-full"}
-                  isLoading={isAssignMemberPending}
-                  disabled={isAssignMemberPending}
-                />
-              </div>
             </form>
           </div>
         )}
@@ -718,6 +724,7 @@ const HousekeepingTeamMembersSchedule = () => {
         {modalMode === "edit" && selectedUser && (
           <>
             <form
+              id="housekeeping-primary-unit-form"
               onSubmit={handleAddPrimary(onSubmit)}
               className="grid grid-cols-1 gap-4"
             >
@@ -793,16 +800,10 @@ const HousekeepingTeamMembersSchedule = () => {
                 )}
               />
 
-              <PrimaryButton
-                type={"submit"}
-                title={"Submit"}
-                isLoading={isAssignPrimary}
-                disabled={isAssignPrimary}
-              />
             </form>
           </>
         )}
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

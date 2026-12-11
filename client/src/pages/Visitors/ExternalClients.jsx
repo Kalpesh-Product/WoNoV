@@ -11,6 +11,7 @@ import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import humanTime from "../../utils/humanTime";
 import DetalisFormatted from "../../components/DetalisFormatted";
 import MuiModal from "../../components/MuiModal";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import { Controller, useForm } from "react-hook-form";
 import { Chip, MenuItem, TextField } from "@mui/material";
 import { DatePicker, TimePicker } from "@mui/x-date-pickers";
@@ -22,7 +23,6 @@ import { toast } from "sonner";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
 import ThreeDotMenu from "../../components/ThreeDotMenu";
 import { inrFormat } from "../../utils/currencyFormat";
-import PageFrame from "../../components/Pages/PageFrame";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
 import useAuth from "../../hooks/useAuth";
 import UploadFileInput from "../../components/UploadFileInput";
@@ -34,6 +34,34 @@ import {
 } from "../../constants/pagination";
 
 import { useSearchParams } from "react-router-dom";
+import SummaryCards from "../../components/SummaryCards";
+import { GroupsOutlined, LoginOutlined, LogoutOutlined, MeetingRoomOutlined, WbSunnyOutlined } from "@mui/icons-material";
+import { FormSection } from "../../components/Forms/FormLayout";
+import { MdOutlinePerson, MdOutlineBusinessCenter, MdOutlineEventNote, MdOutlinePayments, MdOutlineReplay, MdOutlineVerifiedUser } from "react-icons/md";
+import { IoMdClose } from "react-icons/io";
+
+const VISIT_STATUS_TABS = [
+  { label: "All", value: "all" },
+  { label: "Half Day Pass", value: "half-day" },
+  { label: "Full Day Pass", value: "full-day" },
+  { label: "Meeting Room", value: "meeting-room" },
+  { label: "Checked-In", value: "check-in" },
+  { label: "Checked-Out", value: "check-out" },
+];
+
+const ExternalClientDetailSection = ({ title, icon, isEditing, children }) =>
+  isEditing ? (
+    children
+  ) : (
+    <FormSection
+      title={title}
+      icon={icon}
+      fullWidth
+      bodyClassName="!grid !grid-cols-1 !gap-3 !p-4"
+    >
+      {children}
+    </FormSection>
+  );
 
 const getStateName = (stateValue) => {
   if (!stateValue) return "N/A";
@@ -52,6 +80,7 @@ const ExternalClients = ({
   filterToDayPass = false,
   financeStatusMenu = false,
   financeView = false,
+  showVisitStatusTabs = false,
 }) => {
   const axios = useAxiosPrivate();
   const navigate = useNavigate();
@@ -93,6 +122,7 @@ const ExternalClients = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [selectedVisitor, setSelectedVisitor] = useState([]);
+  const [activeVisitStatus, setActiveVisitStatus] = useState("all");
   const [isEditing, setIsEditing] = useState(false);
   const [openPaymentModal, setOpenPaymentModal] = useState(false);
   const [paymentVisitor, setPaymentVisitor] = useState(null);
@@ -304,6 +334,42 @@ const ExternalClients = ({
     setIsEditing(!isEditing);
   };
 
+  const resetEditVisitorForm = () => {
+    if (!selectedVisitor) return;
+    reset({
+      id: selectedVisitor?.mongoId,
+      firstName: selectedVisitor.firstName || "",
+      lastName: selectedVisitor.lastName || "",
+      name: `${selectedVisitor.firstName || ""} ${selectedVisitor.lastName || ""}`.trim(),
+      address: selectedVisitor.address || "",
+      email: selectedVisitor.email || "",
+      phoneNumber: selectedVisitor.phoneNumber || "",
+      purposeOfVisit: selectedVisitor.purposeOfVisit || "",
+      toMeet: selectedVisitor.toMeet || "",
+      checkIn: selectedVisitor.checkIn || "",
+      checkInBy: selectedVisitor.checkInBy || "",
+      checkOut: selectedVisitor.checkOut || "",
+      checkOutBy: selectedVisitor.checkOutBy || "",
+      dateOfVisit: selectedVisitor.dateOfVisit ? dayjs(selectedVisitor.dateOfVisit) : null,
+      checkInRaw: selectedVisitor.checkInRaw ? dayjs(selectedVisitor.checkInRaw) : null,
+      checkOutRaw: selectedVisitor.checkOutRaw ? dayjs(selectedVisitor.checkOutRaw) : null,
+      paymentStatus: selectedVisitor.paymentStatus || "",
+      brandName: selectedVisitor.brandName || "",
+      registeredClientCompany: selectedVisitor.registeredClientCompany || "",
+      gender: selectedVisitor.gender || "",
+      state: selectedVisitor.state || "",
+      city: selectedVisitor.city || "",
+      sector: selectedVisitor.sector || "",
+      gstNumber: selectedVisitor.gstNumber || "",
+      gstFile: selectedVisitor.gstFile || "",
+      panNumber: selectedVisitor.panNumber || "",
+      panFile: selectedVisitor.panFile || "",
+      idType: selectedVisitor.idType || "",
+      idNumber: selectedVisitor.idNumber || "",
+      otherFile: selectedVisitor.otherFile || "",
+    });
+  };
+
   const { mutate, isPending } = useMutation({
     mutationFn: async (updatedData) => {
       const response = await axios.patch(
@@ -421,7 +487,7 @@ const ExternalClients = ({
           queryKey: ["meetings-revenue"],
         });
         navigate(
-          "/app/dashboard/finance-dashboard/billing/client-invoicing/meeting-revenue-invoicing",
+          "/app/dashboard/finance-dashboard/billing/client-invoicing/day-pass-revenue-invoicing",
         );
       }
     },
@@ -488,6 +554,37 @@ const ExternalClients = ({
     }
     return value || "";
   };
+  const externalClientSummary = useMemo(() => {
+    const clients = visitorsData.filter((visitor) => hasRole(visitor, "Client"));
+    const uniqueClients = financeView
+      ? clients
+      : Array.from(new Map(clients.map((client) => [String(client._id), client])).values());
+
+    const rows = uniqueClients.map((client) => {
+      const latestVisit = (client?.externalVisits || [])
+        .filter((visit) => {
+          const roles = Array.isArray(visit?.visitorRoles) ? visit.visitorRoles : [];
+          return visit?.visitorFlag === "Client" || roles.includes("Client") ||
+            ["Meeting", "Full-Day Pass", "Half-Day Pass"].includes(visit?.visitorType);
+        })
+        .sort((a, b) => new Date(b?.checkIn || b?.dateOfVisit || b?.createdAt || 0) - new Date(a?.checkIn || a?.dateOfVisit || a?.createdAt || 0))[0] || null;
+      return {
+        type: normalizeVisitorType(latestVisit?.visitorType || client?.visitorType || client?.purposeOfVisit),
+        isMeeting: isMeetingVisit(latestVisit || client),
+        checkIn: latestVisit?.checkIn || client?.checkIn,
+        checkOut: latestVisit?.checkOut ?? client?.checkOut,
+      };
+    });
+
+    return {
+      total: rows.length,
+      halfDay: rows.filter((row) => row.type === "Half-Day Pass").length,
+      fullDay: rows.filter((row) => row.type === "Full-Day Pass").length,
+      meetingRoom: rows.filter((row) => row.isMeeting).length,
+      checkedIn: rows.filter((row) => row.checkIn && !row.checkOut).length,
+      checkedOut: rows.filter((row) => row.checkOut).length,
+    };
+  }, [visitorsData, financeView]);
   const isPaymentCompleted = (status) => {
     if (typeof status === "boolean") return status;
     if (!status) return false;
@@ -1014,6 +1111,37 @@ const ExternalClients = ({
     resetPaymentForm();
   };
 
+  const handleResetPaymentForm = () => {
+    if (!paymentVisitor) return;
+
+    let defaultAmount = paymentVisitor.rawPaymentAmount;
+    const normalizedVisitorType = normalizeVisitorType(
+      paymentVisitor.visitorType || paymentVisitor.purposeOfVisit,
+    );
+    if (!defaultAmount || defaultAmount === 0) {
+      if (normalizedVisitorType === "Full-Day Pass") {
+        defaultAmount =
+          paymentVisitor.buildingName === "Dempo Trade Centre" ? 750 : 850;
+      } else if (normalizedVisitorType === "Half-Day Pass") {
+        defaultAmount = 500;
+      }
+    }
+
+    resetPaymentForm({
+      paymentAmount: defaultAmount || "",
+      gstAmount: paymentVisitor.gstAmount ?? "",
+      discountAmount: paymentVisitor.discountAmount ?? "",
+      discountPercentage: paymentVisitor.discountPercentage ?? "",
+      finalAmount: paymentVisitor.finalAmount ?? "",
+      paymentType:
+        paymentVisitor.paymentMode && paymentVisitor.paymentMode !== "N/A"
+          ? paymentVisitor.paymentMode
+          : "",
+      paymentStatus: paymentVisitor.paymentStatus || "",
+      paymentProof: "",
+    });
+  };
+
   useEffect(() => {
     const taxableAmount = watchedPaymentAmount - watchedDiscountAmount;
     const gstAmount = Number((taxableAmount * 0.18).toFixed(2));
@@ -1034,11 +1162,29 @@ const ExternalClients = ({
   }, [watchedPaymentAmount, watchedDiscountAmount, setPaymentValue]);
 
   return (
-    <div>
-      <PageFrame>
+    <div className="flex min-w-0 w-full max-w-full flex-col gap-8">
+      {showVisitStatusTabs && (
+        <SummaryCards
+          columns={6}
+          cards={[
+            { label: "Total Clients", value: externalClientSummary.total, color: "#1E3D73", icon: GroupsOutlined, iconBackground: "#EAF1FF" },
+            { label: "Half Day Pass", value: externalClientSummary.halfDay, color: "#1E3D73", icon: WbSunnyOutlined, iconBackground: "#EAF1FF" },
+            { label: "Full Day Pass", value: externalClientSummary.fullDay, color: "#1E3D73", icon: WbSunnyOutlined, iconBackground: "#EAF1FF" },
+            { label: "Meeting Room", value: externalClientSummary.meetingRoom, color: "#1E3D73", icon: MeetingRoomOutlined, iconBackground: "#EAF1FF" },
+            { label: "Checked-In", value: externalClientSummary.checkedIn, color: "#1E3D73", icon: LoginOutlined, iconBackground: "#EAF1FF" },
+            { label: "Checked-Out", value: externalClientSummary.checkedOut, color: "#1E3D73", icon: LogoutOutlined, iconBackground: "#EAF1FF" },
+          ]}
+        />
+      )}
+      <div className="min-w-0 w-full max-w-full overflow-x-auto">
         <YearWiseTable
+          containerClassName={`meeting-reports-table book-meetings-table manage-visitors-table ${
+            filterToDayPass
+              ? "visitor-team-members-table day-pass-external-clients-table"
+              : ""
+          }`}
           search={true}
-          tableTitle={tableTitle}
+          tableTitle={tableTitle || "External Visitors"}
           dateColumn={"dateOfVisit"}
           initialDateRange={initialClientDateRange}
           onDateFilterChange={handleClientDateFilterChange}
@@ -1240,11 +1386,33 @@ const ExternalClients = ({
                   ? isDayPassVisitor(item?.purposeOfVisit) ||
                     isDayPassVisitor(item?.visitorType)
                   : true,
-              ),
+              )
+              .filter((item) => {
+                if (!showVisitStatusTabs || activeVisitStatus === "all") {
+                  return true;
+                }
+                if (activeVisitStatus === "half-day") {
+                  return item.visitorType === "Half-Day Pass";
+                }
+                if (activeVisitStatus === "full-day") {
+                  return item.visitorType === "Full-Day Pass";
+                }
+                if (activeVisitStatus === "meeting-room") {
+                  return isMeetingVisit(item);
+                }
+                if (activeVisitStatus === "check-in") {
+                  return item.checkInRaw && !item.checkOutRaw;
+                }
+                return Boolean(item.checkOutRaw);
+              }),
           ]}
           columns={visitorsColumns}
           handleClick={handleAddAsset}
-          exportData={financeStatusMenu}
+          exportData={financeStatusMenu || showVisitStatusTabs || filterToDayPass}
+          exportButtonVariant="light"
+          toolbarTabs={showVisitStatusTabs ? VISIT_STATUS_TABS : undefined}
+          activeToolbarTab={showVisitStatusTabs ? activeVisitStatus : undefined}
+          onToolbarTabChange={setActiveVisitStatus}
           serverPagination={financeView}
           pageSizeOptions={PAGE_SIZE_OPTIONS}
           paginationPageSize={pagination.limit}
@@ -1263,18 +1431,25 @@ const ExternalClients = ({
           serverSearch={financeView}
           searchValue={visitorSearch}
           onSearchChange={handleVisitorSearchChange}
+          rowHeight={46}
+          hideHeaderDivider
         />
-      </PageFrame>
-      <MuiModal
+      </div>
+      <CommonManageModal
         open={isModalOpen}
         onClose={handleCloseModal}
-        title={"Visitor Detail"}
+        onReset={resetEditVisitorForm}
+        formId="external-visitor-edit-form"
+        submitLabel={isPending ? "Saving..." : "Update Visitor"}
+        submitDisabled={isPending}
+        mode={isEditing ? "edit" : "view"}
       >
         <div className="flex flex-col gap-4">
-          <form onSubmit={handleSubmit(submit)}>
+          <form id="external-visitor-edit-form" onSubmit={handleSubmit(submit)}>
             {!isVisitorsData ? (
-              <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-1 lg:grid-cols-1 gap-4">
-                {!isEditing && <div className="font-bold">Client Details</div>}
+              <div className="flex flex-col gap-3">
+                <ExternalClientDetailSection title="Client Details" icon={MdOutlinePerson} isEditing={isEditing}>
+                <div className="grid grid-cols-1 gap-4">
                 {/* First Name */}
                 {isEditing ? (
                   <Controller
@@ -1401,12 +1576,10 @@ const ExternalClients = ({
                   </>
                 )}
 
-                {!isEditing && (
-                  <>
-                    <br />
-                    <div className="font-bold">Company Details</div>
-                  </>
-                )}
+                </div>
+                </ExternalClientDetailSection>
+                <ExternalClientDetailSection title="Company Details" icon={MdOutlineBusinessCenter} isEditing={isEditing}>
+                <div className="grid grid-cols-1 gap-4">
                 {/* Brand name */}
                 {isEditing ? (
                   <Controller
@@ -1463,8 +1636,13 @@ const ExternalClients = ({
                       title="Sector"
                       detail={selectedVisitor.sector}
                     />
-                    <br />
-                    <div className="font-bold">GST</div>
+                  </>
+                )}
+                </div>
+                </ExternalClientDetailSection>
+                <ExternalClientDetailSection title="GST" icon={MdOutlineBusinessCenter} isEditing={isEditing}>
+                {!isEditing && (
+                  <>
                     <DetalisFormatted
                       title="GST Number"
                       detail={selectedVisitor.gstNumber}
@@ -1473,8 +1651,12 @@ const ExternalClients = ({
                       title="Upload File"
                       detail={renderFileLink(selectedVisitor.gstFile)}
                     />
-                    <br />
-                    <div className="font-bold">Verification</div>
+                  </>
+                )}
+                </ExternalClientDetailSection>
+                <ExternalClientDetailSection title="Verification" icon={MdOutlineVerifiedUser} isEditing={isEditing}>
+                {!isEditing && (
+                  <>
                     <DetalisFormatted
                       title="ID Type"
                       detail={selectedVisitor.idType}
@@ -1489,13 +1671,10 @@ const ExternalClients = ({
                     />
                   </>
                 )}
+                </ExternalClientDetailSection>
 
-                {!isEditing && (
-                  <>
-                    <br />
-                    <div className="font-bold">Others</div>
-                  </>
-                )}
+                <ExternalClientDetailSection title="Others" icon={MdOutlineEventNote} isEditing={isEditing}>
+                <div className="grid grid-cols-1 gap-4">
 
                 {/* date of visit */}
                 {isEditing ? (
@@ -1712,38 +1891,36 @@ const ExternalClients = ({
                       title="Checkout By"
                       detail={selectedVisitor?.checkOutBy}
                     />
-                    <br />
-                    {/* payment details */}
+                  </>
+                )}
+              </div>
+                </ExternalClientDetailSection>
+                {!isEditing && (
+                  <FormSection title="Payment Details" icon={MdOutlinePayments} fullWidth bodyClassName="!grid !grid-cols-1 !gap-3 !p-4">
                     {selectedVisitor.isMeeting ? (
                       <MeetingPaymentDetails revenue={selectedVisitor.meetingPaymentDetails} showFinanceDetails={false} />
                     ) : (
                       <DayPassPaymentDetails revenue={selectedVisitor.paymentDetails} showFinanceDetails={false} />
                     )}
-                  </>
+                  </FormSection>
                 )}
               </div>
             ) : (
               []
             )}
 
-            {isEditing && (
-              <PrimaryButton
-                disabled={isPending}
-                title={isPending ? "Saving..." : "Save"}
-                className="mt-2 w-full"
-                type="submit"
-              />
-            )}
           </form>
         </div>
-      </MuiModal>
+      </CommonManageModal>
       <MuiModal
         open={openPaymentModal}
         onClose={handleClosePaymentModal}
-        title={"Update Payment Details"}
+        hideHeader
+        widthClass="w-[min(94vw,760px)]"
+        contentClassName="flex min-h-0 flex-auto flex-col overflow-hidden p-0"
       >
         <form
-          className="flex flex-col gap-4"
+          className="flex min-h-0 flex-auto flex-col overflow-hidden border-t-4 border-[#1E3D73]"
           onSubmit={handlePaymentSubmit((data) => {
             if (!paymentVisitor?.mongoId) {
               toast.error("Payment details are not linked with this visitor");
@@ -1779,153 +1956,191 @@ const ExternalClients = ({
             updatePayment(formData);
           })}
         >
-          <div className="flex gap-4 items-center">
-            <Controller
-              name="paymentAmount"
-              control={paymentControl}
-              rules={{ required: "Amount is required" }}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  label="Amount"
-                  type="number"
-                  size="small"
-                  fullWidth
-                  error={!!paymentErrors.paymentAmount}
-                  helperText={paymentErrors.paymentAmount?.message}
+          <header className="flex shrink-0 items-center gap-3 border-b-2 border-[#c4c9d1] bg-white px-4 py-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
+              <MdOutlinePayments aria-hidden="true" size={20} />
+            </div>
+            <h2 className="text-[1.35rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]">
+              Update Payment Details
+            </h2>
+            <button
+              type="button"
+              aria-label="Close payment details"
+              onClick={handleClosePaymentModal}
+              className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors hover:bg-[#fee2e2] hover:text-[#dc2626]"
+            >
+              <IoMdClose size={19} />
+            </button>
+          </header>
+
+          <div className="min-h-0 flex-auto space-y-4 overflow-y-auto bg-white p-5">
+            <FormSection
+              title="Payment Details"
+              icon={MdOutlinePayments}
+              fullWidth
+              bodyClassName="!grid !grid-cols-1 !gap-4 !p-4"
+            >
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Controller
+                  name="paymentAmount"
+                  control={paymentControl}
+                  rules={{ required: "Amount is required" }}
+                  render={({ field }) => (
+                    <TextField
+                      {...field}
+                      label="Amount"
+                      type="number"
+                      size="small"
+                      fullWidth
+                      error={!!paymentErrors.paymentAmount}
+                      helperText={paymentErrors.paymentAmount?.message}
+                    />
+                  )}
                 />
-              )}
-            />
-            <Controller
-              name="gstAmount"
-              control={paymentControl}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  disabled
-                  label="GST Amount (18%)"
-                  type="number"
-                  size="small"
-                  fullWidth
-                  error={!!paymentErrors.gstAmount}
-                  helperText={paymentErrors.gstAmount?.message}
+                <Controller
+                  name="gstAmount"
+                  control={paymentControl}
+                  render={({ field }) => (
+                    <TextField
+                      {...field}
+                      disabled
+                      label="GST Amount (18%)"
+                      type="number"
+                      size="small"
+                      fullWidth
+                      error={!!paymentErrors.gstAmount}
+                      helperText={paymentErrors.gstAmount?.message}
+                    />
+                  )}
                 />
-              )}
-            />
+                <Controller
+                  name="discountAmount"
+                  control={paymentControl}
+                  render={({ field }) => (
+                    <TextField
+                      {...field}
+                      label="Discount Amount"
+                      type="number"
+                      size="small"
+                      fullWidth
+                      error={!!paymentErrors.discountAmount}
+                      helperText={paymentErrors.discountAmount?.message}
+                    />
+                  )}
+                />
+                <Controller
+                  name="discountPercentage"
+                  control={paymentControl}
+                  render={({ field }) => (
+                    <TextField
+                      {...field}
+                      disabled
+                      label="Discount %"
+                      type="number"
+                      size="small"
+                      fullWidth
+                      error={!!paymentErrors.discountPercentage}
+                      helperText={paymentErrors.discountPercentage?.message}
+                    />
+                  )}
+                />
+                <div className="sm:col-span-2">
+                  <Controller
+                    name="finalAmount"
+                    control={paymentControl}
+                    render={({ field }) => (
+                      <TextField
+                        {...field}
+                        disabled
+                        label="Final Amount"
+                        type="number"
+                        size="small"
+                        fullWidth
+                        error={!!paymentErrors.finalAmount}
+                        helperText={paymentErrors.finalAmount?.message}
+                      />
+                    )}
+                  />
+                </div>
+                <Controller
+                  name="paymentType"
+                  control={paymentControl}
+                  render={({ field }) => (
+                    <TextField
+                      {...field}
+                      size="small"
+                      label="Payment Type"
+                      select
+                      fullWidth
+                    >
+                      <MenuItem value="" disabled>
+                        Select Payment Type
+                      </MenuItem>
+                      {paymentModes.map((p) => (
+                        <MenuItem key={p} value={p}>
+                          {p}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  )}
+                />
+                <Controller
+                  name="paymentStatus"
+                  control={paymentControl}
+                  rules={{ required: "Payment status is required" }}
+                  render={({ field }) => (
+                    <TextField
+                      {...field}
+                      select
+                      label="Payment Status"
+                      size="small"
+                      fullWidth
+                      error={!!paymentErrors.paymentStatus}
+                      helperText={paymentErrors.paymentStatus?.message}
+                    >
+                      <MenuItem value="Paid">Paid</MenuItem>
+                      <MenuItem value="Unpaid">Unpaid</MenuItem>
+                    </TextField>
+                  )}
+                />
+                <div className="sm:col-span-2">
+                  <Controller
+                    name="paymentProof"
+                    control={paymentControl}
+                    render={({ field }) => (
+                      <UploadFileInput
+                        value={field.value}
+                        label="Add Payment Proof"
+                        onChange={field.onChange}
+                        allowedExtensions={["pdf", "jpg", "jpeg", "png"]}
+                        previewType="pdf"
+                      />
+                    )}
+                  />
+                </div>
+                <p className="text-xs sm:col-span-2">
+                  Add payment proof as: PDF, JPG, JPEG or PNG. Name it
+                  DD-MM-YYYY_(Customer Name).
+                </p>
+              </div>
+            </FormSection>
           </div>
-          <div className="flex gap-4 items-center">
-            <Controller
-              name="discountAmount"
-              control={paymentControl}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  label="Discount Amount"
-                  type="number"
-                  size="small"
-                  fullWidth
-                  error={!!paymentErrors.discountAmount}
-                  helperText={paymentErrors.discountAmount?.message}
-                />
-              )}
-            />
-            <Controller
-              name="discountPercentage"
-              control={paymentControl}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  disabled
-                  label="Discount %"
-                  type="number"
-                  size="small"
-                  fullWidth
-                  error={!!paymentErrors.discountPercentage}
-                  helperText={paymentErrors.discountPercentage?.message}
-                />
-              )}
-            />
-          </div>
-          <Controller
-            name="finalAmount"
-            control={paymentControl}
-            render={({ field }) => (
-              <TextField
-                {...field}
-                disabled
-                label="Final Amount"
-                type="number"
-                size="small"
-                fullWidth
-                error={!!paymentErrors.finalAmount}
-                helperText={paymentErrors.finalAmount?.message}
-              />
-            )}
-          />
-          <div className="flex gap-4 items-center">
-            <Controller
-              name="paymentType"
-              control={paymentControl}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  size="small"
-                  label="Payment Type"
-                  select
-                  fullWidth
-                >
-                  <MenuItem value="" disabled>
-                    Select Payment Type
-                  </MenuItem>
-                  {paymentModes.map((p) => (
-                    <MenuItem key={p} value={p}>
-                      {p}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              )}
-            />
-            <Controller
-              name="paymentStatus"
-              control={paymentControl}
-              rules={{ required: "Payment status is required" }}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  select
-                  label="Payment Status"
-                  size="small"
-                  fullWidth
-                  error={!!paymentErrors.paymentStatus}
-                  helperText={paymentErrors.paymentStatus?.message}
-                >
-                  <MenuItem value="Paid">Paid</MenuItem>
-                  <MenuItem value="Unpaid">Unpaid</MenuItem>
-                </TextField>
-              )}
-            />
-          </div>
-          <Controller
-            name="paymentProof"
-            control={paymentControl}
-            render={({ field }) => (
-              <UploadFileInput
-                value={field.value}
-                label="Add Payment Proof"
-                onChange={field.onChange}
-                allowedExtensions={["pdf", "jpg", "jpeg", "png"]}
-                previewType="pdf"
-              />
-            )}
-          />
-          <div className="flex justify-center">
+
+          <footer className="flex shrink-0 justify-between gap-3 border-t border-[#d1d7e0] bg-white px-5 py-4">
+            <button
+              type="button"
+              onClick={handleResetPaymentForm}
+              className="inline-flex items-center gap-2 rounded-md border border-[#1E3D73] px-4 py-2 text-sm text-[#1E3D73] transition-colors hover:bg-[#eff6ff]"
+            >
+              <MdOutlineReplay size={18} />
+              Reset
+            </button>
             <PrimaryButton
               disabled={isPaymentPending}
-              className="w-full"
-              title={"Save Payment Details"}
-              type={"submit"}
+              title="Save Payment Details"
+              type="submit"
             />
-          </div>
+          </footer>
         </form>
       </MuiModal>
     </div>

@@ -7,8 +7,8 @@ import dayjs from "dayjs";
 import { MenuItem, TextField } from "@mui/material";
 import MuiModal from "../../../components/MuiModal";
 import { DatePicker } from "@mui/x-date-pickers";
-import PageFrame from "../../../components/Pages/PageFrame";
 import { toast } from "sonner";
+import { Add } from "@mui/icons-material";
 
 const AdminHolidaysEvents = () => {
   const axios = useAxiosPrivate();
@@ -21,6 +21,7 @@ const AdminHolidaysEvents = () => {
   ];
 
   const [modalOpen, setModalOpen] = useState(false); // For opening/closing modal
+  const [selectedEventFilter, setSelectedEventFilter] = useState("all");
   const [newEvent, setNewEvent] = useState({
     title: "",
     type: "Holiday",
@@ -71,7 +72,7 @@ const AdminHolidaysEvents = () => {
     createHolidayEvent();
   };
 
-  const { data: holidayEvents = [] } = useQuery({
+  const { data: holidayEvents = [], isLoading: isHolidayEventsLoading } = useQuery({
     queryKey: ["holidayEvents"],
     queryFn: async () => {
       try {
@@ -83,43 +84,57 @@ const AdminHolidaysEvents = () => {
     },
   });
 
+  const filteredHolidayEvents = holidayEvents
+    .filter((holiday) => {
+      if (selectedEventFilter === "all") return true;
+      const type = String(holiday.type || holiday.extendedProps?.type || "").toLowerCase();
+      return type === selectedEventFilter;
+    })
+    .map((holiday, index) => ({
+      id: index + 1,
+      title: holiday.title,
+      type: (() => {
+        const normalizedType = holiday.type || holiday.extendedProps?.type || "";
+        return normalizedType
+          ? normalizedType.charAt(0).toUpperCase() + normalizedType.slice(1).toLowerCase()
+          : "-";
+      })(),
+      start: dayjs(new Date(holiday.start)).format("DD-MM-YYYY"),
+    }));
+
   return (
     <div className="p-4">
-      <PageFrame>
-        <div>
-          <div className="flex justify-between items-center pb-4">
-            <span className="text-title font-pmedium text-primary">
-              {`HOLIDAYS & EVENT LIST`}
-            </span>
-          </div>
-
-          <div>
-            <AgTable
-              buttonTitle="Add Holiday - Event"
-              handleClick={() => setModalOpen(true)}
-              key={holdiayEvents.length}
-              search={true}
-              searchColumn={"Holiday - Event Name"}
-              columns={holdiayEvents}
-              data={[
-                ...holidayEvents.map((holidays, index) => ({
-                  id: index + 1, // Auto-increment Sr No
-                  title: holidays.title, // Birthday Name
-                  type: (() => {
-                    const normalizedType =
-                      holidays.type || holidays.extendedProps?.type || "";
-                    return normalizedType
-                      ? normalizedType.charAt(0).toUpperCase() +
-                          normalizedType.slice(1).toLowerCase()
-                      : "-";
-                  })(),
-                  start: dayjs(new Date(holidays.start)).format("DD-MM-YYYY"), // Format as readable date
-                })),
-              ]}
-            />
-          </div>
-        </div>
-      </PageFrame>
+      <AgTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        searchAlignment="left"
+        titleDivider
+        loading={isHolidayEventsLoading}
+        tableTitle="Holidays & Event List"
+        buttonTitle="Add Holiday - Event"
+        buttonIcon={Add}
+        exportData
+        exportButtonVariant="light"
+        toolbarActions={(
+          <TextField
+            select
+            size="small"
+            label="Select Filter"
+            value={selectedEventFilter}
+            onChange={(event) => setSelectedEventFilter(event.target.value)}
+            className="table-toolbar-filter-select shrink-0"
+            sx={{ width: 190, backgroundColor: "#fff" }}
+          >
+            <MenuItem value="all">All</MenuItem>
+            <MenuItem value="holiday">Holiday</MenuItem>
+            <MenuItem value="event">Event</MenuItem>
+          </TextField>
+        )}
+        handleClick={() => setModalOpen(true)}
+        key={holdiayEvents.length}
+        search
+        columns={holdiayEvents}
+        data={filteredHolidayEvents}
+      />
       <MuiModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}

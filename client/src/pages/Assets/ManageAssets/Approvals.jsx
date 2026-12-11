@@ -10,11 +10,10 @@ import {
   FormControl,
   InputLabel,
 } from "@mui/material";
-import AgTable from "../../../components/AgTable";
-import MuiModal from "../../../components/MuiModal";
+import YearWiseTable from "../../../components/Tables/YearWiseTable";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import PrimaryButton from "../../../components/PrimaryButton";
 import SecondaryButton from "../../../components/SecondaryButton";
-import PageFrame from "../../../components/Pages/PageFrame";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { useSelector } from "react-redux";
@@ -27,12 +26,15 @@ import { inrFormat } from "../../../utils/currencyFormat";
 import { queryClient } from "../../../main";
 import useAuth from "../../../hooks/useAuth";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
+import SummaryCards, { SUMMARY_CARD_ICONS } from "../../../components/SummaryCards";
+import { FaBuilding, FaBox } from "react-icons/fa";
 
 const Approvals = () => {
   const axios = useAxiosPrivate();
   const [selectedAsset, setSelectedAsset] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState("");
+  const [activeApprovalTab, setActiveApprovalTab] = useState("all");
   const departmentId = useSelector((state) => state.assets.selectedDepartment);
   const { auth } = useAuth();
   const userRoles = auth?.user?.role?.map((item) => item?.roleTitle) || [];
@@ -366,31 +368,52 @@ const Approvals = () => {
 
   //-----------------------Table Data----------------------//
 
+  const approvalSummaryCards = [
+    { label: "Total Asset", value: tableData.length, subtitle: "All Assets", icon: FaBox },
+    { label: "Reject", value: tableData.filter((asset) => asset.isRejected === true || String(asset.isRejected).toLowerCase() === "true" || String(asset.status || asset.approvalStatus || asset.approvalState || "").toLowerCase().includes("reject")).length, subtitle: "Rejected Assets", icon: SUMMARY_CARD_ICONS.EventBusyOutlined },
+    { label: "Pending", value: tableData.filter((asset) => { const state = String(asset.approvalStatus || asset.approvalState || asset.status || "").toLowerCase(); const approved = asset.isApproved === true || ["true", "approved"].includes(String(asset.isApproved || state).toLowerCase()) || (state.includes("approved") && !state.includes("unapproved")); const rejected = asset.isRejected === true || String(asset.isRejected).toLowerCase() === "true" || state.includes("reject"); const revoked = asset.revokedLabel === "Yes" || state.includes("revoke"); return !approved && !rejected && !revoked; }).length, subtitle: "Pending Approval", icon: SUMMARY_CARD_ICONS.AccessTimeOutlined },
+    { label: "Revoke", value: tableData.filter((asset) => asset.revokedLabel === "Yes" || String(asset.status || asset.approvalStatus || "").toLowerCase().includes("revoke")).length, subtitle: "Revoked Assets", icon: SUMMARY_CARD_ICONS.EventBusyOutlined },
+    { label: "Suntech Building", value: tableData.filter((asset) => String(asset.building || asset.assignedBuilding || "").toLowerCase().includes("sunteck")).length, subtitle: "Sunteck Assets", icon: FaBuilding },
+    { label: "Dempo Building", value: tableData.filter((asset) => String(asset.building || asset.assignedBuilding || "").toLowerCase().includes("dempo")).length, subtitle: "Dempo Assets", icon: FaBuilding },
+    { label: "Assign Suntech Building", value: tableData.filter((asset) => String(asset.assignedBuilding || asset.assignedAsset?.location?.building?.buildingName || "").toLowerCase().includes("sunteck")).length, subtitle: "Assigned Sunteck Assets", icon: FaBuilding },
+    { label: "Assign Dempo Building", value: tableData.filter((asset) => String(asset.assignedBuilding || asset.assignedAsset?.location?.building?.buildingName || "").toLowerCase().includes("dempo") || String(asset.assignedBuilding || "").toLowerCase().includes("trade centre")).length, subtitle: "Assigned Dempo Assets", icon: FaBuilding },
+  ].map((card) => ({ ...card, color: "#1E3D73", iconBackground: "#EAF1FF" }));
+
   return (
     <div className="flex flex-col gap-8">
-      <PageFrame>
+      <div className="min-w-0 w-full max-w-full">
+        <SummaryCards cards={approvalSummaryCards} columns={4} className="mb-8" />
         {isAssignmentListError && (
           <p role="alert" className="mb-3 text-red-700">Unable to load asset assignments.</p>
         )}
-        <AgTable
+        <YearWiseTable
+          containerClassName="meeting-reports-table book-meetings-table"
           loading={isAssignedPending}
           key={assignedAssets.length}
           search={true}
           tableTitle={"Approval Assets"}
-          data={tableData}
+          data={tableData.filter((asset) => { const building = String(["assign-suntech", "assign-dempo"].includes(activeApprovalTab) ? (asset.assignedBuilding || asset.assignedAsset?.location?.building?.buildingName) : (asset.building || asset.assignedBuilding) || "").toLowerCase(); const state = String(asset.approvalStatus || asset.approvalState || asset.status || "").toLowerCase(); const approved = asset.isApproved === true || ["true", "approved"].includes(String(asset.isApproved || state).toLowerCase()) || (state.includes("approved") && !state.includes("unapproved")); const rejected = asset.isRejected === true || String(asset.isRejected).toLowerCase() === "true" || state.includes("reject"); const revoked = asset.revokedLabel === "Yes" || state.includes("revoke"); return activeApprovalTab === "all" || (activeApprovalTab === "rejected" ? rejected : activeApprovalTab === "pending" ? !approved && !rejected && !revoked : activeApprovalTab === "revoke" ? revoked : ["suntech", "assign-suntech"].includes(activeApprovalTab) ? (building.includes("sunteck") || building.includes("suntech")) && !building.includes("dempo") : (building.includes("dempo") || building.includes("trade centre") || building.includes("trade center")) && !building.includes("sunteck") && !building.includes("suntech")); }).map((asset, index) => ({ ...asset, srNo: index + 1 }))}
           columns={assetExportColumns(assetsColumns, { assignment: true })}
           exportData
+          exportButtonVariant="light"
+          toolbarTabs={[{ label: "All", value: "all" }, { label: "Reject", value: "rejected" }, { label: "Pending", value: "pending" }, { label: "Revoke", value: "revoke" }, { label: "Suntech Building", value: "suntech" }, { label: "Dempo Building", value: "dempo" }, { label: "Assign Suntech Building", value: "assign-suntech" }, { label: "Assign Dempo Building", value: "assign-dempo" }]}
+          activeToolbarTab={activeApprovalTab}
+          onToolbarTabChange={setActiveApprovalTab}
         />
-      </PageFrame>
-      <MuiModal
+      </div>
+      <CommonManageModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={modalMode === "view" ? "View Asset" : "Revoke Asset"}
+        mode="view"
+        headerIcon={FaBox}
+        viewSectionTitle="Asset Details"
+        viewHeightClass="h-auto max-h-[86vh]"
       >
         {modalMode === "view" && (
           <AssetDetailsView asset={selectedAsset} assignment />
         )}
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

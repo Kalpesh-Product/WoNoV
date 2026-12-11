@@ -28,16 +28,15 @@ const ManageMeetingsLayout = ({
   ];
 
   return (
-    <PageFrame className="mx-4 mt-4 min-w-0 max-w-full flex-none overflow-visible">
-      <h1 className="mb-4 font-pmedium text-title uppercase text-[#1E3D73]">
-        Manage Meetings
-      </h1>
+    <PageFrame className="mx-4 mt-4 min-w-0 max-w-full flex-none overflow-visible !border-0 !p-0">
       <TabLayout
         basePath={basePath}
         defaultTabPath="internal-meetings"
         tabs={tabs}
         containerClassName="p-0"
         contentClassName="pt-8 pb-0"
+        tabRadius={16}
+        tabTransition={{ type: "tween", duration: 0.5, ease: "easeInOut" }}
         hideTabsCondition={(pathname) => pathname.includes("internal-meetings/")}
       />
     </PageFrame>

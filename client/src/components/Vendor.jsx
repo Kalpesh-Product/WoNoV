@@ -295,6 +295,7 @@ const Vendor = () => {
       title="Vendor Onboarding Form"
       icon={LuUserPlus}
       onSubmit={handleSubmit(onSubmit)}
+      className="-mx-4 -mt-8"
       actions={
         <FormActions
           onReset={handleReset}

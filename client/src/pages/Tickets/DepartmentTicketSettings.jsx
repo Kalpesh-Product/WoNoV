@@ -3,12 +3,16 @@ import { TextField } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { FaPlus, FaTicketAlt } from "react-icons/fa";
 import { HiPencilSquare } from "react-icons/hi2";
-import { MdDeleteForever } from "react-icons/md";
+import { MdClose, MdDeleteForever } from "react-icons/md";
+import { IoMdClose } from "react-icons/io";
+import { LuRotateCcw, LuSave, LuSend } from "react-icons/lu";
 import AgTable from "../../components/AgTable";
 import MuiModal from "../../components/MuiModal";
 import ConfirmationModal from "../../components/ConfirmationModal";
 import PrimaryButton from "../../components/PrimaryButton";
+import { FormSection } from "../../components/Forms/FormLayout";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import useAuth from "../../hooks/useAuth";
 
@@ -183,80 +187,133 @@ const DepartmentTicketSettings = () => {
     <div className={`flex flex-col p-4 ${
       selectedDepartment ? "h-[calc(80vh-4px)] min-h-[360px]" : "gap-4"
     }`}>
-      <div className={`flex flex-col gap-4 p-4 border-default border-borderGray rounded-xl ${
-        selectedDepartment ? "flex-1 min-h-0" : ""
-      }`}>
-          {!selectedDepartment && <div className="w-full pb-3">
-            <div className="flex justify-between items-center gap-3 flex-wrap">
-              <span className="text-title text-primary font-pmedium uppercase">
-                Department Wise Tickets Issues
-              </span>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <div className="flex gap-1 justify-center items-center uppercase bg-[#dbe4ff] text-sm text-[#274784] font-pmedium px-3 py-1.5 rounded-lg border border-[#aec6fb]">
-                  <div>Total Issues :</div>
-                  <div>{totalIssues}</div>
-                </div>
-              </div>
-            </div>
-          </div>}
-          <AgTable
-            loading={isLoading}
-            key={departmentId || "departments"}
-            data={selectedDepartment ? issueRows : departmentRows}
-            columns={selectedDepartment ? issueColumns : departmentColumns}
-            tableTitle={selectedDepartment
-              ? `${selectedDepartment.department.name} Ticket Issues`
-              : "Department Wise Tickets Issues"}
-            hideTitle={!selectedDepartment}
-            search={Boolean(selectedDepartment)}
-            titleRightContent={selectedDepartment ? (
-                <div className="flex gap-1 justify-center items-center uppercase bg-[#dbe4ff] text-sm text-[#274784] font-pmedium px-3 py-1.5 rounded-lg border border-[#aec6fb]">
-                  <span>Total Issues :</span>
-                  <span>{totalIssues}</span>
-                </div>
-            ) : undefined}
-            headerActions={selectedDepartment ? (
-              <PrimaryButton title="Add Ticket Issues" handleSubmit={() => openForm("add")} />
-            ) : undefined}
-            exportData={Boolean(selectedDepartment)}
-            fillAvailableHeight={Boolean(selectedDepartment)}
-            hideFilter
+      <AgTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        loading={isLoading}
+        key={departmentId || "departments"}
+        data={selectedDepartment ? issueRows : departmentRows}
+        columns={selectedDepartment ? issueColumns : departmentColumns}
+        tableTitle={selectedDepartment
+          ? `${selectedDepartment.department.name} Ticket Issues`
+          : "Department Wise Tickets Issues"}
+        titleDivider
+        showTableControls
+        search
+        searchAlignment="left"
+        exportButtonVariant="light"
+        titleRightContent={(
+          <div className="flex gap-1 justify-center items-center uppercase bg-[#dbe4ff] text-sm text-[#274784] font-pmedium px-3 py-1.5 rounded-lg border border-[#aec6fb]">
+            <span>Total Issues :</span>
+            <span>{totalIssues}</span>
+          </div>
+        )}
+        headerActions={selectedDepartment ? (
+          <PrimaryButton
+            title="Add Ticket Issues"
+            icon={FaPlus}
+            handleSubmit={() => openForm("add")}
           />
-      </div>
+        ) : undefined}
+        exportData
+        fillAvailableHeight={Boolean(selectedDepartment)}
+      />
 
       <MuiModal
         open={modal?.mode === "add" || modal?.mode === "edit"}
         onClose={() => setModal(null)}
-        title={modal?.mode === "edit" ? "Edit Ticket Issues" : "Add Ticket Issues"}
+        hideHeader
+        widthClass="w-[min(94vw,600px)]"
+        maxHeightClass="max-h-[85vh]"
+        contentClassName="flex min-h-0 flex-auto flex-col overflow-hidden p-0"
       >
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            mutation.mutate({
-              method: modal.mode === "edit" ? "patch" : "post",
-              issueId: modal.issue?.id,
-              issueTitle: title.trim(),
-            });
-          }}
-        >
-          <TextField
-            autoFocus
-            required
-            size="small"
-            fullWidth
-            label="Ticket Issue"
-            InputLabelProps={{ sx: { "& .MuiFormLabel-asterisk": { display: "none" } } }}
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-          />
-          <PrimaryButton title={modal?.mode === "edit" ? "Update" : "Submit"} type="submit" isLoading={mutation.isPending} />
-        </form>
+        <div className="flex min-h-0 flex-auto flex-col border-t-4 border-[#1E3D73]">
+          <header className="flex shrink-0 items-center gap-3 border-b-2 border-[#c4c9d1] bg-white px-5 py-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
+              <FaTicketAlt size={20} aria-hidden="true" />
+            </div>
+            <h2 className="text-xl font-pmedium uppercase leading-snug text-[#1E3D73]">
+              {modal?.mode === "edit" ? "Edit Ticket Issue" : "Add Ticket Issue"}
+            </h2>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setModal(null)}
+              className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors hover:bg-[#fee2e2] hover:text-[#dc2626]"
+            >
+              <IoMdClose size={21} />
+            </button>
+          </header>
+
+          <div className="min-h-0 flex-auto overflow-y-auto p-5">
+            <form
+              id="ticket-issue-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                mutation.mutate({
+                  method: modal.mode === "edit" ? "patch" : "post",
+                  issueId: modal.issue?.id,
+                  issueTitle: title.trim(),
+                });
+              }}
+            >
+              <FormSection
+                title="Ticket Issue Details"
+                icon={FaTicketAlt}
+                fullWidth
+                bodyClassName="!block !p-4"
+              >
+                <TextField
+                  autoFocus
+                  required
+                  size="small"
+                  fullWidth
+                  label="Ticket Issue"
+                  InputLabelProps={{ sx: { "& .MuiFormLabel-asterisk": { display: "none" } } }}
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                />
+              </FormSection>
+            </form>
+          </div>
+
+          <footer
+            className="shared-form-actions shrink-0"
+            style={{ padding: "12px 20px" }}
+          >
+            <button
+              type="button"
+              onClick={() =>
+                setTitle(modal?.mode === "edit" ? modal.issue?.title || "" : "")
+              }
+              disabled={mutation.isPending}
+              className="shared-form-action-button shared-form-reset-button disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <LuRotateCcw aria-hidden="true" />
+              Reset
+            </button>
+            <div className="shared-form-primary-actions">
+              <PrimaryButton
+                type="submit"
+                form="ticket-issue-form"
+                title={modal?.mode === "edit" ? "Save Changes" : "Submit"}
+                icon={modal?.mode === "edit" ? LuSave : LuSend}
+                disabled={mutation.isPending}
+                isLoading={mutation.isPending}
+              />
+            </div>
+          </footer>
+        </div>
       </MuiModal>
 
       <ConfirmationModal
         open={modal?.mode === "delete"}
-        title="Delete Ticket Issues"
+        title="Delete Ticket Issue"
+        viewSectionTitle="Delete Confirmation"
+        message="Are you sure you want to permanently delete this ticket issue?"
+        confirmText="Delete"
+        cancelText="No"
+        confirmIcon={MdDeleteForever}
+        cancelIcon={MdClose}
         onClose={() => setModal(null)}
         isLoading={mutation.isPending}
         onConfirm={() => mutation.mutate({ method: "delete", issueId: modal.issue.id })}

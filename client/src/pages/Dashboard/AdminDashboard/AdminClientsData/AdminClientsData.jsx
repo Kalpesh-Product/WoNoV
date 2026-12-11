@@ -4,16 +4,16 @@ import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { setSelectedClient } from "../../../../redux/slices/clientSlice";
 import { useDispatch } from "react-redux";
 import { setClientData } from "../../../../redux/slices/salesSlice";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import { useQuery } from "@tanstack/react-query";
-import { Chip } from "@mui/material";
-import { useMemo } from "react";
+import { Chip, MenuItem, TextField } from "@mui/material";
+import { useMemo, useState } from "react";
 import StatusChip from "../../../../components/StatusChip";
 
 const AdminClientsData = () => {
   const navigate = useNavigate();
   const axios = useAxiosPrivate();
   const dispatch = useDispatch();
+  const [clientStatusFilter, setClientStatusFilter] = useState("all");
   const { data: clientsData = [], isPending: isClientsDataPending } = useQuery({
     queryKey: ["clientsData"],
     queryFn: async () => {
@@ -224,15 +224,40 @@ const AdminClientsData = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageFrame>
-        <div className="w-full">
-          <AgTable
+      <AgTable
+            containerClassName="meeting-reports-table book-meetings-table"
+            searchAlignment="left"
+            titleDivider
+            exportButtonVariant="light"
             search={true}
             tableTitle={"Client Members Data"}
             key={clientsData.length}
             loading={isClientsDataPending}
+            toolbarActions={(
+              <TextField
+                select
+                size="small"
+                label="Select Filter"
+                value={clientStatusFilter}
+                onChange={(event) => setClientStatusFilter(event.target.value)}
+                className="table-toolbar-filter-select shrink-0"
+                sx={{ width: 190, backgroundColor: "#fff" }}
+              >
+                <MenuItem value="all">All</MenuItem>
+                <MenuItem value="active">Active</MenuItem>
+                <MenuItem value="inactive">Inactive</MenuItem>
+              </TextField>
+            )}
             data={[
-              ...clientsData.map((item, index) => ({
+              ...clientsData
+                .filter((item) => {
+                  if (clientStatusFilter === "all") return true;
+                  const isActive = typeof item?.isActive === "boolean"
+                    ? item.isActive
+                    : item?.status === "Active";
+                  return clientStatusFilter === "active" ? isActive : !isActive;
+                })
+                .map((item, index) => ({
                 id: index + 1,
                 _id: item._id,
                 company: item.company,
@@ -274,10 +299,10 @@ const AdminClientsData = () => {
                 createdAt: formatDateValue(item.createdAt),
                 updatedAt: formatDateValue(item.updatedAt),
                 occupiedImage: item.occupiedImage?.imageUrl,
-              })),
+                })),
             ]}
             columns={[...viewEmployeeColumns, ...hiddenClientDetailColumns]}
-            summaryContent={
+            titleRightContent={
               <div className="flex items-center gap-2 flex-wrap">
                 <StatusChip status="Total" count={clientStats.total} variant="count" />
                 <StatusChip status="Active" count={clientStats.active} variant="count" />
@@ -286,8 +311,6 @@ const AdminClientsData = () => {
             }
             exportData
           />
-        </div>
-      </PageFrame>
     </div>
   );
 };

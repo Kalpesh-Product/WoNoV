@@ -26,7 +26,6 @@ import { MdChevronLeft, MdChevronRight } from "react-icons/md";
 import {
   Add,
   EditOutlined,
-  FilterList,
   GridView,
   GroupsOutlined,
   Search,
@@ -431,13 +430,13 @@ const MeetingSettings = () => {
         }
       >
         <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 pb-4">
+          <div className="flex w-full flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
             <TextField
               value={roomSearch}
               onChange={(event) => setRoomSearch(event.target.value)}
-              placeholder="Search meeting rooms..."
+              placeholder="Search Meeting Rooms"
               size="small"
-              className="min-w-[220px] flex-1"
+              className="mr-auto min-w-[220px] flex-none"
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
@@ -446,35 +445,45 @@ const MeetingSettings = () => {
                 ),
               }}
               sx={{
-                maxWidth: 420,
+                width: 280,
+                maxWidth: "100%",
                 "& .MuiOutlinedInput-root": {
-                  borderRadius: "10px",
+                  minHeight: 40,
+                  borderRadius: "12px",
                   bgcolor: "#fff",
+                  boxShadow: "0 1px 3px rgba(15, 23, 42, 0.08)",
                   fontFamily: "Poppins-Regular, sans-serif",
+                  "& fieldset": { borderColor: "#e2e8f0" },
+                  "&:hover fieldset": { borderColor: "#cbd5e1" },
+                  "&.Mui-focused fieldset": { borderColor: "#0A2472" },
                 },
                 "& .MuiInputBase-input": { fontFamily: "Poppins-Regular, sans-serif" },
               }}
             />
+            <div className="flex items-center gap-3">
             <FormControl size="small" sx={{ minWidth: 132 }}>
               <Select
                 value={roomStatusFilter}
                 onChange={(event) => setRoomStatusFilter(event.target.value)}
                 renderValue={() => (
                   <span className="flex items-center gap-2 font-pregular text-primary">
-                    <FilterList fontSize="small" />
                     {roomStatusFilter === "all"
-                      ? "Filter"
+                      ? "All Rooms"
                       : roomStatusFilter === "active"
                         ? "Active"
                         : "Inactive"}
                   </span>
                 )}
                 sx={{
-                  borderRadius: "10px",
+                  borderRadius: "12px",
                   bgcolor: "#fff",
                   height: 40,
+                  boxShadow: "0 1px 3px rgba(15, 23, 42, 0.08)",
                   fontFamily: "Poppins-Regular, sans-serif",
                   color: "#1E3D73",
+                  "& .MuiOutlinedInput-notchedOutline": { borderColor: "#e2e8f0" },
+                  "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#cbd5e1" },
+                  "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#0A2472" },
                 }}
               >
                 <MenuItem className="font-pregular text-primary" value="all">All rooms</MenuItem>
@@ -489,7 +498,7 @@ const MeetingSettings = () => {
               onChange={(_, value) => value && setRoomView(value)}
               aria-label="Room view"
               sx={{
-                ml: "auto",
+                ml: 0,
                 "& .MuiToggleButton-root": {
                   width: 42,
                   height: 40,
@@ -512,6 +521,7 @@ const MeetingSettings = () => {
                 <ViewList fontSize="small" />
               </ToggleButton>
             </ToggleButtonGroup>
+            </div>
           </div>
 
           <div

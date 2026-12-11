@@ -113,13 +113,13 @@ const Reviews = ({
     () => [
       {
         key: "clientCredit",
-        label: "Client Credit",
+        label: "Client Credits",
         path: `${basePath}/client-credit`,
         permission: PERMISSIONS.MEETINGS_CLIENT_CREDIT.value,
       },
       {
         key: "clientReview",
-        label: "Client Review",
+        label: "Client Reviews",
         path: `${basePath}/client-review`,
         permission: PERMISSIONS.MEETINGS_CLIENT_REVIEW.value,
       },
@@ -646,30 +646,29 @@ const Reviews = ({
 
   if (activeTabKey === "clientCredit" && historyClientId) {
     return (
-      <ClientMeetingHistory
-        key={historyClientId}
-        clientId={historyClientId}
-        startDate={historyParams.get("historyStart")}
-        endDate={historyParams.get("historyEnd")}
-        onBack={closeMeetingHistory}
-      />
+      <div className="p-4">
+        <ClientMeetingHistory
+          key={historyClientId}
+          clientId={historyClientId}
+          startDate={historyParams.get("historyStart")}
+          endDate={historyParams.get("historyEnd")}
+          onBack={closeMeetingHistory}
+        />
+      </div>
     );
   }
 
   return (
     <div className="p-4">
-      <PageFrame className="space-y-4">
-      <h1 className="font-pmedium text-title uppercase text-primary">
-        {activeTabKey === "clientReview" ? "Client Reviews" : "Client Credits"}
-      </h1>
+      <PageFrame className="space-y-4 !border-0 !p-0">
       {visibleTabs.length > 0 && (
-        <div className="flex items-center gap-0 overflow-hidden rounded-full border border-slate-100 bg-white p-[6px] shadow-[0_2px_8px_rgba(16,24,40,0.08)]">
+        <div className="flex items-center gap-0 overflow-hidden rounded-2xl border-0 bg-white p-[6px] shadow-[0_2px_8px_rgba(16,24,40,0.08)]">
           {visibleTabs.map((tab) => (
             <button
               key={tab.key}
               type="button"
               onClick={() => navigate(tab.path)}
-              className={`relative flex min-h-10 min-w-0 flex-1 items-center justify-center rounded-full px-[18px] py-[11px] text-sm font-medium transition-colors ${
+              className={`relative flex min-h-10 min-w-0 flex-1 items-center justify-center rounded-2xl px-[18px] py-[11px] text-sm font-medium transition-colors ${
                 location.pathname === tab.path
                   ? "text-white"
                   : "text-[#0A2472] hover:bg-[#f2f5fb] hover:text-black"
@@ -679,7 +678,7 @@ const Reviews = ({
                 <motion.span
                   layoutId="tabLayoutActivePill"
                   transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                  className="absolute inset-0 rounded-full bg-[#0A2472]"
+                  className="absolute inset-0 rounded-2xl bg-[#0A2472]"
                 />
               )}
               <span className="relative z-10 truncate font-pregular">
@@ -713,9 +712,11 @@ const Reviews = ({
               ]}
             />
 
-            <div className="pt-4">
-              <div className="meeting-table-card meeting-table-title-toolbar">
+            <div className="pt-8">
+              <div>
                 <AgTable
+                  containerClassName="meeting-table-title-toolbar client-credit-review-table"
+                  tableTitle="Client Reviews"
                   exportAction={
                     <IconButton
                       aria-label="Export client reviews"
@@ -736,7 +737,7 @@ const Reviews = ({
                     </IconButton>
                   }
                   search={true}
-                  hideToolbarDivider
+                  hideHeaderDivider
                   searchColumn={"nameofreview"}
                   data={clientReviewRows}
                   columns={reviewColumns}
@@ -746,7 +747,7 @@ const Reviews = ({
             </div>
           </>
         ) : activeTabKey === "clientCredit" ? (
-          <div className="space-y-4">
+          <div className="space-y-8">
             <SummaryCards
               columns={4}
               cards={[
@@ -780,8 +781,10 @@ const Reviews = ({
                 },
               ]}
             />
-              <div className="meeting-table-card meeting-table-title-toolbar">
+              <div>
                 <AgTable
+                  containerClassName="meeting-table-title-toolbar client-credit-review-table"
+                  tableTitle="Client Credits"
                 toolbarDateControls={
                   <>
                     <div className="flex justify-center">
@@ -830,7 +833,7 @@ const Reviews = ({
                 }
                 showDateControls={false}
                 search={true}
-                hideToolbarDivider
+                hideHeaderDivider
                 searchColumn={"clientName"}
                 data={clientCreditRows}
                 columns={clientCreditColumns}

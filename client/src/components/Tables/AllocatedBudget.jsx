@@ -21,6 +21,7 @@ import {
   Select,
 } from "@mui/material";
 import { DateRangePicker } from "react-date-range";
+import { Add, FileDownloadOutlined } from "@mui/icons-material";
 import { addDays, isWithinInterval } from "date-fns";
 import {
   formatBudgetAmount as inrFormat,
@@ -34,6 +35,7 @@ import TableLoadingSkeleton from "./TableLoadingSkeleton";
 //import { parseAmount } from "../../utils/parseAmount";
 import WidgetSection from "../WidgetSection";
 import MuiModal from "../MuiModal";
+import CommonManageModal from "../Forms/CommonManageModal";
 import DetalisFormatted from "../DetalisFormatted";
 import PaidAmountHistory from "../PaidAmountHistory";
 import ConfirmationModal from "../ConfirmationModal";
@@ -56,6 +58,7 @@ import {
   MdOutlineRestore,
 } from "react-icons/md";
 import { HiOutlineDotsHorizontal } from "react-icons/hi";
+import { MdAttachFile, MdEdit, MdSave } from "react-icons/md";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
 
@@ -138,8 +141,15 @@ const AllocatedBudget = ({
   enableActionMenu = false,
   filterApprovedAndPendingOnly = false,
   exportData = false,
+  searchAlignment = "right",
+  exportButtonVariant = "primary",
+  tableCardHeader = false,
+  tableContainerClassName = "",
   onRequestBudget,
+  onDateRangeChange,
   sortRowsByCreatedAt = true,
+  sortRowsAscending = false,
+  tableFilterOptions = [],
 }) => {
   const axios = useAxiosPrivate();
   const { auth } = useAuth();
@@ -149,6 +159,7 @@ const AllocatedBudget = ({
   const canDeleteBudgets = canManageBudgetDeletes(auth?.user);
   const agGridRef = useRef(null);
   const [selectedTab, setSelectedTab] = useState(0);
+  const [selectedTableFilter, setSelectedTableFilter] = useState("All");
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [viewBudget, setViewBudget] = useState(null);
@@ -497,6 +508,10 @@ const AllocatedBudget = ({
   const hasInitializedDateRangeRef = useRef(false);
 
   useEffect(() => {
+    if (dateRange[0]) onDateRangeChange?.(dateRange[0]);
+  }, [dateRange, onDateRangeChange]);
+
+  useEffect(() => {
     if (hasInitializedDateRangeRef.current || !financialData?.length) return;
 
     const currentMonthStart = dayjs().startOf("month").toDate();
@@ -560,21 +575,38 @@ const AllocatedBudget = ({
         .sort((first, second) => {
           if (!sortRowsByCreatedAt) return 0;
 
-          const createdAtDifference =
-            getBudgetCreatedAt(second) - getBudgetCreatedAt(first);
+          const createdAtDifference = sortRowsAscending
+            ? getBudgetCreatedAt(first) - getBudgetCreatedAt(second)
+            : getBudgetCreatedAt(second) - getBudgetCreatedAt(first);
           if (createdAtDifference !== 0) return createdAtDifference;
 
           // Break same-second ObjectId timestamp ties by the ObjectId itself.
-          return String(second._id || second.id || "").localeCompare(
-            String(first._id || first.id || ""),
-          );
+          return sortRowsAscending
+            ? String(first._id || first.id || "").localeCompare(
+                String(second._id || second.id || ""),
+              )
+            : String(second._id || second.id || "").localeCompare(
+                String(first._id || first.id || ""),
+              );
         })
         .filter((row) => {
-          if (!filterApprovedAndPendingOnly) return true;
-
           const normalizedStatus = String(row?.status || "")
             .trim()
             .toLowerCase();
+          const normalizedFilter = String(selectedTableFilter || "All")
+            .trim()
+            .toLowerCase();
+
+          if (normalizedFilter === "approved") return normalizedStatus === "approved";
+          if (normalizedFilter === "pending") return normalizedStatus === "pending";
+          if (normalizedFilter === "projected") {
+            return normalizeBudgetAmount(row?.projectedAmountRaw ?? row?.projectedAmount) > 0;
+          }
+          if (normalizedFilter === "actual") {
+            return normalizeBudgetAmount(row?.actualAmountRaw ?? row?.actualAmount) > 0;
+          }
+
+          if (!filterApprovedAndPendingOnly) return true;
 
           return (
             normalizedStatus === "approved" || normalizedStatus === "pending"
@@ -593,6 +625,8 @@ const AllocatedBudget = ({
     dateRange,
     filterApprovedAndPendingOnly,
     sortRowsByCreatedAt,
+    sortRowsAscending,
+    selectedTableFilter,
   ]);
 
   const tableColumns = useMemo(() => {
@@ -809,7 +843,7 @@ const AllocatedBudget = ({
       base.unshift({
         field: "id",
         hide: true,
-        sort: "desc",
+        sort: sortRowsAscending ? "asc" : "desc",
         sortIndex: 1,
         suppressCsvExport: true,
         suppressExcelExport: true,
@@ -817,7 +851,7 @@ const AllocatedBudget = ({
       base.unshift({
         field: "createdAt",
         hide: true,
-        sort: "desc",
+        sort: sortRowsAscending ? "asc" : "desc",
         sortIndex: 0,
         suppressCsvExport: true,
         suppressExcelExport: true,
@@ -833,6 +867,7 @@ const AllocatedBudget = ({
     isDeletePending,
     isRestorePending,
     sortRowsByCreatedAt,
+    sortRowsAscending,
     // isTechDepartment,
     noInvoice,
   ]);
@@ -990,22 +1025,124 @@ const AllocatedBudget = ({
   const toolbarButtons = useMemo(
     () => (
       <>
+        {tableFilterOptions.length > 0 && (
+          <TextField
+            select
+            size="small"
+            label="Select Filter"
+            value={selectedTableFilter}
+            onChange={(event) => setSelectedTableFilter(event.target.value)}
+            className="table-toolbar-filter-select shrink-0"
+            sx={{ width: 190, backgroundColor: "#fff" }}
+          >
+            {tableFilterOptions.map((option) => (
+              <MenuItem key={option} value={option}>
+                {option}
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
         {onRequestBudget && (
           <PrimaryButton
             title="Request Budget"
             handleSubmit={onRequestBudget}
+            icon={Add}
+            iconColor="#fff"
+            iconSize={20}
           />
         )}
       </>
     ),
-    [onRequestBudget],
+    [onRequestBudget, selectedTableFilter, tableFilterOptions],
   );
 
   const exportControls = useMemo(
     () => exportData ? (
-      <PrimaryButton title="Export" handleSubmit={handleExportPass} />
+      <IconButton
+        aria-label="Export table"
+        title="Export"
+        onClick={handleExportPass}
+        sx={{
+          width: 36,
+          height: 36,
+          border: `1px solid ${exportButtonVariant === "light" ? "#dfe6ef" : "#0A2472"}`,
+          borderRadius: "12px",
+          bgcolor: exportButtonVariant === "light" ? "#fff" : "#0A2472",
+          color: exportButtonVariant === "light" ? "#0A2472" : "#fff",
+          boxShadow: "0 1px 3px rgba(15, 23, 42, 0.12)",
+          "&:hover": {
+            bgcolor: exportButtonVariant === "light" ? "#f5f8ff" : "#081d5b",
+          },
+        }}
+      >
+        <FileDownloadOutlined />
+      </IconButton>
     ) : undefined,
-    [exportData, handleExportPass],
+    [exportData, exportButtonVariant, handleExportPass],
+  );
+
+  const sectionTitle =
+    annaualExpense
+      ? "Annual Expenses"
+      : newTitle === "BIZ Nest EXPENSE DETAILS" && dateRange[0]?.startDate
+        ? `${newTitle} - ${dayjs(dateRange[0].startDate).format("MMMM - YYYY").toUpperCase()}`
+        : newTitle || "BIZ Nest DEPARTMENT WISE EXPENSE DETAILS";
+  const budgetSummaryTotalChipClass = "flex gap-1 justify-center items-center uppercase bg-[#e5e7eb] text-sm text-[#4b5563] font-pmedium px-3 py-1.5 rounded-lg border border-[#cbd5e1]";
+  const budgetSummaryActualChipClass = "flex gap-1 justify-center items-center uppercase bg-[#d8f0df] text-sm text-[#16784d] font-pmedium px-3 py-1.5 rounded-lg border border-[#a9ddba]";
+
+  const headerSummary = (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <span className="text-body text-slate-800 font-pmedium">
+        <div className={budgetSummaryTotalChipClass}>
+          <div>Projected :</div>
+          <div>INR {inrFormat(totalProjectedAmount)}</div>
+        </div>
+      </span>
+      <span className="text-body text-green-800 font-pmedium">
+        <div className={budgetSummaryActualChipClass}>
+          <div>Actual :</div>
+          <div>INR {inrFormat(totalActualAmount)}</div>
+        </div>
+      </span>
+      {canPermanentlyDelete && disabledRows.length > 0 && (
+        <>
+          <span className="text-body text-slate-800 font-pmedium">
+            <div className={budgetSummaryTotalChipClass}>
+              <div>Disabled Projected :</div>
+              <div>INR {inrFormat(disabledProjectedAmount)}</div>
+            </div>
+          </span>
+          <span className="text-body text-slate-800 font-pmedium">
+            <div className={budgetSummaryTotalChipClass}>
+              <div>Disabled Actual :</div>
+              <div>INR {inrFormat(disabledActualAmount)}</div>
+            </div>
+          </span>
+        </>
+      )}
+    </div>
+  );
+
+  const budgetTable = (
+    <div className="flex flex-col gap-4 rounded-md">
+      <AgTable
+        containerClassName={tableContainerClassName}
+        tableTitle={tableCardHeader ? sectionTitle : undefined}
+        titleRightContent={tableCardHeader ? headerSummary : undefined}
+        titleDivider={tableCardHeader}
+        toolbarDateControls={dateControls}
+        toolbarActions={toolbarButtons}
+        exportAction={exportControls}
+        showDateControls={false}
+        search
+        searchAlignment={searchAlignment}
+        data={filteredRows}
+        columns={tableColumns}
+        tableRef={agGridRef}
+        tableHeight={350}
+        getRowStyle={getBudgetRowStyle}
+      />
+    </div>
   );
 
   if (isLoading) {
@@ -1041,6 +1178,7 @@ const AllocatedBudget = ({
                 loading
                 showTableControls={false}
                 hideTitle
+                searchAlignment={searchAlignment}
                 tableHeight={350}
               />
             </div>
@@ -1058,14 +1196,8 @@ const AllocatedBudget = ({
 
   return (
     <>
-      <WidgetSection
-        title={
-          annaualExpense
-            ? "Annual Expenses"
-            : newTitle === "BIZ Nest EXPENSE DETAILS" && dateRange[0]?.startDate
-              ? `${newTitle} - ${dayjs(dateRange[0].startDate).format("MMMM - YYYY").toUpperCase()}`
-              : newTitle || "BIZ Nest DEPARTMENT WISE EXPENSE DETAILS"
-        }
+      {tableCardHeader ? budgetTable : <WidgetSection
+        title={sectionTitle}
         // TitleAmount={`INR ${inrFormat(totalActualAmount)}`}
         TitleAmountGreen={`INR ${inrFormat(totalActualAmount)}`}
         greenTitle="Actual"
@@ -1098,28 +1230,18 @@ const AllocatedBudget = ({
         summaryChipVariant="budget"
         border
       >
-        <div className="flex flex-col gap-4 rounded-md">
-          <AgTable
-            toolbarDateControls={dateControls}
-            toolbarActions={toolbarButtons}
-            exportAction={exportControls}
-            showDateControls={false}
-            search
-            data={filteredRows}
-            columns={tableColumns}
-            tableRef={agGridRef}
-            tableHeight={350}
-            getRowStyle={getBudgetRowStyle}
-          />
-        </div>
-      </WidgetSection>
+        {budgetTable}
+      </WidgetSection>}
 
       {viewBudget && (
-        <MuiModal
+        <CommonManageModal
           open={Boolean(viewBudget)}
           onClose={() => setViewBudget(null)}
           title="Request Budget Details"
-          widthClass="w-[95%] sm:w-4/5 lg:w-3/5 max-w-3xl"
+          mode="view"
+          headerIcon={MdOutlineRemoveRedEye}
+          viewSectionTitle="Budget Request Details"
+          viewWidthClass="w-[min(95vw,768px)]"
         >
           <div className="space-y-3 break-words">
             <DetalisFormatted
@@ -1224,9 +1346,10 @@ const AllocatedBudget = ({
             />
             <DetalisFormatted
               title="Invoice File"
+              detailClassName="!flex !flex-row !flex-wrap !items-center !whitespace-normal"
               detail={
                 viewInvoiceFiles.length ? (
-                  <span className="flex flex-wrap gap-2 max-w-full">
+                  <span className="flex w-full min-w-0 flex-row flex-wrap items-center gap-2">
                     {viewInvoiceFiles.map((file, index) => (
                       <Chip
                         key={file.id || `${file.link}-${index}`}
@@ -1260,7 +1383,7 @@ const AllocatedBudget = ({
               />
             ) : null}
           </div>
-        </MuiModal>
+        </CommonManageModal>
       )}
 
       <MuiModal
@@ -1375,12 +1498,22 @@ const AllocatedBudget = ({
     </MenuItem>
   )} */}
       </Menu>
-      <MuiModal
+      <CommonManageModal
         open={editModalOpen}
         onClose={() => setEditModalOpen(false)}
         title="Edit Request Budget"
+        onReset={() => selectedRow && handleOpenEditModal(selectedRow)}
+        formId="edit-request-budget-form"
+        mode="edit"
+        headerIcon={MdEdit}
+        sectionIcon={MdEdit}
+        formSectionTitle="Budget Information"
+        submitLabel="Save Changes"
+        submitIcon={MdSave}
+        submitDisabled={isUpdatePending || isUploadPending}
+        submitLoading={isUpdatePending || isUploadPending}
       >
-        <form onSubmit={handleEditSubmit(onEditSubmit)} className="space-y-4">
+        <form id="edit-request-budget-form" onSubmit={handleEditSubmit(onEditSubmit)} className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Controller
             name="expanseName"
             control={editControl}
@@ -1551,64 +1684,64 @@ const AllocatedBudget = ({
           />
 
           {isSelectedBudgetApproved && (
-            <Controller
-              name="actualAmount"
-              control={editControl}
-              shouldUnregister
-              rules={{
-                required: "Actual amount is required",
-                pattern: {
-                  value: /^[0-9]+(\.[0-9]{1,2})?$/,
-                  message: "Enter a valid amount",
-                },
-              }}
-              render={({ field, fieldState }) => (
-                <TextField
-                  {...field}
-                  label="Actual Amount"
-                  fullWidth
-                  size="small"
-                  error={!!fieldState.error}
-                  helperText={fieldState.error?.message}
-                />
-              )}
-            />
+            <div className="col-span-full">
+              <Controller
+                name="actualAmount"
+                control={editControl}
+                shouldUnregister
+                rules={{
+                  required: "Actual amount is required",
+                  pattern: {
+                    value: /^[0-9]+(\.[0-9]{1,2})?$/,
+                    message: "Enter a valid amount",
+                  },
+                }}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    label="Actual Amount"
+                    fullWidth
+                    size="small"
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  />
+                )}
+              />
+            </div>
           )}
 
           {isSelectedBudgetApproved && (
-            <Controller
-              name="invoiceImage"
-              control={editControl}
-              // render={({ field }) => (
-              //   <UploadFileInput
-              //     value={field.value}
-              //     onChange={field.onChange}
-              //     allowedExtensions={["pdf"]}
-              //     previewType="pdf"
-              //   />
-              // )}
-              render={({ field }) => (
-                <AttachmentFilesInput {...field} id="edit-budget-invoice-upload" />
-              )}
-            />
+            <div className="col-span-full">
+              <Controller
+                name="invoiceImage"
+                control={editControl}
+                // render={({ field }) => (
+                //   <UploadFileInput
+                //     value={field.value}
+                //     onChange={field.onChange}
+                //     allowedExtensions={["pdf"]}
+                //     previewType="pdf"
+                //   />
+                // )}
+                render={({ field }) => (
+                  <AttachmentFilesInput {...field} id="edit-budget-invoice-upload" />
+                )}
+              />
+            </div>
           )}
-          <div className="flex justify-center">
-            <PrimaryButton
-              title="Submit"
-              type="submit"
-              externalStyles="w-full"
-              isLoading={isUpdatePending || isUploadPending}
-              disabled={isUpdatePending || isUploadPending}
-            />
-          </div>
         </form>
-      </MuiModal>
-      <MuiModal
+      </CommonManageModal>
+      <CommonManageModal
         open={invoiceFiles.length > 0}
         onClose={() => setInvoiceFiles([])}
         title="Invoice Files"
+        mode="view"
+        headerIcon={MdAttachFile}
+        viewSectionTitle="Attached Documents"
+        viewWidthClass="w-[min(94vw,768px)]"
+        viewHeightClass="h-auto max-h-[86vh]"
       >
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-wrap gap-2">
           {invoiceFiles.map((file, index) => (
             <Chip
               key={`${file.link}-${index}`}
@@ -1630,7 +1763,7 @@ const AllocatedBudget = ({
             />
           ))}
         </div>
-      </MuiModal>
+      </CommonManageModal>
       <ConfirmationModal
         open={Boolean(confirmationAction)}
         onClose={() => setConfirmationAction(null)}
@@ -1639,6 +1772,11 @@ const AllocatedBudget = ({
         message={confirmationContent?.message}
         confirmText={
           confirmationAction?.type === "restore" ? "Restore" : "Delete"
+        }
+        confirmIcon={
+          confirmationAction?.type === "restore"
+            ? MdOutlineRestore
+            : MdDeleteForever
         }
         isLoading={isDeletePending || isRestorePending}
       />

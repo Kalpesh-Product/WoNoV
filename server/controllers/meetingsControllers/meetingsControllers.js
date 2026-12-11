@@ -2741,36 +2741,60 @@ const updateMeeting = async (req, res, next) => {
         id: updatedMeeting.paymentProof?.id,
       },
     };
+    const isExternalMeeting = updatedMeeting.meetingType === "External";
+    const isVisitorExternalMeeting =
+      isExternalMeeting && Boolean(updatedMeeting.externalClient);
+    const isClientExternalMeeting =
+      isExternalMeeting &&
+      !updatedMeeting.externalClient &&
+      Boolean(updatedMeeting.client);
 
-    const updatedVisitor = await Visitor.findByIdAndUpdate(
-      updatedMeeting.externalClient._id,
-      visitorPaymentDetails,
-      { new: true },
-    );
+    if (isVisitorExternalMeeting) {
+      const updatedVisitor = await Visitor.findByIdAndUpdate(
+        updatedMeeting.externalClient._id,
+        visitorPaymentDetails,
+        { new: true },
+      );
 
-    if (!updatedVisitor) {
+      if (!updatedVisitor) {
+        throw new CustomError(
+          "Failed to update visitor payment details",
+          logPath,
+          logAction,
+          logSourceKey,
+        );
+      }
+
+      const hasMeetingVisit = await ExternalVisits.exists({
+        company,
+        meeting: updatedMeeting._id,
+      });
+      await ExternalVisits.updateMany(
+        {
+          company,
+          ...(hasMeetingVisit
+            ? { meeting: updatedMeeting._id }
+            : {
+                $or: [
+                  { meeting: updatedMeeting._id },
+                  {
+                    visitorId: updatedVisitor._id,
+                    legacyVisitorEntryId: updatedVisitor._id,
+                  },
+                ],
+              }),
+        },
+        visitorPaymentDetails,
+      );
+    } else if (!isClientExternalMeeting) {
       throw new CustomError(
-        "Failed to update visitor payment details",
+        "No valid client is linked with this external meeting",
         logPath,
         logAction,
         logSourceKey,
+        400,
       );
     }
-
-    const hasMeetingVisit = await ExternalVisits.exists({ company, meeting: updatedMeeting._id });
-    await ExternalVisits.updateMany(
-      {
-        company,
-        ...(hasMeetingVisit ? { meeting: updatedMeeting._id } : { $or: [
-          { meeting: updatedMeeting._id },
-          {
-            visitorId: updatedVisitor._id,
-            legacyVisitorEntryId: updatedVisitor._id,
-          },
-        ] }),
-      },
-      visitorPaymentDetails,
-    );
 
     return res.status(200).json({ message: "Meeting updated successfully" });
   } catch (error) {

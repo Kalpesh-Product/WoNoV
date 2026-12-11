@@ -616,6 +616,7 @@ const getAllTickets = async (req, res, next) => {
       page: req.query?.page,
       limit: req.query?.limit,
       search: req.query?.search,
+      ticketFilter: req.query?.ticketFilter,
       ...(hasDateFilter && {
         dateFilter: buildDateFilter({
           startDate: requestDateFilter.startDate,
@@ -1522,7 +1523,7 @@ const filterMyTickets = async (req, res, next) => {
   try {
     const myTickets = await Ticket.find({ raisedBy: user, company })
       .select(
-         "raisedBy raisedToDepartment status ticket assignedTo description reject acceptedBy acceptedAt image attachments createdAt closedBy closedAt closingRemark closingCategories escalatedTo",
+         "raisedBy raisedToDepartment status ticket assignedTo description reject acceptedBy acceptedAt image attachments createdAt closedBy closedAt closingRemark closingCategories escalatedTo company",
       )
       .populate([
         {
@@ -1535,6 +1536,7 @@ const filterMyTickets = async (req, res, next) => {
           },
         },
         { path: "raisedToDepartment", select: "name" },
+        { path: "company", select: "companyName" },
         { path: "reject.rejectedBy", select: "firstName lastName email" },
         { path: "acceptedBy", select: "firstName lastName email" },
         {

@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Chip } from "@mui/material";
+import { Chip, MenuItem, TextField } from "@mui/material";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
 import { useQuery } from "@tanstack/react-query";
-import MuiModal from "../MuiModal";
+import { CancelOutlined, CheckCircleOutline, DescriptionOutlined } from "@mui/icons-material";
 import DetalisFormatted from "../DetalisFormatted";
-import PageFrame from "./PageFrame";
+import CommonManageModal from "../Forms/CommonManageModal";
+import SummaryCards from "../SummaryCards";
 import YearWiseTable from "../Tables/YearWiseTable";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import usePageDepartment from "../../hooks/usePageDepartment";
@@ -17,8 +18,9 @@ const DepartmentRejectedVoucher = () => {
   const departmentTitle = department?.name || "Department";
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedBudget, setSelectedBudget] = useState(null);
+  const [selectedType, setSelectedType] = useState("All");
 
-  const { data: rejectedVouchers = [], isPending: isRejectedLoading } = useQuery({
+  const { data: voucherItems = [], isPending: isRejectedLoading } = useQuery({
     queryKey: ["departmentRejectedVouchers", department?._id],
     queryFn: async () => {
       try {
@@ -32,13 +34,7 @@ const DepartmentRejectedVoucher = () => {
               const expenseType = String(budget.expanseType || "")
                 .trim()
                 .toLowerCase();
-              const status = String(budget.status || "").trim().toLowerCase();
-
-              return (
-                (expenseType.includes("reimbursement") ||
-                  expenseType.includes("voucher")) &&
-                status === "rejected"
-              );
+              return expenseType.includes("reimbursement") || expenseType.includes("voucher");
             })
           : [];
       } catch (error) {
@@ -48,6 +44,42 @@ const DepartmentRejectedVoucher = () => {
     },
     enabled: !!department?._id,
   });
+
+  const rejectedVouchers = voucherItems.filter(
+    (item) => String(item.status || "").trim().toLowerCase() === "rejected",
+  );
+  const approvedVoucherCount = voucherItems.filter(
+    (item) => String(item.status || "").trim().toLowerCase() === "approved",
+  ).length;
+  const voucherSummaryCards = [
+    {
+      id: "total-vouchers",
+      label: "Total Voucher",
+      value: voucherItems.length,
+      subtitle: "All Vouchers",
+      icon: DescriptionOutlined,
+      color: "#1E3D73",
+      iconBackground: "#eaf0ff",
+    },
+    {
+      id: "approved-vouchers",
+      label: "Approved Voucher",
+      value: approvedVoucherCount,
+      subtitle: "Currently Approved",
+      icon: CheckCircleOutline,
+      color: "#1E3D73",
+      iconBackground: "#eaf0ff",
+    },
+    {
+      id: "rejected-vouchers",
+      label: "Rejected Voucher",
+      value: rejectedVouchers.length,
+      subtitle: "Rejected Vouchers",
+      icon: CancelOutlined,
+      color: "#1E3D73",
+      iconBackground: "#eaf0ff",
+    },
+  ];
 
    const columns = [
       // { field: "srno", headerName: "Sr No", flex: 0.8 },
@@ -116,7 +148,7 @@ const DepartmentRejectedVoucher = () => {
       },
     ];
   
-    const tableData = rejectedVouchers.map((item, index) => ({
+    const allTableData = rejectedVouchers.map((item, index) => ({
       ...item,
       srNo: item.srNo,
       srno: index + 1,
@@ -164,6 +196,13 @@ const DepartmentRejectedVoucher = () => {
         voucherName: item.voucher?.name || "-",
         voucherLink: item.voucher?.link || "-",
     }));
+
+  const tableData = allTableData.filter((item) => {
+    if (selectedType === "All") return true;
+    return String(item.expanseType || "")
+      .toLowerCase()
+      .includes(selectedType.toLowerCase());
+  });
 
   // const columns = [
   //   { field: "srno", headerName: "Sr No", flex:0.5},
@@ -227,23 +266,50 @@ const DepartmentRejectedVoucher = () => {
   // }));
 
   return (
-    <div>
-      <PageFrame>
-        <YearWiseTable
-          dateColumn={"dueDateRaw"}
-          search={true}
-          tableTitle={`${departmentTitle} Rejected Voucher`}
-          data={tableData}
-          columns={columns}
-          loading={isRejectedLoading}
-          exportData
-        />
-      </PageFrame>
+    <div className="flex w-full flex-col gap-8">
+      <SummaryCards cards={voucherSummaryCards} columns={3} className="mt-6" />
+      <YearWiseTable
+        dateColumn="dueDateRaw"
+        search
+        searchAlignment="left"
+        tableTitle={`${departmentTitle} Rejected Voucher`}
+        data={tableData}
+        columns={columns}
+        loading={isRejectedLoading}
+        tableHeight={450}
+        exportData
+        exportButtonVariant="light"
+        titleDivider
+        containerClassName="meeting-reports-table book-meetings-table"
+        toolbarActions={
+          <TextField
+            select
+            size="small"
+            label="Select Filter"
+            value={selectedType}
+            onChange={(event) => setSelectedType(event.target.value)}
+            className="table-toolbar-filter-select shrink-0"
+            sx={{ width: 170, backgroundColor: "#fff" }}
+          >
+            {["All", "Reimbursement", "Voucher"].map((type) => (
+              <MenuItem key={type} value={type}>
+                {type}
+              </MenuItem>
+            ))}
+          </TextField>
+        }
+      />
 
-      <MuiModal
+      <CommonManageModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={"Rejected Voucher Details"}
+        title="Rejected Voucher Details"
+        mode="view"
+        headerIcon={MdOutlineRemoveRedEye}
+        sectionIcon={MdOutlineRemoveRedEye}
+        viewSectionTitle="Voucher Information"
+        viewWidthClass="w-[min(94vw,768px)]"
+        viewHeightClass="h-auto max-h-[86vh]"
       >
         {selectedBudget && (
           <div className="flex flex-col gap-4">
@@ -387,7 +453,7 @@ const DepartmentRejectedVoucher = () => {
               <DetalisFormatted title="Due Date" detail={selectedBudget.dueDate || "-"} />
             </div>
         )}
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

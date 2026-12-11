@@ -2,8 +2,10 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { MenuItem, TextField } from "@mui/material";
 import YearWiseTable from "../../../components/Tables/YearWiseTable";
-import MuiModal from "../../../components/MuiModal";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
+import { FaTicketAlt } from "react-icons/fa";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import StatusChip from "../../../components/StatusChip";
 import TicketAttachments from "../../../components/TicketAttachments";
@@ -17,6 +19,7 @@ const RejectedTickets = ({ title, departmentId }) => {
   const axios = useAxiosPrivate();
   const [openModal, setOpenModal] = useState(false);
   const [viewTicketDetails, setViewTicketDetails] = useState(null);
+  const [departmentFilter, setDepartmentFilter] = useState("All");
   const initialDateRange = useMemo(
     () => ({
       startDate: dayjs().startOf("month").toDate(),
@@ -49,7 +52,7 @@ const RejectedTickets = ({ title, departmentId }) => {
         ticketTitle: ticket.ticket || "No Title",
         description: ticket.description || "-",
         fromDepartment:
-          ticket.raisedBy?.departments?.map((department) => department.name) ||
+          ticket.raisedBy?.departments?.map((department) => department.name).filter(Boolean).join(", ") ||
           "N/A",
         raisedBy: getFullName(ticket.raisedBy),
         raisedToDepartment: ticket.raisedToDepartment?.name || "N/A",
@@ -64,9 +67,26 @@ const RejectedTickets = ({ title, departmentId }) => {
         image: ticket.image?.url || null,
         attachments: ticket.attachments || [],
       }));
+  const departmentOptions = useMemo(
+    () =>
+      [...new Set(
+        rows.flatMap((row) => row.fromDepartment.split(", "))
+          .filter((department) => department && department !== "N/A"),
+      )].sort((first, second) => first.localeCompare(second)),
+    [rows],
+  );
+  const filteredRows =
+    departmentFilter === "All"
+      ? rows
+      : rows.filter((row) => row.fromDepartment.split(", ").includes(departmentFilter));
 
   const columns = [
-    { field: "srNo", headerName: "Sr No", sort: "asc" },
+    {
+      field: "srNo",
+      headerName: "Sr No",
+      valueGetter: (params) =>
+        Number.isInteger(params.node?.rowIndex) ? params.node.rowIndex + 1 : "",
+    },
     { field: "ticketTitle", headerName: "Ticket Title", minWidth: 220 },
     { field: "fromDepartment", headerName: "From Department", minWidth: 200 },
     { field: "raisedBy", headerName: "Raised By", minWidth: 170 },
@@ -109,23 +129,52 @@ const RejectedTickets = ({ title, departmentId }) => {
   ];
 
   return (
-    <div className="p-4 border-default border-borderGray rounded-md">
+    <>
       <YearWiseTable
+        containerClassName="meeting-reports-table book-meetings-table"
         loading={isLoading}
         tableTitle={title}
-        data={rows}
+        data={filteredRows}
         columns={columns}
         dateColumn="rejectedAtRaw"
         initialDateRange={initialDateRange}
         tableHeight={400}
         showEmptyTable
         search
+        searchAlignment="left"
+        toolbarActions={
+          <TextField
+            select
+            size="small"
+            label="Select Filter"
+            value={departmentFilter}
+            onChange={(event) => setDepartmentFilter(event.target.value)}
+            sx={{ minWidth: 180, backgroundColor: "#fff" }}
+          >
+            <MenuItem value="All">All</MenuItem>
+            {departmentOptions.map((department) => (
+              <MenuItem key={department} value={department}>
+                {department}
+              </MenuItem>
+            ))}
+          </TextField>
+        }
+        exportAllColumns
+        exportButtonVariant="light"
+        exportData
       />
 
-      <MuiModal
+      <CommonManageModal
         open={openModal && Boolean(viewTicketDetails)}
         onClose={() => setOpenModal(false)}
         title="View Rejected Ticket"
+        mode="view"
+        headerIcon={FaTicketAlt}
+        sectionIcon={FaTicketAlt}
+        viewSectionTitle="Ticket Information"
+        viewWidthClass="w-[min(94vw,800px)]"
+        viewHeightClass="h-auto"
+        viewContentClassName="ticket-view-modal-content"
       >
         {viewTicketDetails && (
           <div className="grid grid-cols-1 gap-4">
@@ -179,8 +228,8 @@ const RejectedTickets = ({ title, departmentId }) => {
             />
           </div>
         )}
-      </MuiModal>
-    </div>
+      </CommonManageModal>
+    </>
   );
 };
 

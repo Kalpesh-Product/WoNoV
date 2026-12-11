@@ -34,6 +34,7 @@ const FinanceData = () => {
       <TabLayout
         basePath={"/app/dashboard/finance-dashboard/data"}
         defaultTabPath={"asset-list"}
+        contentClassName="pt-8 pb-4"
         tabs={tabs}
         hideTabsCondition={(pathname) => pathname.includes("asset-list/")}
         hideTabsOnPaths={["vendor/"]}

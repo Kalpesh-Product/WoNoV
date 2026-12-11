@@ -1,13 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import AgTable from "../../components/AgTable";
-import WidgetSection from "../../components/WidgetSection";
+import YearWiseTable from "../../components/Tables/YearWiseTable";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { setSelectedDepartment } from "../../redux/slices/performanceSlice";
 import { useTopDepartment } from "../../hooks/useTopDepartment";
 import useAuth from "../../hooks/useAuth";
-import PageFrame from "../../components/Pages/PageFrame";
 import { useCallback, useMemo } from "react";
 
 const ManageTicketsHome = () => {
@@ -73,10 +71,11 @@ const ManageTicketsHome = () => {
   );
 
   const departmentColumns = [
-    { headerName: "Sr No", field: "srNo", width: 100 },
+    { headerName: "Sr No", field: "srNo", minWidth: 90, flex: 0.5 },
     {
       headerName: "Department",
       field: "department",
+      minWidth: 180,
       flex: 1,
       cellRenderer: (params) => {
         return (
@@ -93,64 +92,54 @@ const ManageTicketsHome = () => {
         );
       },
     },
-    { headerName: "Total Tickets", field: "totalTickets" },
-    { headerName: "Open Tickets", field: "openTickets" },
-    { headerName: "Closed Tickets", field: "closedTickets" },
-    { headerName: "Rejected Tickets", field: "rejectedTickets" },
+    { headerName: "Total Tickets", field: "totalTickets", minWidth: 130, flex: 1 },
+    { headerName: "Open Tickets", field: "openTickets", minWidth: 130, flex: 1 },
+    { headerName: "Closed Tickets", field: "closedTickets", minWidth: 140, flex: 1 },
+    { headerName: "Rejected Tickets", field: "rejectedTickets", minWidth: 150, flex: 1 },
   ];
   return (
     <div className="flex flex-col gap-4 p-4">
-      <PageFrame>
-        <WidgetSection layout={1} padding>
-          <>
-              <div className="w-full pb-3">
-                <div className="flex justify-between items-center gap-3 flex-wrap">
-                  <span className="text-title text-primary font-pmedium uppercase">
-                    DEPARTMENT WISE TICKETS
-                  </span>
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <div className="flex gap-1 justify-center items-center uppercase bg-[#dbe4ff] text-sm text-[#274784] font-pmedium px-3 py-1.5 rounded-lg border border-[#aec6fb]">
-                      <div>Total :</div>
-                      <div>{ticketSummary.total}</div>
-                    </div>
-                    <div className="flex gap-1 justify-center items-center uppercase bg-[#d8f0df] text-sm text-[#16784d] font-pmedium px-3 py-1.5 rounded-lg border border-[#a9ddba]">
-                      <div>Open :</div>
-                      <div>{ticketSummary.open}</div>
-                    </div>
-                    <div className="flex gap-1 justify-center items-center uppercase bg-[#fce8e3] text-sm text-[#d96b4f] font-pmedium px-3 py-1.5 rounded-lg border border-[#f3b7a8]">
-                      <div>Closed :</div>
-                      <div>{ticketSummary.closed}</div>
-                    </div>
-                    <div className="flex gap-1 justify-center items-center uppercase bg-[#FFECC5] text-sm text-[#CC8400] font-pmedium px-3 py-1.5 rounded-lg border border-[#F6D48F]">
-                      <div>Rejected :</div>
-                      <div>{ticketSummary.rejected}</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <AgTable
-                loading={isLoading}
-                data={[
-                  ...getAllTickets.map((item, index) => ({
-                    srNo: index + 1,
-                    mongoId: item.department?._id,
-                    department: item.department?.name,
-                    totalTickets: item.totalTickets,
-                    openTickets: item.openTickets,
-                    closedTickets: item.closedTickets,
-                    rejectedTickets: item.rejectedTickets,
-                  })),
-                ]}
-                columns={departmentColumns}
-                tableTitle={"DEPARTMENT WISE TICKETS"}
-                showDateControls={false}
-                search={false}
-                hideTitle
-                hideFilter
-              />
-          </>
-        </WidgetSection>
-      </PageFrame>
+      <YearWiseTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        tableTitle="DEPARTMENT WISE TICKETS"
+        titleRightContent={
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex gap-1 justify-center items-center uppercase bg-[#dbe4ff] text-sm text-[#274784] font-pmedium px-3 py-1.5 rounded-lg border border-[#aec6fb]">
+              <div>Total :</div>
+              <div>{ticketSummary.total}</div>
+            </div>
+            <div className="flex gap-1 justify-center items-center uppercase bg-[#d8f0df] text-sm text-[#16784d] font-pmedium px-3 py-1.5 rounded-lg border border-[#a9ddba]">
+              <div>Open :</div>
+              <div>{ticketSummary.open}</div>
+            </div>
+            <div className="flex gap-1 justify-center items-center uppercase bg-[#fce8e3] text-sm text-[#d96b4f] font-pmedium px-3 py-1.5 rounded-lg border border-[#f3b7a8]">
+              <div>Closed :</div>
+              <div>{ticketSummary.closed}</div>
+            </div>
+            <div className="flex gap-1 justify-center items-center uppercase bg-[#FFECC5] text-sm text-[#CC8400] font-pmedium px-3 py-1.5 rounded-lg border border-[#F6D48F]">
+              <div>Rejected :</div>
+              <div>{ticketSummary.rejected}</div>
+            </div>
+          </div>
+        }
+        loading={isLoading}
+        data={getAllTickets.map((item, index) => ({
+          srNo: index + 1,
+          mongoId: item.department?._id,
+          department: item.department?.name,
+          totalTickets: item.totalTickets,
+          openTickets: item.openTickets,
+          closedTickets: item.closedTickets,
+          rejectedTickets: item.rejectedTickets,
+        }))}
+        columns={departmentColumns}
+        search
+        searchAlignment="left"
+        hideFilter={false}
+        exportAllColumns
+        exportButtonVariant="light"
+        showMeetingUtilityActions
+      />
     </div>
   );
 };

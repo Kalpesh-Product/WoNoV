@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useForm, Controller, useWatch } from "react-hook-form";
 import { TextField, Select, MenuItem } from "@mui/material";
-import PrimaryButton from "../../../../components/PrimaryButton";
-import SecondaryButton from "../../../../components/SecondaryButton";
 import { State, City } from "country-state-city";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
@@ -11,7 +9,7 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "sonner";
-import PageFrame from "../../../../components/Pages/PageFrame";
+import { FormActions, FormLayout, FormSection } from "../../../../components/Forms/FormLayout";
 import { setClientData } from "../../../../redux/slices/salesSlice";
 import { queryClient } from "../../../../main";
 import {
@@ -20,6 +18,7 @@ import {
   isValidEmail,
   isValidPhoneNumber,
 } from "../../../../utils/validators";
+import { LuBuilding2, LuContact, LuUserPlus } from "react-icons/lu";
 
 const AdminClientOnboard = () => {
   const dispatch = useDispatch();
@@ -183,9 +182,19 @@ const AdminClientOnboard = () => {
   };
 
   return (
-    <PageFrame>
-      <div className="">
-        <form onSubmit={handleSubmit(onSubmit)} className="">
+    <FormLayout
+      title="Client Member Onboarding"
+      icon={LuUserPlus}
+      onSubmit={handleSubmit(onSubmit)}
+      className="-mx-4 -mt-4"
+      actions={
+        <FormActions
+          onReset={handleReset}
+          isSubmitting={isMutateClientPending}
+          submitLabel="Submit"
+        />
+      }
+    >
           {/* <div className="flex gap-4">
             <Select
               value={selectedValue} // Use the state value here
@@ -205,15 +214,7 @@ const AdminClientOnboard = () => {
               <MenuItem value="Virtual Office">Virtual Office</MenuItem>
             </Select>
           </div> */}
-          <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-4">
-            <div>
-              {/* Section: Basic Information */}
-              <div className="py-4 border-b-default border-borderGray">
-                <span className="text-subtitle font-pmedium">
-                  Client Information
-                </span>
-              </div>
-              <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4 ">
+          <FormSection title="Client Information" icon={LuBuilding2} columns={2}>
                 <Controller
                   name="client"
                   control={control}
@@ -413,8 +414,7 @@ const AdminClientOnboard = () => {
                     </TextField>
                   )}
                 /> */}
-              </div>
-            </div>
+          </FormSection>
             {/* <div>
               <div className="py-4 border-b-default border-borderGray">
                 <span className="text-subtitle font-pmedium">KYC</span>
@@ -537,13 +537,7 @@ const AdminClientOnboard = () => {
                 </LocalizationProvider>
               </div>
             </div> */}
-            <div>
-              <div className="py-4 border-b-default border-borderGray">
-                <span className="text-subtitle font-pmedium">
-                  Point Of Contact
-                </span>
-              </div>
-              <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4">
+            <FormSection title="Point Of Contact" icon={LuContact} columns={1}>
                 <Controller
                   name="localPocName"
                   control={control}
@@ -638,23 +632,8 @@ const AdminClientOnboard = () => {
                     />
                   )}
                 /> */}
-              </div>
-            </div>
-          </div>
-
-          {/* Submit Button */}
-          <div className="flex items-center justify-center gap-4 ">
-            <PrimaryButton
-              type="submit"
-              title={"Submit"}
-              isLoading={isMutateClientPending}
-              disabled={isMutateClientPending}
-            />
-            <SecondaryButton handleSubmit={handleReset} title={"Reset"} />
-          </div>
-        </form>
-      </div>
-    </PageFrame>
+            </FormSection>
+    </FormLayout>
   );
 };
 

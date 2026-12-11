@@ -10,6 +10,17 @@ import { Chip } from "@mui/material";
 import SalesDashboardPageSkeleton from "./SalesDashboardPageSkeleton";
 import { fetchExternalMeetingClients } from "../../../utils/isMeetingVisit";
 
+const CLIENT_FILTER_TABS = [
+    { label: "All", value: "all" },
+    { label: "Active", value: "active" },
+    { label: "Inactive", value: "inactive" },
+    { label: "Paid", value: "paid" },
+    { label: "Unpaid", value: "unpaid" },
+    { label: "Completed", value: "completed" },
+    { label: "Cancelled", value: "cancelled" },
+    { label: "Upcoming", value: "upcoming" },
+];
+
 const ExternalClientCompanies = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -18,6 +29,7 @@ const ExternalClientCompanies = () => {
     const axios = useAxiosPrivate();
     const [loading, setLoading] = useState(true);
     const [filteredCompanies, setFilteredCompanies] = useState([]);
+    const [activeClientFilter, setActiveClientFilter] = useState("all");
 
     const isDayPassView = location.pathname.includes("/clients/day-pass");
     const isOpenDeskView =
@@ -200,6 +212,23 @@ const ExternalClientCompanies = () => {
         (client) => client.paidStatus === "Paid",
     ).length;
     const unpaidClientCount = Math.max(0, tableData.length - paidClientCount);
+    const visibleFilterTabs = isDayPassView
+        ? CLIENT_FILTER_TABS.filter(
+            (tab) => !["completed", "cancelled", "upcoming"].includes(tab.value),
+        )
+        : CLIENT_FILTER_TABS;
+    const visibleTableData = tableData.filter((client) => {
+        if (activeClientFilter === "active") return client.status === "Active";
+        if (activeClientFilter === "inactive") return client.status === "Inactive";
+        if (activeClientFilter === "paid") return client.paidStatus === "Paid";
+        if (activeClientFilter === "unpaid") return client.paidStatus === "Unpaid";
+        if (activeClientFilter === "completed") return client.status === "Completed";
+        if (activeClientFilter === "cancelled") {
+            return ["Cancelled", "Canceled"].includes(client.status);
+        }
+        if (activeClientFilter === "upcoming") return client.status === "Upcoming";
+        return true;
+    });
 
     return (
         <div className="p-4">
@@ -209,6 +238,7 @@ const ExternalClientCompanies = () => {
                         <SalesDashboardPageSkeleton tableTitle={pageTitle} columns={columns} />
                     ) : (
                         <AgTable
+                            containerClassName="visitor-team-members-table"
                             search={true}
                             tableTitle={pageTitle}
                             titleRightContent={!isOpenDeskView ? (
@@ -224,9 +254,15 @@ const ExternalClientCompanies = () => {
                                     </span>
                                 </div>
                             ) : undefined}
-                            data={tableData}
+                            data={visibleTableData}
                             columns={columns}
                             exportData
+                            exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+                            toolbarTabs={visibleFilterTabs}
+                            activeToolbarTab={activeClientFilter}
+                            onToolbarTabChange={setActiveClientFilter}
+                            rowHeight={46}
+                            hideHeaderDivider
                         />
                     )}
                 </PageFrame>

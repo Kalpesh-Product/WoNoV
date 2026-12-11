@@ -7,15 +7,15 @@ import clientOccupied from "../../../../assets/biznest/occupancy/occupied-701.jp
 import clientClear from "../../../../assets/biznest/occupancy/clear-701.png";
 import { Accordion, AccordionDetails, AccordionSummary } from "@mui/material";
 import { IoIosArrowDown } from "react-icons/io";
-import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
 import { MdUploadFile } from "react-icons/md";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import PrimaryButton from "../../../../components/PrimaryButton";
 import { useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
-import PageFrame from "../../../../components/Pages/PageFrame";
+import { useDispatch } from "react-redux";
+import { setSelectedClient } from "../../../../redux/slices/clientSlice";
 
 const Desks = () => {
   const navigate = useNavigate();
@@ -25,13 +25,14 @@ const Desks = () => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(occupiedImage);
   const selectedClient = useSelector((state) => state.client.selectedClient);
+  const dispatch = useDispatch();
   const [imageType, setImageType] = useState("");
 
   const handleChange = (index) => (event, isExpanded) => {
     setExpanded(isExpanded ? index : false);
   };
 
-  const { register, handleSubmit, setValue } = useForm();
+  const { register, handleSubmit, setValue, reset } = useForm();
 
   const handleFileChange = (event) => {
     const file = event.target.files[0];
@@ -76,7 +77,13 @@ const Desks = () => {
     ];
   }, [selectedClient]);
 
-  const occupiedRoomImage = selectedClient?.occupiedImage || clientOccupied;
+  const occupiedRoomImage =
+    selectedClient?.occupiedImage?.imageUrl ||
+    selectedClient?.occupiedImage?.url ||
+    (typeof selectedClient?.occupiedImage === "string"
+      ? selectedClient.occupiedImage
+      : null) ||
+    clientOccupied;
 
   console.log("Selected Client:", selectedClient);
   const currentRoomData = [
@@ -110,7 +117,22 @@ const Desks = () => {
   const { mutate: uploadImage, isPending: isUploadPending } = useMutation({
     mutationKey: ["uploadImage"],
     mutationFn: uploadRoomImage,
-    onSuccess: (data) => toast.success(data.message),
+    onSuccess: (data) => {
+      const updatedImage = data?.unitImage?.[imageType];
+      if (updatedImage && selectedClient) {
+        dispatch(
+          setSelectedClient({
+            ...selectedClient,
+            [imageType]: updatedImage,
+          }),
+        );
+      }
+      setImageOpen(false);
+      setSelectedFile(null);
+      setImagePreview(null);
+      reset();
+      toast.success(data.message);
+    },
     //onError: (error) => toast.error(error.message),
     onError: (error) =>
       toast.error(
@@ -131,21 +153,29 @@ const Desks = () => {
   };
 
   return (
-    <div className="w-full">
-      <PageFrame>
+    <div className="w-full coworking-desks-page">
+      <>
         {currentRoomData.map((item, index) => (
           <Accordion
             key={item.id}
             expanded={expanded === index}
             onChange={handleChange(index)}
+            sx={{
+              border: "1px solid #cbd5e1",
+              borderRadius: "14px !important",
+              boxShadow: "0 2px 8px rgba(15, 23, 42, 0.08)",
+              overflow: "hidden",
+              "&:before": { display: "none" },
+              mb: 2,
+            }}
           >
             <AccordionSummary
               expandIcon={<IoIosArrowDown />}
               sx={{ borderBottom: "1px solid #d1d5db" }}
             >
               <div className="p-2 w-full flex justify-between items-center">
-                <span className="text-subtitle">{item.title}</span>
-                <span className="text-subtitle">
+                <span className="text-subtitle font-pmedium uppercase text-[#1E3D73]">{item.title}</span>
+                <span className="text-subtitle font-pmedium text-[#1E3D73]">
                   {item.title === "Occupied"
                     ? rows[0]?.bookedSeats
                     : rows[0]?.availableSeats}
@@ -154,9 +184,9 @@ const Desks = () => {
             </AccordionSummary>
             <AccordionDetails>
               <div className="w-full flex flex-col gap-4">
-                <div className="flex justify-center items-center">
+                <div className="flex h-[520px] min-h-[520px] items-center justify-center">
                   <img
-                    className="w-[50%] h-[80%] object-contain cursor-pointer"
+                    className="h-full max-h-full w-[70%] object-contain cursor-pointer"
                     src={item.image}
                     alt="Image"
                     onClick={() => {
@@ -166,6 +196,7 @@ const Desks = () => {
                   />
                 </div>
                 <AgTable
+                  containerClassName="visitor-team-members-table coworking-desks-table"
                   search
                   searchColumn="Email"
                   data={rows}
@@ -184,19 +215,35 @@ const Desks = () => {
                     { field: "occupancy", headerName: "Occupancy %" },
                   ]}
                   tableHeight={150}
+                  exportData
+                  exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+                  rowHeight={46}
+                  hideHeaderDivider
                 />
               </div>
             </AccordionDetails>
           </Accordion>
         ))}
-      </PageFrame>
+      </>
 
-      <MuiModal
+      <CommonManageModal
         open={imageOpen}
         onClose={() => setImageOpen(false)}
         title={`Upload ${imageType} space image`}
+        mode="edit"
+        formId="desk-image-upload-form"
+        submitLabel="Upload"
+        submitDisabled={!selectedFile || isUploadPending}
+        onReset={() => {
+          setSelectedFile(null);
+          setImagePreview(null);
+          reset();
+        }}
+        formSectionTitle="Upload Space Image"
+        headerIcon={MdUploadFile}
+        sectionIcon={MdUploadFile}
       >
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form id="desk-image-upload-form" onSubmit={handleSubmit(onSubmit)}>
           <div className="flex flex-col items-center justify-center gap-4 p-6">
             <span className="text-subtitle font-pmedium">Upload New Image</span>
             <label className="cursor-pointer flex flex-col items-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded-lg hover:bg-gray-100">
@@ -219,17 +266,11 @@ const Desks = () => {
                     className="h-full w-full object-contain"
                   />
                 </div>
-                <PrimaryButton
-                  title={"Upload"}
-                  type={"submit"}
-                  isLoading={isUploadPending}
-                  disabled={isUploadPending}
-                />
               </div>
             )}
           </div>
         </form>
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

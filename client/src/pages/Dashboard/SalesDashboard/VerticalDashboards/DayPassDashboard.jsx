@@ -86,7 +86,7 @@ const DayPassUniqueClientsGraph = () => {
           row?.meetingCompanyName ||
           row?.visitorDetails?.visitorCompany ||
           "Unknown",
-        typeOfClient: "Open Desk",
+        typeOfClient: "Day Pass",
         date: date.format("YYYY-MM-DD"),
         invoiceId: row?._id || row?.id,
       });
@@ -121,7 +121,7 @@ const DayPassUniqueClientsGraph = () => {
       investorBlueStyle
       investorTitleAmountChip
       hideFinancialYearControls
-      focusedClientSeries="Open Desk"
+      focusedClientSeries="Day Pass"
       actualMonthLag={2}
       virtualOfficeActualLegend="Actual Day Pass Client"
       virtualOfficeProjectedLegend="Remaining KRA Target"
@@ -546,6 +546,7 @@ const DayPassClientDetailsToday = () => {
             hideTitle
             data={rows}
             columns={columns}
+            useMeetingTableCard={false}
             search
             hideFilter
             showDateControls={false}

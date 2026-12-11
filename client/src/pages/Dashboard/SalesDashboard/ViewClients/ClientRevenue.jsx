@@ -1,20 +1,25 @@
 // import AgTable from "../../../../components/AgTable";
 // import { Chip } from "@mui/material";
 import { inrFormat } from "../../../../utils/currencyFormat";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import { useState } from "react";
-import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../../components/Forms/FormLayout";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
 import humanDate from "../../../../utils/humanDateForamt";
 import StatusChip from "../../../../components/StatusChip";
+import { LuCalendarDays, LuCircleDollarSign, LuFileText, LuReceipt, LuUserRound } from "react-icons/lu";
 
 
 const ClientRevenue = () => {
   const selectedClient = useSelector((state) => state?.client?.selectedClient);
+  const displayClientName = (selectedClient?.clientName || "Unknown").replace(
+    /\s*\(Co-Working\)\s*$/i,
+    "",
+  );
   const [openModal, setOpenModal] = useState(false);
   const [clientDetails, setClientDetails] = useState(null);
   const axios = useAxiosPrivate();
@@ -161,29 +166,35 @@ const ClientRevenue = () => {
 
   return (
     <div className="w-full">
-      <PageFrame>
+      <>
         <YearWiseTable
+          containerClassName="visitor-team-members-table coworking-client-revenue-table"
           loading={isRevenuePending}
           dateColumn="rentDate"
-          tableTitle={`${selectedClient?.clientName || "Unknown"} Revenue Details`}
+          tableTitle={`Client Revenue Details (${displayClientName})`}
           search={true}
           searchColumn="clientName"
           data={tableData}
           columns={viewEmployeeColumns}
           exportData
+          exportButtonVariant="light"
+          rowHeight={46}
+          hideHeaderDivider
         />
-      </PageFrame>
+      </>
 
-      <MuiModal
+      <CommonManageModal
         open={openModal}
         onClose={() => setOpenModal(false)}
-        title={clientDetails?.clientName || selectedClient?.clientName || "Client Details"}
-        widthClass="w-[calc(100%-2rem)] sm:w-4/5 md:w-3/5 lg:w-1/2 max-w-3xl"
+        title="Client Revenue Details"
+        mode="view"
+        viewHeightClass="h-auto max-h-[86vh]"
+        viewWidthClass="w-[min(94vw,760px)]"
+        headerIcon={LuReceipt}
       >
         <div className="grid grid-cols-1 gap-7">
           {/* Section: Client Info */}
-          <div>
-            <div className="text-subtitle font-pmedium mb-4">Client Info</div>
+          <FormSection title="Client Info" icon={LuUserRound} fullWidth bodyClassName="!block !p-4">
             <div className="grid grid-cols-1 gap-2">
               <DetalisFormatted
                 title="Client Name"
@@ -202,10 +213,9 @@ const ClientRevenue = () => {
                 detail={clientDetails?.channel || "-"}
               />
             </div>
-          </div>
+          </FormSection>
           {/* Section: Financials */}
-          <div>
-            <div className="text-subtitle font-pmedium mb-4">Financials</div>
+          <FormSection title="Financials" icon={LuCircleDollarSign} fullWidth bodyClassName="!block !p-4">
             <div className="grid grid-cols-1 gap-2">
               <DetalisFormatted
                 title="No. of Desks"
@@ -232,10 +242,9 @@ const ClientRevenue = () => {
                 detail={selectedClient?.clientType || "-"}
               />
             </div>
-          </div>
+          </FormSection>
           {/* Section: Rental Terms */}
-          <div>
-            <div className="text-subtitle font-pmedium mb-4">Rental Terms</div>
+          <FormSection title="Rental Terms" icon={LuCalendarDays} fullWidth bodyClassName="!block !p-4">
             <div className="grid grid-cols-1 gap-2">
               <DetalisFormatted
                 title="Rent Date"
@@ -258,12 +267,9 @@ const ClientRevenue = () => {
                 detail={humanDate(clientDetails?.pastDueDate) || "-"}
               />
             </div>
-          </div>
+          </FormSection>
 
-          <div>
-            <div className="text-subtitle font-pmedium mb-4">
-              Finance Invoice Details
-            </div>
+          <FormSection title="Finance Invoice Details" icon={LuFileText} fullWidth bodyClassName="!block !p-4">
             <div className="grid grid-cols-1 gap-2">
               <DetalisFormatted
                 title="Invoice Link"
@@ -297,9 +303,9 @@ const ClientRevenue = () => {
                 detail={clientDetails?.invoiceUploadedByName || "-"}
               />
             </div>
-          </div>
+          </FormSection>
         </div>
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

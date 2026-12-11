@@ -1,5 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
+import { useCallback } from "react";
 import PrimaryButton from "../../../../components/PrimaryButton";
 import AllocatedBudget from "../../../../components/Tables/AllocatedBudget";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
@@ -16,6 +17,8 @@ import { transformBudgetData } from "../../../../utils/transformBudgetData";
 import YearlyGraph from "../../../../components/graphs/YearlyGraph";
 import useAuth from "../../../../hooks/useAuth";
 import usePageDepartment from "../../../../hooks/usePageDepartment";
+import SummaryCards from "../../../../components/SummaryCards";
+import { ArticleOutlined, CheckCircleOutline, PendingActionsOutlined } from "@mui/icons-material";
 
 const AdminElectricityExpenses = () => {
   const axios = useAxiosPrivate();
@@ -23,6 +26,7 @@ const AdminElectricityExpenses = () => {
   const location = useLocation();
   const department = usePageDepartment();
   const queryClient = useQueryClient();
+  const [expenseDateRange, setExpenseDateRange] = useState(null);
   const [selectedFiscalYear, setSelectedFiscalYear] = useState("FY 2025-26");
   const departmentAccess = [
     "67b2cf85b9b6ed5cedeb9a2e",
@@ -153,7 +157,9 @@ const AdminElectricityExpenses = () => {
       expanseType: item.expanseType,
       unitNo: item.unit?.unitNo,
       projectedAmount: item?.projectedAmount?.toFixed(2),
+      projectedAmountRaw: item?.projectedAmount || 0,
       actualAmount: inrFormat(item?.actualAmount || 0),
+      actualAmountRaw: item?.actualAmount || 0,
       dueDate: dayjs(item.dueDate).format("DD-MM-YYYY"),
       status: item.status,
       invoiceAttached: item.invoiceAttached,
@@ -190,6 +196,50 @@ const AdminElectricityExpenses = () => {
       };
     })
     .sort((a, b) => dayjs(b.latestDueDate).diff(dayjs(a.latestDueDate))); // Sort descending
+
+  const handleExpenseDateRangeChange = useCallback((range) => {
+    setExpenseDateRange(range);
+  }, []);
+
+  const selectedPeriodExpenses = hrFinance.filter((item) => {
+    if (!item?.dueDate || !dayjs(item.dueDate).isValid()) return false;
+    if (!expenseDateRange?.startDate || !expenseDateRange?.endDate) {
+      return dayjs(item.dueDate).isSame(dayjs(), "month");
+    }
+
+    const expenseDate = dayjs(item.dueDate);
+    return (
+      !expenseDate.isBefore(dayjs(expenseDateRange.startDate).startOf("day")) &&
+      !expenseDate.isAfter(dayjs(expenseDateRange.endDate).endOf("day"))
+    );
+  });
+
+  const expenseSummaryCards = [
+    {
+      label: "Total Expense Item",
+      value: selectedPeriodExpenses.length,
+      subtitle: "Expense Items in Selected Period",
+      icon: ArticleOutlined,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Approved Expense",
+      value: selectedPeriodExpenses.filter((item) => String(item?.status || "").trim().toLowerCase() === "approved").length,
+      subtitle: "Approved in Selected Period",
+      icon: CheckCircleOutline,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Pending Expense",
+      value: selectedPeriodExpenses.filter((item) => String(item?.status || "").trim().toLowerCase() === "pending").length,
+      subtitle: "Pending in Selected Period",
+      icon: PendingActionsOutlined,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+  ];
 
 
 
@@ -372,10 +422,18 @@ const AdminElectricityExpenses = () => {
         </div>
       )} */}
 
+      <SummaryCards cards={expenseSummaryCards} columns={3} />
       <AllocatedBudget
         financialData={financialData}
         newTitle={"ELECTRICITY EXPENSES"}
         exportData
+        searchAlignment="left"
+        exportButtonVariant="light"
+        tableCardHeader
+        tableContainerClassName="meeting-reports-table book-meetings-table"
+        tableFilterOptions={["All", "Approved", "Pending", "Projected", "Actual"]}
+        sortRowsAscending
+        onDateRangeChange={handleExpenseDateRangeChange}
       />
       <MuiModal
         title="Request Budget"

@@ -827,6 +827,7 @@ const ClientDetails = () => {
     <DetailLayout
       title="Client Details"
       icon={LuUserRound}
+      embedded
       actions={
         <PrimaryButton
           handleSubmit={handleEditToggle}

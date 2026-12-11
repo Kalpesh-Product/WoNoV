@@ -3844,7 +3844,7 @@ const FinanceDashboard1 = () => {
           }
         >
           <div
-            className="text-[#1E3D73] [&_.ag-icon]:!text-[#1E3D73]"
+            className="text-[#1E3D73] [&_.ag-cell]:!text-[#1E3D73] [&_.ag-header-cell-text]:!text-[#1E3D73] [&_.ag-icon]:!text-[#1E3D73] [&_.ag-paging-panel]:!text-[#1E3D73] [&_.MuiChip-label]:!text-[#1E3D73] [&_.MuiInputBase-input]:!text-[#1E3D73] [&_.MuiInputLabel-root]:!text-[#1E3D73] [&_button]:!text-[#1E3D73]"
             style={{
               "--ag-foreground-color": "#1E3D73",
               "--ag-header-foreground-color": "#1E3D73",
@@ -3881,6 +3881,7 @@ const FinanceDashboard1 = () => {
                   },
                 }),
               )}
+              useMeetingTableCard={false}
               search
               showDateControls={false}
             />

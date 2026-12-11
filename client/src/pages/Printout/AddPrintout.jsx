@@ -10,11 +10,14 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { toast } from "sonner";
-import PageFrame from "../../components/Pages/PageFrame";
-import PrimaryButton from "../../components/PrimaryButton";
-import SecondaryButton from "../../components/SecondaryButton";
 import useAuth from "../../hooks/useAuth";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
+import {
+  FormActions,
+  FormLayout,
+  FormSection,
+} from "../../components/Forms/FormLayout";
+import { LuPrinter } from "react-icons/lu";
 
 const BIZNEST_COMPANY_ID = "6799f0cd6a01edbe1bc3fcea";
 
@@ -39,6 +42,7 @@ const AddPrintout = () => {
     handleSubmit,
     reset,
     watch,
+    getValues,
     setValue,
     formState: { errors },
   } = useForm({
@@ -212,15 +216,32 @@ const AddPrintout = () => {
     });
   };
 
-  return (
-    <div className="p-4">
-      <PageFrame>
-        <form onSubmit={handleSubmit(addPrintout)}>
-          <div className="py-4 border-b-default border-borderGray">
-            <span className="text-subtitle font-pmedium">PRINTOUT DETAILS</span>
-          </div>
+  const handleSaveAsDraft = () => {
+    try {
+      window.localStorage.setItem(
+        "printout-draft",
+        JSON.stringify(getValues()),
+      );
+      toast.success("Printout draft saved");
+    } catch {
+      toast.error("Unable to save draft");
+    }
+  };
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4">
+  return (
+    <FormLayout
+      title="Add Printout"
+      icon={LuPrinter}
+      onSubmit={handleSubmit(addPrintout)}
+      actions={
+        <FormActions
+          onReset={handleReset}
+          onSaveDraft={handleSaveAsDraft}
+          isSubmitting={isAddingPrintout}
+        />
+      }
+    >
+      <FormSection title="Printout Details" icon={LuPrinter} columns={3} fullWidth>
             <Controller
               name="takenBy"
               control={control}
@@ -501,20 +522,8 @@ const AddPrintout = () => {
                 )}
               />
             </div>
-          </div>
-
-          <div className="flex items-center justify-center gap-4">
-            <PrimaryButton
-              type="submit"
-              title="Submit"
-              isLoading={isAddingPrintout}
-              disabled={isAddingPrintout}
-            />
-            <SecondaryButton handleSubmit={handleReset} title="Reset" />
-          </div>
-        </form>
-      </PageFrame>
-    </div>
+      </FormSection>
+    </FormLayout>
   );
 };
 

@@ -815,6 +815,7 @@ const WorkationUnpaidInvoices = ({ revenueRows, fiscalYear, isLoading }) => {
             hideTitle
             data={unpaidRows}
             columns={columns}
+            useMeetingTableCard={false}
             search
             hideFilter
             showDateControls={false}
@@ -1077,13 +1078,20 @@ const WorkationDashboard = ({
   const fiscalYear = useMemo(() => getFiscalYear(), []);
   const menuCards = [
     {
-      title: "Onboard New Workation Customers",
+      title: "Client Onboarding",
       icon: MdPersonAddAlt1,
       permission:
         PERMISSIONS.SALES_VERTICAL_WORKATION_ONBOARD_CUSTOMERS_CARD.value,
       openRoute:
-        "/app/dashboard/sales-dashboard/workation/onboard-new-customers",
-      items: [],
+        "/app/dashboard/sales-dashboard/workation/client-onboarding",
+      items: [
+        {
+          label: "Client Onboarding",
+          route: "/app/dashboard/sales-dashboard/workation/client-onboarding",
+          icon: MdPersonAddAlt1,
+          description: "Add a new workation client",
+        },
+      ],
     },
     {
       title: "Overall Workation Summary",
@@ -1091,7 +1099,14 @@ const WorkationDashboard = ({
       permission:
         PERMISSIONS.SALES_VERTICAL_WORKATION_OVERALL_SUMMARY_CARD.value,
       openRoute: "/app/dashboard/sales-dashboard/workation/overall-summary",
-      items: [],
+      items: [
+        {
+          label: "Client Details",
+          route: "/app/dashboard/sales-dashboard/workation/client-details",
+          icon: MdAssignmentInd,
+          description: "View and manage workation clients",
+        },
+      ],
     },
     {
       title: "Mix Bag",
@@ -1105,7 +1120,20 @@ const WorkationDashboard = ({
       icon: SiGoogleadsense,
       permission: PERMISSIONS.SALES_VERTICAL_WORKATION_DATA_CARD.value,
       openRoute: "/app/dashboard/sales-dashboard/workation/data",
-      items: [],
+      items: [
+        {
+          label: "Vendor Data",
+          route: "/app/dashboard/sales-dashboard/workation/data",
+          icon: MdAssignmentInd,
+          description: "View and manage vendor records",
+        },
+        {
+          label: "Vendor Onboarding",
+          route: "/app/dashboard/sales-dashboard/workation/data/vendor-onboard",
+          icon: MdPersonAddAlt1,
+          description: "Add a new vendor record",
+        },
+      ],
     },
   ].filter((card) => hasPermission(card.permission));
   const { data: revenueRows = [], isLoading } = useQuery({

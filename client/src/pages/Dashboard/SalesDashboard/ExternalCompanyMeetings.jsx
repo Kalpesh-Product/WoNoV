@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
-import PageFrame from "../../../components/Pages/PageFrame";
 import AgTable from "../../../components/AgTable";
 import humanDate from "../../../utils/humanDateForamt";
 import humanTime from "../../../utils/humanTime";
@@ -159,8 +158,9 @@ const ExternalCompanyMeetings = () => {
   ]);
 
   return (
-    <PageFrame>
+    <>
       <AgTable
+        containerClassName="visitor-team-members-table external-company-meetings-table"
         tableTitle={
           isOpenDeskView
             ? `${selectedClient?.firstName || ""} ${selectedClient?.lastName || ""}`.trim() ||
@@ -171,8 +171,13 @@ const ExternalCompanyMeetings = () => {
         columns={columns}
         loading={isOpenDeskView ? isVisitorsLoading : isLoading}
         search={true}
+        showDateControls
+        exportData
+        exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+        rowHeight={46}
+        hideHeaderDivider
       />
-    </PageFrame>
+    </>
   );
 };
 

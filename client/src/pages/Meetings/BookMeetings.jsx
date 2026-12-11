@@ -473,8 +473,8 @@ const BookMeetings = ({
 
   return (
     <div className="p-4">
-      <PageFrame className="flex flex-col gap-4">
-      <section className="rounded-2xl border border-slate-200 bg-white px-5 py-6 text-center shadow-[0_2px_10px_rgba(15,23,42,0.06)] sm:px-8">
+      <PageFrame className="flex flex-col gap-4 !border-0 !p-0">
+      <section className="rounded-2xl border border-[#e3e9f1] bg-white px-5 py-6 text-center shadow-[0_6px_20px_rgba(15,23,42,0.06)] sm:px-8">
         <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-[#0A2472] text-white shadow-md shadow-[#0A2472]/20">
           <MdCalendarMonth size={23} aria-hidden="true" />
         </div>
@@ -634,7 +634,7 @@ const BookMeetings = ({
               showMeetingUtilityActions
               exportAllColumns
               taskExportDateTimeFormatting
-              containerClassName="meeting-table-card meeting-reports-table book-meetings-table"
+              containerClassName="meeting-reports-table book-meetings-table"
               rowHeight={46}
             />
           </div>

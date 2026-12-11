@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import ViewMeetingButton from "./ViewMeetingButton";
@@ -7,8 +7,7 @@ import MuiModal from "../../components/MuiModal";
 import { inrFormat } from "../../utils/currencyFormat";
 import { getMeetingDepartmentLabel } from "../../utils/meetingDepartment";
 import InternalMeetingDetails from "./InternalMeetingDetails";
-import AgTable from "../../components/AgTable";
-import TableDateFilter from "../../components/TableDateFilter";
+import YearWiseTable from "../../components/Tables/YearWiseTable";
 import { toUtcDayBoundary } from "../../utils/dateRange";
 import PageFrame from "../../components/Pages/PageFrame";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
@@ -161,6 +160,34 @@ export default function ClientMeetingHistory({
     );
   }, [activeStatusTab, rows]);
 
+  const handleDateFilterChange = useCallback(
+    ({ isDateFilterActive, selectedRange }) => {
+      if (
+        !isDateFilterActive ||
+        !selectedRange?.startDate ||
+        !selectedRange?.endDate
+      ) {
+        return;
+      }
+
+      setSelection((current) => {
+        const currentStart = current?.startDate
+          ? new Date(current.startDate).getTime()
+          : null;
+        const currentEnd = current?.endDate
+          ? new Date(current.endDate).getTime()
+          : null;
+        const nextStart = new Date(selectedRange.startDate).getTime();
+        const nextEnd = new Date(selectedRange.endDate).getTime();
+
+        return currentStart === nextStart && currentEnd === nextEnd
+          ? current
+          : selectedRange;
+      });
+    },
+    [],
+  );
+
   const paymentDetails = useMemo(() => {
     if (!viewMeeting) return null;
     const revenue = viewMeeting.paymentRevenue;
@@ -248,67 +275,56 @@ export default function ClientMeetingHistory({
   };
 
   return (
-    <PageFrame>
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <h1 className="font-pmedium text-title uppercase text-primary">
-          MEETING HISTORY
-        </h1>
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to client credits"
-          title="Back"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#0A2472] bg-[#0A2472] text-white shadow-sm transition-colors hover:bg-[#081d5b]"
-        >
-          <IoArrowBackCircle size={25} aria-hidden="true" />
-        </button>
-      </div>
-
+    <PageFrame className="!border-0 !p-0">
       {isError || !hasDateRange ? (
         <p className="p-4 text-red-600">Unable to fetch meeting history.</p>
       ) : (
-        <div className="meeting-table-card meeting-table-title-toolbar [&_.table-toolbar]:!pt-4">
-          <AgTable
+        <div>
+          <YearWiseTable
+            tableTitle="Meeting History"
+            titleRightContent={
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label="Back to client credits"
+                title="Back"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#0A2472] bg-[#0A2472] text-white shadow-sm transition-colors hover:bg-[#081d5b]"
+              >
+                <IoArrowBackCircle size={25} aria-hidden="true" />
+              </button>
+            }
+            containerClassName="meeting-reports-table book-meetings-table"
             data={statusFilteredRows}
             columns={columns}
+            dateColumn="meetingDates"
+            initialDateRange={{
+              startDate: dayjs(startDate).toDate(),
+              endDate: dayjs(endDate).subtract(1, "millisecond").toDate(),
+              key: "selection",
+            }}
+            onDateFilterChange={handleDateFilterChange}
             loading={isPending}
             search
             toolbarTabs={MEETING_STATUS_TABS}
             activeToolbarTab={activeStatusTab}
             onToolbarTabChange={setActiveStatusTab}
-            toolbarDateControls={
-              <TableDateFilter
-                fields={[{ field: "meetingDates", label: "Meeting Date" }]}
-                field="meetingDates"
-                range={{
-                  startDate: dayjs(startDate).toDate(),
-                  endDate: dayjs(endDate).subtract(1, "millisecond").toDate(),
-                }}
-                onChange={setSelection}
-                showClearButton={false}
-              />
-            }
             toolbarActions={
               <button
                 type="button"
                 disabled={!outstanding.length}
                 onClick={openPayment}
                 aria-label="Pay outstanding meeting credits"
-                title={
-                  outstanding.length
-                    ? "Pay outstanding meeting credits"
-                    : "No outstanding payment"
-                }
+                title={outstanding.length ? "Pay outstanding meeting credits" : "No outstanding payment"}
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#0A2472] bg-[#0A2472] text-white shadow-sm transition-colors hover:bg-[#081d5b] disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none"
               >
                 <FaCcAmazonPay size={23} aria-hidden="true" />
               </button>
             }
-            exportData
-            exportButtonExternalStyles="!border-slate-200 !bg-white !text-slate-900 hover:!bg-slate-50"
+            showMeetingUtilityActions
+            exportAllColumns
+            taskExportDateTimeFormatting
             tableHeight={480}
             rowHeight={46}
-            hideHeaderDivider
           />
         </div>
       )}

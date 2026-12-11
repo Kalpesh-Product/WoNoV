@@ -1,15 +1,17 @@
-import AgTable from "../../../components/AgTable";
-import { Checkbox, Chip, FormControlLabel, TextField } from "@mui/material";
+import YearWiseTable from "../../../components/Tables/YearWiseTable";
+import { Checkbox, Chip, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { toast } from "sonner";
 import { queryClient } from "../../../main";
 import ThreeDotMenu from "../../../components/ThreeDotMenu";
-import MuiModal from "../../../components/MuiModal";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import TicketAttachments from "../../../components/TicketAttachments";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { FaTicketAlt } from "react-icons/fa";
+import { LuCheck } from "react-icons/lu";
 import humanDate from "./../../../utils/humanDateForamt";
 import formatDateTime from "../../../utils/formatDateTime";
 
@@ -27,6 +29,7 @@ const EscalatedTickets = ({
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [closeModal, setCloseModal] = useState(false);
   const [closingTicketId, setClosingTicketId] = useState(null);
+  const [departmentFilter, setDepartmentFilter] = useState("All");
   const {
     handleSubmit: handleCloseSubmit,
     reset: resetCloseForm,
@@ -190,9 +193,36 @@ const { mutate, isPending: isClosingTicket } = useMutation({
   };
 
   const rows = isLoading ? [] : transformTicketsData(escalatedTickets);
+  const departmentOptions = useMemo(
+    () =>
+      [...new Set(
+        rows.flatMap((row) =>
+          (Array.isArray(row.selectedDepartment)
+            ? row.selectedDepartment
+            : [row.selectedDepartment]
+          ).filter((department) => department && department !== "N/A"),
+        ),
+      )].sort((first, second) => first.localeCompare(second)),
+    [rows],
+  );
+  const filteredRows =
+    departmentFilter === "All"
+      ? rows
+      : rows.filter((row) =>
+          (Array.isArray(row.selectedDepartment)
+            ? row.selectedDepartment
+            : [row.selectedDepartment]
+          ).includes(departmentFilter),
+        );
 
   const recievedTicketsColumns = [
-    { field: "srno", headerName: "Sr No", width: 100 },
+    {
+      field: "srno",
+      headerName: "Sr No",
+      width: 100,
+      valueGetter: (params) =>
+        Number.isInteger(params.node?.rowIndex) ? params.node.rowIndex + 1 : "",
+    },
     { field: "ticketTitle", headerName: "Ticket Title", width: 250 },
     {
       field: "selectedDepartment",
@@ -334,19 +364,48 @@ const { mutate, isPending: isClosingTicket } = useMutation({
   ];
 
   return (
-    <div className="p-4 border-default border-borderGray rounded-md">
-      <div className="pb-4">
-          <span className="text-mobileTitle lg:text-widgetTitle text-primary font-pmedium uppercase">
-          {title}
-        </span>
-        {/* <span className="text-subtitle">{title}</span> */}
-      </div>
-      <div className="w-full">
-        <AgTable loading={isLoading} data={rows} columns={recievedTicketsColumns} dateColumn="escalatedAt" search />
-        <MuiModal
+    <>
+        <YearWiseTable
+          containerClassName="meeting-reports-table book-meetings-table"
+          tableTitle={title}
+          loading={isLoading}
+          data={filteredRows}
+          columns={recievedTicketsColumns}
+          dateColumn="escalatedAt"
+          search
+          searchAlignment="left"
+          toolbarActions={
+            <TextField
+              select
+              size="small"
+              label="Select Filter"
+              value={departmentFilter}
+              onChange={(event) => setDepartmentFilter(event.target.value)}
+              sx={{ minWidth: 180, backgroundColor: "#fff" }}
+            >
+              <MenuItem value="All">All</MenuItem>
+              {departmentOptions.map((department) => (
+                <MenuItem key={department} value={department}>
+                  {department}
+                </MenuItem>
+              ))}
+            </TextField>
+          }
+          exportAllColumns
+          exportButtonVariant="light"
+          exportData
+        />
+        <CommonManageModal
           open={openView}
           onClose={() => setOpenView(false)}
           title="View Escalated Ticket"
+          mode="view"
+          headerIcon={FaTicketAlt}
+          sectionIcon={FaTicketAlt}
+          viewSectionTitle="Ticket Information"
+          viewWidthClass="w-[min(94vw,800px)]"
+          viewHeightClass="h-auto"
+          viewContentClassName="ticket-view-modal-content"
         >
           {selectedTicket && (
             <div className="grid grid-cols-1 lg:grid-cols-1 gap-4">
@@ -439,16 +498,24 @@ const { mutate, isPending: isClosingTicket } = useMutation({
               />
             </div>
           )}
-        </MuiModal>
-         <MuiModal
+        </CommonManageModal>
+         <CommonManageModal mode="edit" headerIcon={FaTicketAlt} sectionIcon={FaTicketAlt}
           open={closeModal}
           onClose={() => {
             resetCloseForm();
             setCloseModal(false);
           }}
           title="Close Ticket"
+          formSectionTitle="Closing Details"
+          onReset={resetCloseForm}
+          formId="close-ticket-form"
+          submitLabel="Close Ticket"
+          submitIcon={LuCheck}
+          submitDisabled={isClosingTicket}
+          footerAlignWithContent
         >
           <form
+            id="close-ticket-form"
             onSubmit={handleCloseSubmit((data) =>
               mutate(
                 { ticketId: closingTicketId, ...data },
@@ -483,11 +550,9 @@ const { mutate, isPending: isClosingTicket } = useMutation({
               rules={{ required: "Closing remark is required" }}
               render={({ field }) => <TextField {...field} label="Closing Remark" fullWidth multiline rows={4} error={!!closeErrors.closingRemark} helperText={closeErrors.closingRemark?.message} />}
             />
-            <PrimaryButton title="Close Ticket" isLoading={isClosingTicket} disabled={isClosingTicket} type="submit" />
           </form>
-        </MuiModal>
-      </div>
-    </div>
+        </CommonManageModal>
+    </>
   );
 };
 

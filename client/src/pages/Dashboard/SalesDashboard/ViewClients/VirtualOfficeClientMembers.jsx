@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
 import AgTable from "../../../../components/AgTable";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 
 const VirtualOfficeClientMembers = () => {
@@ -53,7 +52,7 @@ const VirtualOfficeClientMembers = () => {
 
     return (
         <div className="w-full">
-            <PageFrame>
+            <>
                 <AgTable
                     loading={isLoading}
                     search
@@ -69,7 +68,7 @@ const VirtualOfficeClientMembers = () => {
                         { field: "purpose", headerName: "Purpose", flex: 1 },
                     ]}
                 />
-            </PageFrame>
+            </>
         </div>
     );
 };

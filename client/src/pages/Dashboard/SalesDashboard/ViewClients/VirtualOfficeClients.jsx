@@ -10,8 +10,32 @@ import { toast } from "sonner";
 import { HiPencilSquare } from "react-icons/hi2";
 import { useState } from "react";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
+import { Add } from "@mui/icons-material";
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+const CLIENT_STATUS_TABS = [
+  { label: "All", value: "all" },
+  { label: "Active", value: "active" },
+  { label: "Inactive", value: "inactive" },
+  {
+    label: "Agreement Expiry This Month",
+    value: "agreement-expiry-this-month",
+  },
+];
+
+const isAgreementExpiringThisMonth = (client) => {
+  const expiryValue = client?.termEnd || client?.endDate;
+  if (!expiryValue) return false;
+
+  const expiryDate = new Date(expiryValue);
+  if (Number.isNaN(expiryDate.getTime())) return false;
+
+  const today = new Date();
+  return (
+    expiryDate.getFullYear() === today.getFullYear() &&
+    expiryDate.getMonth() === today.getMonth()
+  );
+};
 
 const getCalendarDateInUtc = (value) => {
   const date = new Date(value);
@@ -63,6 +87,7 @@ const VirtualOfficeClients = () => {
   const dispatch = useDispatch();
   const queryClient = useQueryClient();
   const [statusOverrides, setStatusOverrides] = useState({});
+  const [activeClientStatus, setActiveClientStatus] = useState("all");
 
   //-------------------------API-----------------------------//
   const { data = [], isLoading } = useQuery({
@@ -156,6 +181,18 @@ const VirtualOfficeClients = () => {
   const totalClientCount = verticalData.length;
   const activeClientCount = verticalData.filter(getDisplayedClientStatus).length;
   const inactiveClientCount = totalClientCount - activeClientCount;
+  const filteredVerticalData = verticalData.filter((client) => {
+    if (activeClientStatus === "active") {
+      return getDisplayedClientStatus(client);
+    }
+    if (activeClientStatus === "inactive") {
+      return !getDisplayedClientStatus(client);
+    }
+    if (activeClientStatus === "agreement-expiry-this-month") {
+      return isAgreementExpiringThisMonth(client);
+    }
+    return true;
+  });
 
 
   //-------------------------API-----------------------------//
@@ -318,7 +355,8 @@ const VirtualOfficeClients = () => {
     <div className="flex flex-col gap-4 p-4">
       <PageFrame>
         <AgTable
-          data={verticalData}
+          containerClassName="visitor-team-members-table"
+          data={filteredVerticalData}
           columns={columns}
           tableTitle={"Virtual Office Clients"}
           titleRightContent={
@@ -337,17 +375,19 @@ const VirtualOfficeClients = () => {
               </div>
             </div>
           }
-          buttonTitle={isVerticalClientDetailsRoute ? undefined : "Add Client"}
-          handleClick={
-            isVerticalClientDetailsRoute
-              ? undefined
-              : () =>
-                  navigate(
-                    "/app/dashboard/sales-dashboard/mix-bag/clients/virtual-office/client-onboarding",
-                  )
+          buttonTitle="Add Client"
+          buttonIcon={Add}
+          handleClick={() =>
+            navigate(
+              "/app/dashboard/sales-dashboard/mix-bag/clients/virtual-office/client-onboarding",
+            )
           }
           search
+          toolbarTabs={CLIENT_STATUS_TABS}
+          activeToolbarTab={activeClientStatus}
+          onToolbarTabChange={setActiveClientStatus}
           exportData
+          exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
           exportInTitleRow={isVerticalClientDetailsRoute}
         />
       </PageFrame>

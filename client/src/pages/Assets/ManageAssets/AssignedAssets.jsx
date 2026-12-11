@@ -10,11 +10,13 @@ import {
   FormControl,
   InputLabel,
 } from "@mui/material";
-import AgTable from "../../../components/AgTable";
-import MuiModal from "../../../components/MuiModal";
+import YearWiseTable from "../../../components/Tables/YearWiseTable";
+import SummaryCards, { SUMMARY_CARD_ICONS } from "../../../components/SummaryCards";
+import { FaBuilding, FaBox, FaWrench } from "react-icons/fa";
+import { RiFileDamageFill } from "react-icons/ri";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import PrimaryButton from "../../../components/PrimaryButton";
 import SecondaryButton from "../../../components/SecondaryButton";
-import PageFrame from "../../../components/Pages/PageFrame";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { useSelector } from "react-redux";
@@ -33,6 +35,7 @@ const AssignedAssets = () => {
   const location = useLocation();
   const [selectedAsset, setSelectedAsset] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
+  const [activeAssetTab, setActiveAssetTab] = useState("all");
   const [modalMode, setModalMode] = useState("");
   const departmentId = useSelector((state) => state.assets.selectedDepartment);
   const isInUseView = location.state?.assetViewFilter === "inUse";
@@ -110,9 +113,10 @@ const AssignedAssets = () => {
   };
   //-----------------------Event handlers----------------------//
 
+
   //-----------------------Table Data----------------------//
   const assetsColumns = [
-    { field: "srNo", headerName: "Sr No", width: 100 },
+    { field: "srNo", headerName: "Sr No", width: 100, sortable: false, cellRenderer: (params) => (params.node?.rowIndex ?? 0) + 1 },
     { field: "assignee", headerName: "Assignee Name" },
     { field: "approvedByName", headerName: "Approved By", hide: true },
     { field: "assignedByName", headerName: "Assigned By", hide: true },
@@ -325,32 +329,53 @@ const AssignedAssets = () => {
       // });
 
   //-----------------------Table Data----------------------//
+  const assignedSummaryCards = [
+    { label: "Total Asset", value: tableData.length, subtitle: "All Assets", icon: FaBox },
+    { label: "Approved Asset", value: tableData.filter((asset) => String(asset.approvalStatus || asset.status || "").toLowerCase() === "approved").length, subtitle: "Currently Approved", icon: SUMMARY_CARD_ICONS.CheckCircleOutline },
+    { label: "Suntech Building", value: tableData.filter((asset) => { const building = String(asset.building || asset.buildingName || asset.location?.building?.buildingName || "").toLowerCase(); return (building.includes("sunteck") || building.includes("suntech")) && !building.includes("dempo"); }).length, subtitle: "Sunteck Assets", icon: FaBuilding },
+    { label: "Dempo Building", value: tableData.filter((asset) => JSON.stringify(asset).toLowerCase().includes("dempo")).length, subtitle: "Dempo Assets", icon: FaBuilding },
+     { label: "Damaged", value: tableData.filter((asset) => asset.damagedLabel === "Yes").length, subtitle: "Damaged Assets", icon: RiFileDamageFill },
+    { label: "Under Maintenance", value: tableData.filter((asset) => asset.underMaintenanceLabel === "Yes").length, subtitle: "Maintenance Assets", icon: FaWrench },
+    { label: "Assign Suntech Building", value: tableData.filter((asset) => { const building = String(asset.assignedBuilding || "").toLowerCase(); return (building.includes("sunteck") || building.includes("suntech")) && !building.includes("dempo"); }).length, subtitle: "Assigned Sunteck Assets", icon: FaBuilding },
+    { label: "Assign Dempo Building", value: tableData.filter((asset) => String(asset.assignedBuilding || "").toLowerCase().includes("dempo") || String(asset.assignedBuilding || "").toLowerCase().includes("trade centre")).length, subtitle: "Assigned Dempo Assets", icon: FaBuilding },
+   
+  ].map((card) => ({ ...card, color: "#1E3D73", iconBackground: "#EAF1FF" }));
 
   return (
     <div className="flex flex-col gap-8">
-      <PageFrame>
+      <div className="min-w-0 w-full max-w-full">
+        <SummaryCards cards={assignedSummaryCards} columns={4} className="mb-8" />
         {isAssignmentListError && (
           <p role="alert" className="mb-3 text-red-700">Unable to load asset assignments.</p>
         )}
-        <AgTable
+        <YearWiseTable
+          containerClassName="meeting-reports-table book-meetings-table"
           loading={isAssignedPending}
           key={assignedAssets.length}
-          search={true}
           tableTitle={tableTitle}
-          data={tableData}
+          data={tableData.filter((asset) => { const building = String(["assign-suntech", "assign-dempo"].includes(activeAssetTab) ? asset.assignedBuilding : (asset.building || asset.buildingName || asset.location?.building?.buildingName || asset.assetLocation?.building?.buildingName || asset.assignedBuilding || asset.assignedAsset?.location?.building?.buildingName) || "").toLowerCase(); return activeAssetTab === "all" || (activeAssetTab === "approved" ? String(asset.approvalStatus || asset.status || "").toLowerCase() === "approved" : ["suntech", "assign-suntech"].includes(activeAssetTab) ? (building.includes("sunteck") || building.includes("suntech")) && !building.includes("dempo") : ["dempo", "assign-dempo"].includes(activeAssetTab) ? (building.includes("dempo") || building.includes("trade centre") || building.includes("trade center")) && !building.includes("sunteck") && !building.includes("suntech") : activeAssetTab === "damaged" ? asset.damagedLabel === "Yes" : activeAssetTab === "physical" ? asset.tangableLabel === "Yes" : activeAssetTab === "digital" ? asset.tangableLabel === "No" : activeAssetTab === "maintenance" ? asset.underMaintenanceLabel === "Yes" : activeAssetTab === "owned" || activeAssetTab === "rental" ? String(asset.ownershipType || "").toLowerCase() === activeAssetTab : true); }).map((asset, index) => ({ ...asset, srNo: index + 1 }))}
           columns={assetExportColumns(assetsColumns, { assignment: true })}
           exportData
+          exportButtonVariant="light"
+          search
+          toolbarTabs={[{ label: "All", value: "all" }, { label: "Approved", value: "approved" }, { label: "Suntech Building", value: "suntech" }, { label: "Dempo Building", value: "dempo" }, { label: "Assign Suntech Building", value: "assign-suntech" }, { label: "Assign Dempo Building", value: "assign-dempo" }, { label: "Damaged", value: "damaged" }, { label: "Physical", value: "physical" }, { label: "Under Maintenance", value: "maintenance" }, { label: "Owned", value: "owned" }, { label: "Rental", value: "rental" }, { label: "Digital", value: "digital" }]}
+          activeToolbarTab={activeAssetTab}
+          onToolbarTabChange={setActiveAssetTab}
         />
-      </PageFrame>
-      <MuiModal
+      </div>
+      <CommonManageModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        mode="view"
+        headerIcon={FaBox}
+        viewSectionTitle="Asset Details"
+        viewHeightClass="h-auto max-h-[86vh]"
         title={modalMode === "view" ? "View Asset" : "Revoke Asset"}
       >
         {modalMode === "view" && (
           <AssetDetailsView asset={selectedAsset} assignment />
         )}
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

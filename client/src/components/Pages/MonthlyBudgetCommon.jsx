@@ -1,14 +1,15 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Chip } from "@mui/material";
+import { Chip, MenuItem, TextField } from "@mui/material";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
-import PageFrame from "./PageFrame";
 import YearWiseTable from "../Tables/YearWiseTable";
-import MuiModal from "../MuiModal";
+import CommonManageModal from "../Forms/CommonManageModal";
 import DetalisFormatted from "../DetalisFormatted";
 import { inrFormat } from "../../utils/currencyFormat";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import usePageDepartment from "../../hooks/usePageDepartment";
+import SummaryCards from "../SummaryCards";
+import { ArticleOutlined, CheckCircleOutline, PendingActionsOutlined } from "@mui/icons-material";
 
 const MonthlyBudgetCommon = () => {
   const axios = useAxiosPrivate();
@@ -16,6 +17,12 @@ const MonthlyBudgetCommon = () => {
   const departmentId = department?._id;
   const [viewModal, setViewModal] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
+  const [dateFilteredRows, setDateFilteredRows] = useState(null);
+  const [budgetFilter, setBudgetFilter] = useState("All");
+
+  const handleBudgetDateFilterChange = useCallback(({ filteredData = [] } = {}) => {
+    setDateFilteredRows(filteredData);
+  }, []);
 
   const { data: allBudgets = [], isPending: isBudgetsLoading } = useQuery({
     queryKey: ["monthlyBudgetReportByDepartment", departmentId],
@@ -75,6 +82,63 @@ const MonthlyBudgetCommon = () => {
       })),
     [budgetOnlyData],
   );
+
+  const periodRows = dateFilteredRows ?? rows;
+
+  const budgetTableFilter = useCallback((item) => {
+    const status = String(item?.status || "").trim().toLowerCase();
+    const filter = budgetFilter.toLowerCase();
+
+    if (filter === "pending") return status === "pending";
+    if (filter === "approved") return status === "approved";
+    if (filter === "paid") return String(item?.isPaid || "").toLowerCase() === "paid";
+    if (filter === "unpaid") return String(item?.isPaid || "").toLowerCase() === "unpaid";
+    if (filter === "projected amount") return Number(item?.projectedAmount || 0) > 0;
+    if (filter === "actual amount") return Number(item?.actualAmount || 0) > 0;
+    return true;
+  }, [budgetFilter]);
+
+  const budgetFilterControl = (
+    <TextField
+      select
+      size="small"
+      label="Select Filter"
+      value={budgetFilter}
+      onChange={(event) => setBudgetFilter(event.target.value)}
+      sx={{ width: 190, backgroundColor: "#fff" }}
+    >
+      {["All", "Pending", "Approved", "Paid", "Unpaid", "Projected Amount", "Actual Amount"].map((option) => (
+        <MenuItem key={option} value={option}>{option}</MenuItem>
+      ))}
+    </TextField>
+  );
+
+  const budgetSummaryCards = [
+    {
+      label: "Total Expense",
+      value: periodRows.length,
+      subtitle: "Expenses in Selected Period",
+      icon: ArticleOutlined,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Approved Budget",
+      value: periodRows.filter((item) => String(item.status || "").trim().toLowerCase() === "approved").length,
+      subtitle: "Approved in Selected Period",
+      icon: CheckCircleOutline,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Pending Budget",
+      value: periodRows.filter((item) => String(item.status || "").trim().toLowerCase() === "pending").length,
+      subtitle: "Pending in Selected Period",
+      icon: PendingActionsOutlined,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+  ];
 
   const columns = [
     {
@@ -174,10 +238,18 @@ const MonthlyBudgetCommon = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageFrame>
+    <div className="flex flex-col gap-8">
+      <SummaryCards cards={budgetSummaryCards} columns={3} />
         {departmentId ? (
         <YearWiseTable
+          containerClassName="meeting-reports-table book-meetings-table"
+          searchAlignment="left"
+          useMeetingTableCard={false}
+          titleDivider
+          exportButtonVariant="light"
+          toolbarActions={budgetFilterControl}
+          tableDataFilter={budgetTableFilter}
+          onDateFilterChange={handleBudgetDateFilterChange}
           loading={Boolean(departmentId) && isBudgetsLoading}
           data={rows}
           columns={columns}
@@ -195,21 +267,20 @@ const MonthlyBudgetCommon = () => {
             Department not found for logged-in user.
           </div>
         )}
-      </PageFrame>
 
       {viewModal && selectedRow && (
-        <MuiModal
+        <CommonManageModal
           open={viewModal}
           onClose={() => {
             setViewModal(false);
             setSelectedRow(null);
           }}
-           title={
-            <span className="text-subtitle font-pmedium text-primary my-4 uppercase">
-              Department-Invoice Budget Summary
-            </span>
-          }
-          //title="DEPARTMENT-INVOICE BUDGET SUMMARY"
+          title="Budget Details"
+          mode="view"
+          headerIcon={MdOutlineRemoveRedEye}
+          viewSectionTitle="Department-Invoice Budget Summary"
+          viewHeightClass="h-auto max-h-[86vh]"
+          viewWidthClass="w-[min(94vw,760px)]"
         >
           <div className="space-y-3">
             <DetalisFormatted title="Department" detail={selectedRow.department} />
@@ -250,7 +321,7 @@ const MonthlyBudgetCommon = () => {
               }
             />
           </div>
-        </MuiModal>
+        </CommonManageModal>
       )}
     </div>
   );

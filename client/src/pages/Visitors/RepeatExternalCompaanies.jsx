@@ -5,11 +5,9 @@ import { DatePicker, TimePicker } from "@mui/x-date-pickers";
 import dayjs from "dayjs";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
-import AgTable from "../../components/AgTable";
-import MuiModal from "../../components/MuiModal";
-import PageFrame from "../../components/Pages/PageFrame";
-import PrimaryButton from "../../components/PrimaryButton";
+import YearWiseTable from "../../components/Tables/YearWiseTable";
 import ThreeDotMenu from "../../components/ThreeDotMenu";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { useLocation, useNavigate } from "react-router-dom";
 import useAuth from "../../hooks/useAuth";
@@ -177,6 +175,30 @@ const RepeatExternalCompaanies = ({
     [reset],
   );
 
+  const handleCloseRepeatClientModal = () => {
+    setOpenModal(false);
+    setSelectedRow(null);
+  };
+
+  const handleResetRepeatClientForm = () => {
+    if (!selectedRow) return;
+
+    const sourceCheckIn = selectedRow?.checkIn
+      ? dayjs(selectedRow.checkIn)
+      : dayjs();
+
+    reset({
+      visitorName: selectedRow?.visitorName || "N/A",
+      company: selectedRow?.company || "N/A",
+      purposeOfVisit: "Full Day Pass",
+      location: selectedRow?.locationId || "",
+      unit: selectedRow?.unitId || "",
+      dateOfVisit: sourceCheckIn.startOf("day"),
+      checkInTime: sourceCheckIn,
+      checkOutTime: null,
+    });
+  };
+
   const bookMeetingRoom = useCallback(
     (row) => {
       navigate("/app/meetings/book-meeting", {
@@ -308,211 +330,146 @@ const RepeatExternalCompaanies = ({
   );
 
   return (
-    <div className="p-4">
-      <PageFrame>
-        <AgTable
-            search
-            tableTitle="REPEAT EXTERNAL COMPANIES"
-            data={tableData}
-            columns={columns}
-            pageSizeOptions={PAGE_SIZE_OPTIONS}
-            paginationPageSize={pagination.limit}
-            isPagination={true}
-            serverPagination
-            paginationPage={pagination.page}
-            paginationTotal={pagination.total}
-            onPaginationPageChange={(page) =>
-              setPagination((current) => ({ ...current, page }))
-            }
-            onPaginationPageSizeChange={(limit) =>
-              setPagination((current) =>
-                current.limit === limit
-                  ? current
-                  : { ...current, page: 1, limit },
-              )
-            }
-            serverSearch
-            searchValue={companySearch}
-            onSearchChange={handleCompanySearchChange}
-            loading={loading}
-          />
-      </PageFrame>
+    <div className="flex flex-col gap-8 p-4">
+      <YearWiseTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        search
+        searchAlignment="left"
+        tableTitle="Repeat Bookings"
+        data={tableData}
+        columns={columns}
+        showMeetingUtilityActions
+        exportAllColumns
+        taskExportDateTimeFormatting
+        rowHeight={46}
+        pageSizeOptions={PAGE_SIZE_OPTIONS}
+        paginationPageSize={pagination.limit}
+        serverPagination
+        paginationPage={pagination.page}
+        paginationTotal={pagination.total}
+        onPaginationPageChange={(page) =>
+          setPagination((current) => ({ ...current, page }))
+        }
+        onPaginationPageSizeChange={(limit) =>
+          setPagination((current) =>
+            current.limit === limit
+              ? current
+              : { ...current, page: 1, limit },
+          )
+        }
+        serverSearch
+        searchValue={companySearch}
+        onSearchChange={handleCompanySearchChange}
+        loading={loading}
+      />
 
-      <MuiModal
+      <CommonManageModal
         open={openModal}
-        onClose={() => {
-          setOpenModal(false);
-          setSelectedRow(null);
-        }}
+        onClose={handleCloseRepeatClientModal}
+        onReset={handleResetRepeatClientForm}
         title="Repeat Client"
+        mode="edit"
+        formSectionTitle="Booking Details"
+        formId="repeat-client-form"
+        submitLabel={isSubmittingRepeatClient ? "Submitting..." : "Submit"}
+        submitDisabled={isSubmittingRepeatClient}
       >
         <form
+          id="repeat-client-form"
           className="grid grid-cols-1 gap-4"
           onSubmit={handleSubmit(handleRepeatClientSubmit)}
         >
-          <Controller
-            name="visitorName"
-            control={control}
-            render={({ field }) => (
-              <TextField
-                {...field}
-                label="Visitor Name"
-                size="small"
-                disabled
-              />
-            )}
-          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Controller
+                  name="visitorName"
+                  control={control}
+                  render={({ field }) => (
+                    <TextField {...field} label="Visitor Name" size="small" disabled fullWidth />
+                  )}
+                />
 
-          <Controller
-            name="company"
-            control={control}
-            render={({ field }) => (
-              <TextField {...field} label="Company" size="small" disabled />
-            )}
-          />
+                <Controller
+                  name="company"
+                  control={control}
+                  render={({ field }) => (
+                    <TextField {...field} label="Company" size="small" disabled fullWidth />
+                  )}
+                />
 
-          <Controller
-            name="purposeOfVisit"
-            control={control}
-            rules={{ required: "Purpose of Visit is required" }}
-            render={({ field, fieldState }) => (
-              <TextField
-                {...field}
-                select
-                label="Purpose of Visit"
-                size="small"
-                error={!!fieldState.error}
-                helperText={fieldState.error?.message}
-              >
-                <MenuItem value="Full Day Pass">Full Day Pass</MenuItem>
-                <MenuItem value="Half Day Pass">Half Day Pass</MenuItem>
-              </TextField>
-            )}
-          />
+                <Controller
+                  name="purposeOfVisit"
+                  control={control}
+                  rules={{ required: "Purpose of Visit is required" }}
+                  render={({ field, fieldState }) => (
+                    <TextField {...field} select label="Purpose of Visit" size="small" fullWidth error={!!fieldState.error} helperText={fieldState.error?.message}>
+                      <MenuItem value="Full Day Pass">Full Day Pass</MenuItem>
+                      <MenuItem value="Half Day Pass">Half Day Pass</MenuItem>
+                    </TextField>
+                  )}
+                />
 
-          <Controller
-            name="location"
-            control={control}
-            rules={{ required: "Location is required" }}
-            render={({ field, fieldState }) => (
-              <TextField
-                {...field}
-                select
-                label="Location"
-                size="small"
-                error={!!fieldState.error}
-                helperText={fieldState.error?.message}
-              >
-                <MenuItem value="">Select Location</MenuItem>
-                {auth?.user?.company?.workLocations?.length > 0 ? (
-                  auth.user.company.workLocations.map((loc) => (
-                    <MenuItem key={loc._id} value={loc._id}>
-                      {loc.buildingName}
-                    </MenuItem>
-                  ))
-                ) : (
-                  <MenuItem disabled>No Locations Available</MenuItem>
-                )}
-              </TextField>
-            )}
-          />
+                <Controller
+                  name="location"
+                  control={control}
+                  rules={{ required: "Location is required" }}
+                  render={({ field, fieldState }) => (
+                    <TextField {...field} select label="Location" size="small" fullWidth error={!!fieldState.error} helperText={fieldState.error?.message}>
+                      <MenuItem value="">Select Location</MenuItem>
+                      {auth?.user?.company?.workLocations?.length > 0 ? (
+                        auth.user.company.workLocations.map((loc) => (
+                          <MenuItem key={loc._id} value={loc._id}>{loc.buildingName}</MenuItem>
+                        ))
+                      ) : (
+                        <MenuItem disabled>No Locations Available</MenuItem>
+                      )}
+                    </TextField>
+                  )}
+                />
 
-          <Controller
-            name="unit"
-            control={control}
-            rules={{ required: "Unit is required" }}
-            render={({ field, fieldState }) => (
-              <TextField
-                {...field}
-                select
-                label="Select Unit"
-                size="small"
-                error={!!fieldState.error}
-                helperText={fieldState.error?.message}
-              >
-                <MenuItem value="">Select Unit</MenuItem>
-                {unitsData
-                  .filter((item) => item?.building?._id === watchLocation)
-                  .map((item) => (
-                    <MenuItem key={item._id} value={item._id}>
-                      {item.unitNo || item.name || "Unit"}
-                    </MenuItem>
-                  ))}
-              </TextField>
-            )}
-          />
+                <Controller
+                  name="unit"
+                  control={control}
+                  rules={{ required: "Unit is required" }}
+                  render={({ field, fieldState }) => (
+                    <TextField {...field} select label="Select Unit" size="small" fullWidth error={!!fieldState.error} helperText={fieldState.error?.message}>
+                      <MenuItem value="">Select Unit</MenuItem>
+                      {unitsData
+                        .filter((item) => item?.building?._id === watchLocation)
+                        .map((item) => (
+                          <MenuItem key={item._id} value={item._id}>{item.unitNo || item.name || "Unit"}</MenuItem>
+                        ))}
+                    </TextField>
+                  )}
+                />
 
-          <Controller
-            name="dateOfVisit"
-            control={control}
-            rules={{ required: "Date of Visit is required" }}
-            render={({ field, fieldState }) => (
-              <DatePicker
-                label="Date of Visit"
-                value={field.value}
-                format="DD-MM-YYYY"
-                onChange={field.onChange}
-                slotProps={{
-                  textField: {
-                    size: "small",
-                    fullWidth: true,
-                    error: !!fieldState.error,
-                    helperText: fieldState.error?.message,
-                  },
-                }}
-              />
-            )}
-          />
+                <Controller
+                  name="dateOfVisit"
+                  control={control}
+                  rules={{ required: "Date of Visit is required" }}
+                  render={({ field, fieldState }) => (
+                    <DatePicker label="Date of Visit" value={field.value} format="DD-MM-YYYY" onChange={field.onChange} slotProps={{ textField: { size: "small", fullWidth: true, error: !!fieldState.error, helperText: fieldState.error?.message } }} />
+                  )}
+                />
 
-          <Controller
-            name="checkInTime"
-            control={control}
-            rules={{ required: "Check-In Time is required" }}
-            render={({ field, fieldState }) => (
-              <TimePicker
-                label="Check-In Time"
-                value={field.value}
-                onChange={field.onChange}
-                slotProps={{
-                  textField: {
-                    size: "small",
-                    fullWidth: true,
-                    error: !!fieldState.error,
-                    helperText: fieldState.error?.message,
-                  },
-                }}
-              />
-            )}
-          />
+                <Controller
+                  name="checkInTime"
+                  control={control}
+                  rules={{ required: "Check-In Time is required" }}
+                  render={({ field, fieldState }) => (
+                    <TimePicker label="Check-In Time" value={field.value} onChange={field.onChange} slotProps={{ textField: { size: "small", fullWidth: true, error: !!fieldState.error, helperText: fieldState.error?.message } }} />
+                  )}
+                />
 
-          <Controller
-            name="checkOutTime"
-            control={control}
-            // rules={{ required: "Check-Out Time is required" }}
-            render={({ field, fieldState }) => (
-              <TimePicker
-                label="Check-Out Time"
-                value={field.value}
-                onChange={field.onChange}
-                slotProps={{
-                  textField: {
-                    size: "small",
-                    fullWidth: true,
-                    error: !!fieldState.error,
-                    helperText: fieldState.error?.message,
-                  },
-                }}
-              />
-            )}
-          />
-
-          <PrimaryButton
-            title={isSubmittingRepeatClient ? "Submitting..." : "Submit"}
-            type="submit"
-            disabled={isSubmittingRepeatClient}
-          />
+                <Controller
+                  name="checkOutTime"
+                  control={control}
+                  render={({ field, fieldState }) => (
+                    <TimePicker label="Check-Out Time" value={field.value} onChange={field.onChange} slotProps={{ textField: { size: "small", fullWidth: true, error: !!fieldState.error, helperText: fieldState.error?.message } }} />
+                  )}
+                />
+          </div>
         </form>
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

@@ -342,7 +342,7 @@ const Calender = () => {
 
   return (
     <div className="p-4">
-      <PageFrame className="bg-white shadow-[0_2px_10px_rgba(15,23,42,0.05)]">
+      <PageFrame className="bg-white !border-0 !p-0 !shadow-none">
         {!isMeetingsLoading && !isEventsPending ? (
           <>
           <div className="relative grid w-full grid-cols-1 items-start gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
@@ -518,31 +518,34 @@ const Calender = () => {
             <FormSection
               title="Calendar"
               icon={MdCalendarMonth}
+              className="meeting-calendar-card"
               bodyClassName="relative !block !p-3"
             >
-              <FullCalendar
-                allDayText="All Day"
-                headerToolbar={{
-                  left: "today",
-                  center: "prev title next",
-                  right: "dayGridMonth,timeGridWeek,timeGridDay",
-                }}
-                dayMaxEvents={2}
-                eventDisplay="block"
-                eventContent={(meeting) => (
-                  <span className="text-content">{meeting.event.title}</span>
-                )}
-                eventClick={handleEventClick}
-                contentHeight={520}
-                plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-                initialView="dayGridMonth"
-                datesSet={(dateInfo) =>
-                  setCalendarRange(
-                    getMonthRange(dayjs(dateInfo.view.calendar.getDate())),
-                  )
-                }
-                events={visibleEvents}
-              />
+              <div className="meeting-calendar">
+                <FullCalendar
+                  allDayText="All Day"
+                  headerToolbar={{
+                    left: "today",
+                    center: "prev title next",
+                    right: "dayGridMonth,timeGridWeek,timeGridDay",
+                  }}
+                  dayMaxEvents={2}
+                  eventDisplay="block"
+                  eventContent={(meeting) => (
+                    <span className="text-content">{meeting.event.title}</span>
+                  )}
+                  eventClick={handleEventClick}
+                  contentHeight={520}
+                  plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+                  initialView="dayGridMonth"
+                  datesSet={(dateInfo) =>
+                    setCalendarRange(
+                      getMonthRange(dayjs(dateInfo.view.calendar.getDate())),
+                    )
+                  }
+                  events={visibleEvents}
+                />
+              </div>
             </FormSection>
           </div>
 

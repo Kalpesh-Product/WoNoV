@@ -24,7 +24,6 @@ import { FiExternalLink } from "react-icons/fi";
 import useAuth from "../hooks/useAuth";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { queryClient } from "../main";
-import PageFrame from "../components/Pages/PageFrame";
 import { FormSection } from "../components/Forms/FormLayout";
 
 const MODULE_STYLES = [
@@ -289,7 +288,6 @@ const Notifications = () => {
 
   return (
     <div className="w-full p-4 md:p-6">
-      <PageFrame className="bg-white shadow-[0_2px_10px_rgba(15,23,42,0.05)]">
       <div className="shared-form-section relative overflow-hidden !rounded-xl bg-gradient-to-r from-[#edf4ff] via-[#f7faff] to-[#e8f4fc] py-8 pl-6 pr-6 md:py-10 md:pr-10">
         <svg
           aria-hidden="true"
@@ -326,8 +324,8 @@ const Notifications = () => {
 
       <div className="mt-6">
       {/* Tabs + mark all */}
-      <div className="shared-form-section flex flex-col gap-3 !overflow-visible px-3 py-1 md:flex-row md:items-center md:justify-between">
-        <div className="relative flex flex-wrap items-center gap-2 md:gap-6">
+      <div className="flex flex-col gap-3 !overflow-visible md:flex-row md:items-center md:justify-between">
+        <div className="relative flex flex-wrap items-center gap-2">
           <span
             aria-hidden="true"
             className="pointer-events-none absolute rounded-xl bg-[#1E3D73] shadow-sm shadow-[#1E3D73]/30 transition-all duration-300 ease-out"
@@ -349,23 +347,23 @@ const Notifications = () => {
                 }}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`relative z-10 whitespace-nowrap rounded-xl px-6 py-2.5 text-sm font-medium transition-colors md:text-base ${
+                className={`relative z-10 whitespace-nowrap rounded-xl border-0 px-6 py-2.5 text-sm font-medium transition-colors md:text-base ${
                   isActive
-                    ? "text-white"
-                    : "text-[#1E3D73] hover:bg-[#eaf2ff]"
+                    ? "border-[#0A2472] text-white"
+                    : "border-l-[5px] border-l-[#0A2472] bg-white text-[#0A2472] shadow-[0_2px_5px_rgba(15,23,42,0.12)] hover:bg-[#dceaff] hover:text-black"
                 }`}
               >
                 {tab.label}
               </button>
             );
           })}
-          <div className="relative" ref={filterRef}>
+          <div className="relative ml-2 border-l border-[#d7e3f4] pl-3" ref={filterRef}>
             <button
               type="button"
               onClick={() => setIsFilterOpen((open) => !open)}
               aria-haspopup="true"
               aria-expanded={isFilterOpen}
-              className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-[#1E3D73] transition-colors hover:bg-[#eaf2ff] md:text-base"
+              className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl border-0 border-l-[5px] border-l-[#0A2472] bg-white px-4 py-2.5 text-sm font-medium text-[#0A2472] shadow-[0_2px_5px_rgba(15,23,42,0.12)] transition-colors hover:bg-[#dceaff] hover:text-black md:text-base"
             >
               <FaFilter size={14} className="shrink-0" />
               {moduleFilter === "all" ? "All Categories" : moduleFilter}
@@ -417,7 +415,7 @@ const Notifications = () => {
           type="button"
           onClick={() => markAllRead()}
           disabled={unreadCount === 0 || isMarkingAllRead}
-          className="inline-flex items-center justify-center gap-2 self-center rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-medium text-[#3b45c4] transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
+          className="inline-flex items-center justify-center gap-2 self-center rounded-xl border-0 border-l-[5px] border-l-[#0A2472] bg-white px-5 py-2.5 text-sm font-medium text-[#0A2472] shadow-[0_2px_5px_rgba(15,23,42,0.12)] transition-colors hover:bg-[#dceaff] hover:text-black disabled:cursor-not-allowed disabled:border-l-slate-300 disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none disabled:hover:bg-slate-100"
         >
           <IoCheckmarkDoneSharp size={18} />
           {isMarkingAllRead ? "Marking..." : "Mark All as Read"}
@@ -539,7 +537,6 @@ const Notifications = () => {
         )}
       </div>
       </div>
-      </PageFrame>
     </div>
   );
 };

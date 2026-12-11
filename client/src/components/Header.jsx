@@ -2,10 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Avatar,
   Popover,
-  List,
-  ListItem,
-  ListItemIcon,
-  ListItemText,
   Divider,
   useMediaQuery,
   IconButton,
@@ -13,6 +9,7 @@ import {
   CircularProgress,
 } from "@mui/material";
 import {
+  IoIosArrowDown,
   IoIosArrowForward,
   IoMdNotificationsOutline,
 } from "react-icons/io";
@@ -21,12 +18,12 @@ import { MdOutlineMailOutline } from "react-icons/md";
 import { useSidebar } from "../context/SideBarContext";
 import biznestLogo from "../assets/biznest/biznest_logo.jpg";
 import { GiHamburgerMenu } from "react-icons/gi";
-import Abrar from "../assets/abrar.jpeg";
 import useAuth from "../hooks/useAuth";
 import { useLocation, useNavigate } from "react-router-dom";
 import useLogout from "../hooks/useLogout";
-import { FaCheck, FaUserTie } from "react-icons/fa6";
+import { FaCheck } from "react-icons/fa6";
 import { FiLogOut } from "react-icons/fi";
+import { MdOutlinePerson } from "react-icons/md";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { HiOutlineRefresh } from "react-icons/hi";
@@ -345,48 +342,38 @@ const Header = ({
           </>
         )}
         {/* <div className="flex items-center gap-4 w-[40%]"> */}
-        <div className="flex w-fit shrink-0 items-center gap-4">
-          <Avatar onClick={handleAvatarClick} className="cursor-pointer">
-            {/* {auth.user.email === "abrar@biznest.co.in" ? ( */}
+        <button
+          type="button"
+          onClick={handleAvatarClick}
+          aria-haspopup="true"
+          aria-expanded={open}
+          className="flex min-h-[60px] shrink-0 items-center gap-3 rounded-2xl border border-[#e7edf6] bg-white px-3 py-1.5 text-left shadow-[0_2px_8px_rgba(16,24,40,0.06)] transition-colors hover:bg-[#f8faff]"
+        >
+          <Avatar className="!h-11 !w-11 shrink-0">
             {auth?.user?.profilePicture?.url ? (
-              // <img src={Abrar} alt="" />
-              <img src={auth?.user?.profilePicture?.url} alt="" />
+              <img
+                src={auth.user.profilePicture.url}
+                alt={`${auth?.user?.firstName || "User"} profile`}
+                className="h-full w-full object-cover"
+              />
             ) : (
-              auth.user.firstName.charAt(0)
+              auth?.user?.firstName?.charAt(0) || "U"
             )}
           </Avatar>
-
-          {/* <div
-            className="w-full relative"
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
-          > */}
-          {/* <div className="w-full relative"> */}
-           <div className="w-full relative min-h-[52px] flex items-center">
-            {!isMobile && (
-              <>
-                <h1 className="text-xl font-semibold text-start">
-                  {auth.user.firstName}
-                </h1>
-                {/* <span className="text-content w-full"> */}
-                  {/* {auth.user.designation.split(" ").length > 2 */}
-                  {/* {auth.user.designation.split(" ").length > 3 */}
-                    {/* ? // ? auth.user.designation.split(" ").slice(0, 2).join(" ") +
-                      auth.user.designation.split(" ").slice(0, 2).join(" ") +
-                      "..."
-                    : auth.user.designation} */}
-                {/* </span>
-                {isHovered && auth.user.designation.split(" ").length > 1 ? (
-                  <div className="motion-preset-slide-up-sm absolute top-14 right-0 bg-white border-default border-primary rounded-md p-4 w-96">
-                    <span>{auth.user.designation}</span>
-                  </div>
-                ) : (
-                  ""
-                )} */}
-              </>
-            )}
-          </div>
-        </div>
+          {!isMobile && (
+            <span className="flex min-w-0 flex-col">
+              <span className="max-w-44 truncate text-base font-pmedium leading-5 text-[#0A2472]">
+                {[auth?.user?.firstName, auth?.user?.lastName]
+                  .filter(Boolean)
+                  .join(" ")}
+              </span>
+              <span className="max-w-44 truncate text-sm leading-5 text-slate-500">
+                {auth?.user?.designation || ""}
+              </span>
+            </span>
+          )}
+          <IoIosArrowDown className="shrink-0 text-lg text-slate-500" />
+        </button>
       </div>
 
       {/* Popover Component */}
@@ -403,35 +390,37 @@ const Header = ({
           vertical: "top",
           horizontal: "center",
         }}
+        PaperProps={{
+          sx: {
+            width: anchorEl?.offsetWidth || 260,
+            borderRadius: "20px",
+            boxShadow: "0 10px 28px rgba(15, 23, 42, 0.14)",
+            border: "1px solid #edf0f5",
+            overflow: "hidden",
+          },
+        }}
       >
-        <div className="p-4 w-48">
-          <List>
-            {/* Profile Option */}
-            <ListItem
-              button
-              onClick={handleProfileClick}
-              className="hover:text-primary transition-all duration-100 text-gray-500 cursor-pointer"
-            >
-              <ListItemIcon>
-                <FaUserTie className="text-gray-500" />
-              </ListItemIcon>
-              <ListItemText primary="Account Profile" />
-            </ListItem>
-
-            <Divider />
-
-            {/* Sign Out Option */}
-            <ListItem
-              button
-              onClick={handleSignOut}
-              className="hover:text-red-600 transition-all duration-100 text-gray-500 cursor-pointer"
-            >
-              <ListItemIcon>
-                <FiLogOut className="text-gray-500" />
-              </ListItemIcon>
-              <ListItemText primary="Sign Out" />
-            </ListItem>
-          </List>
+        <div className="flex flex-col gap-1 bg-white p-3">
+          <button
+            type="button"
+            onClick={handleProfileClick}
+            className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left text-slate-700 transition-colors hover:bg-[#f8faff]"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f1f4fa] text-[#475569]">
+              <MdOutlinePerson size={21} />
+            </span>
+            <span className="text-base font-pregular text-gray-500">Profile</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left text-slate-700 transition-colors hover:bg-red-50 hover:text-red-600"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f1f4fa] text-[#475569] transition-colors group-hover:bg-red-100 group-hover:text-red-600">
+              <FiLogOut size={19} />
+            </span>
+            <span className="text-base font-pregular text-gray-500 transition-colors group-hover:text-red-600">Sign Out</span>
+          </button>
         </div>
       </Popover>
 

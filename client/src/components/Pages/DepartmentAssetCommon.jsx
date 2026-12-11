@@ -1,14 +1,15 @@
 import { useState } from "react";
+import { ArticleOutlined, CheckCircleOutline, HighlightOff } from "@mui/icons-material";
 import { useQuery } from "@tanstack/react-query";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
 import AgTable from "../../components/AgTable";
 import DetalisFormatted from "../../components/DetalisFormatted";
-import MuiModal from "../../components/MuiModal";
-import PageFrame from "../../components/Pages/PageFrame";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import usePageDepartment from "../../hooks/usePageDepartment";
 import humanDate from "../../utils/humanDateForamt";
 import humanTime from "../../utils/humanTime";
+import SummaryCards from "../SummaryCards";
 
 const DepartmentAssetCommon = ({ disabled }) => {
   const axios = useAxiosPrivate();
@@ -115,9 +116,40 @@ const DepartmentAssetCommon = ({ disabled }) => {
         };
       });
 
+  const assetSummaryCards = [
+    {
+      label: "Total Asset",
+      value: tableData.length,
+      subtitle: "All Department Assets",
+      icon: ArticleOutlined,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Active Asset",
+      value: tableData.filter((item) => String(item.status || "").trim().toLowerCase() === "active").length,
+      subtitle: "Currently Active",
+      icon: CheckCircleOutline,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Inactive Asset",
+      value: tableData.filter((item) => String(item.status || "").trim().toLowerCase() === "inactive").length,
+      subtitle: "Currently Inactive",
+      icon: HighlightOff,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+  ];
+
   return (
-    <PageFrame>
+    <div className="flex flex-col gap-8">
+      <SummaryCards cards={assetSummaryCards} columns={3} />
       <AgTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        searchAlignment="left"
+        titleDivider
         loading={Boolean(department?._id) && isLoading}
         key={tableData.length}
         search
@@ -126,14 +158,20 @@ const DepartmentAssetCommon = ({ disabled }) => {
         disabled={disabled}
         data={tableData}
         columns={assetColumns}
+        exportData
+        exportButtonVariant="light"
       />
-      <MuiModal
+      <CommonManageModal
         open={viewModalOpen}
         onClose={() => {
           setViewModalOpen(false);
           setSelectedAsset(null);
         }}
         title="Asset Details"
+        mode="view"
+        headerIcon={MdOutlineRemoveRedEye}
+        viewSectionTitle="Asset Information"
+        viewWidthClass="w-[min(94vw,760px)]"
       >
         <div className="space-y-3">
           <DetalisFormatted title="Sr No" detail={selectedAsset?.id || "--"} />
@@ -216,8 +254,8 @@ const DepartmentAssetCommon = ({ disabled }) => {
             detail={selectedAsset?.remarks || "-"}
           />
         </div>
-      </MuiModal>
-    </PageFrame>
+      </CommonManageModal>
+    </div>
   );
 };
 

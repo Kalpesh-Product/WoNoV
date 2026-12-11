@@ -48,6 +48,7 @@ const HrSettings = () => {
     <TabLayout
       basePath="/app/dashboard/hr-dashboard/settings"
       defaultTabPath="bulk-upload"
+      contentClassName="pt-8 pb-4"
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("bulk-upload/")}
     />

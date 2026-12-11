@@ -1,20 +1,28 @@
 import React, { useState } from "react";
-import PageFrame from "./PageFrame";
 import MuiModal from "../MuiModal";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import AgTable from "../AgTable";
+import YearWiseTable from "../Tables/YearWiseTable";
 import DetalisFormatted from "../DetalisFormatted";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import usePageDepartment from "../../hooks/usePageDepartment";
 import { Chip } from "@mui/material";
+import { Add } from "@mui/icons-material";
 import humanDate from "../../utils/humanDateForamt";
 import { Country, State } from "country-state-city";
+
+const VENDOR_STATUS_TABS = [
+  { label: "All", value: "all" },
+  { label: "Active", value: "active" },
+  { label: "Inactive", value: "inactive" },
+];
 
 const VendorTable = () => {
   const [openModal, setOpenModal] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState(null);
+  const [activeVendorStatus, setActiveVendorStatus] = useState("all");
   const department = usePageDepartment();
+  const location = useLocation();
   const navigate = useNavigate();
   const axios = useAxiosPrivate();
 
@@ -173,6 +181,17 @@ const VendorTable = () => {
       nameOnAccount: vendor.nameOnAccount,
       accountNumber: vendor.accountNumber,
     })) || [];
+  const filteredRows = rows.filter((vendor) => {
+    const isInactive =
+      String(vendor?.status || "").trim().toLowerCase() === "inactive";
+
+    if (activeVendorStatus === "active") return !isInactive;
+    if (activeVendorStatus === "inactive") return isInactive;
+    return true;
+  });
+  const hasDashboardDataTabs = /\/app\/dashboard\/[^/]+\/data\/vendor(?:\/|$)/.test(
+    location.pathname,
+  );
 
   return (
     // <div>
@@ -186,23 +205,29 @@ const VendorTable = () => {
     //       buttonTitle={"Add Vendor"}
     //       handleClick={() => navigate("vendor-onboard")}
     //     />
-      <div className="flex flex-col gap-8">
-      <PageFrame>
-        <div className="h-[65vh] overflow-y-auto pr-2 sm:pr-4">
-          <AgTable
+      <div className={`${hasDashboardDataTabs ? "" : "-mt-4"} flex flex-col gap-8`}>
+      <div className="min-w-0 w-full max-w-full">
+          <YearWiseTable
+            containerClassName="meeting-reports-table book-meetings-table vendor-list-table"
             loading={isVendorFetchingPending}
             dateColumn="onboardingDate"
             search={true}
-            searchColumn={"Vendor"}
             tableTitle={"List of Vendors"}
-            data={rows}
+            data={filteredRows}
             columns={vendorColumns}
             buttonTitle={"Add Vendor"}
-            handleClick={() => navigate("vendor-onboard")}
-            exportData
+            buttonIcon={Add}
+            handleSubmit={() => navigate("vendor-onboard")}
+            toolbarTabs={VENDOR_STATUS_TABS}
+            activeToolbarTab={activeVendorStatus}
+            onToolbarTabChange={setActiveVendorStatus}
+            exportButtonVariant="light"
+            showMeetingUtilityActions
+            exportAllColumns
+            rowHeight={46}
+            hideHeaderDivider
           />
-        </div>
-      </PageFrame>
+      </div>
       <MuiModal
         open={openModal}
         onClose={() => {
