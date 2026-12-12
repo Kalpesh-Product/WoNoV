@@ -213,6 +213,7 @@ const VisitorReports = ({ dayPassOnly = false }) => {
           searchContext: "visitor-reports",
           type: dayPassOnly ? "day-pass" : undefined,
           visitScope: activeTab === 1 ? "meeting" : undefined,
+          visitStatus: activeVisitStatus,
           uniqueByVisitor: activeTab === 0 ? true : undefined,
         },
       });

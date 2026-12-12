@@ -581,43 +581,61 @@ const fetchVisitorReportVisits = async ({
   }
 
   const summaryFilter = { ...visitFilter };
-  const summaryPromise = type === "day-pass"
-    ? Promise.resolve(null)
-    : Promise.all([
-        ExternalVisits.countDocuments(summaryFilter).exec(),
-        ExternalVisits.countDocuments({ ...summaryFilter, visitorType: "Walk In" }).exec(),
-        ExternalVisits.countDocuments({ ...summaryFilter, visitorType: "Scheduled" }).exec(),
-        ExternalVisits.countDocuments({ ...summaryFilter, visitorType: "Half-Day Pass" }).exec(),
-        ExternalVisits.countDocuments({ ...summaryFilter, visitorType: "Full-Day Pass" }).exec(),
-        ExternalVisits.countDocuments({ ...summaryFilter, meeting: { $ne: null } }).exec(),
-        ExternalVisits.countDocuments({
-          ...summaryFilter,
-          checkIn: { $ne: null },
-          checkOut: null,
-        }).exec(),
-        ExternalVisits.countDocuments({
-          ...summaryFilter,
-          checkOut: { $ne: null },
-        }).exec(),
-      ]).then(([
-        all,
-        walkIn,
-        scheduled,
-        halfDay,
-        fullDay,
-        meetingRoom,
-        checkedIn,
-        checkedOut,
-      ]) => ({
-        all,
-        walkIn,
-        scheduled,
-        halfDay,
-        fullDay,
-        meetingRoom,
-        checkedIn,
-        checkedOut,
-      }));
+  const summaryPromise =
+    type === "day-pass"
+      ? Promise.resolve(null)
+      : Promise.all([
+          ExternalVisits.countDocuments(summaryFilter).exec(),
+          ExternalVisits.countDocuments({
+            ...summaryFilter,
+            visitorType: "Walk In",
+          }).exec(),
+          ExternalVisits.countDocuments({
+            ...summaryFilter,
+            visitorType: "Scheduled",
+          }).exec(),
+          ExternalVisits.countDocuments({
+            ...summaryFilter,
+            visitorType: "Half-Day Pass",
+          }).exec(),
+          ExternalVisits.countDocuments({
+            ...summaryFilter,
+            visitorType: "Full-Day Pass",
+          }).exec(),
+          ExternalVisits.countDocuments({
+            ...summaryFilter,
+            meeting: { $ne: null },
+          }).exec(),
+          ExternalVisits.countDocuments({
+            ...summaryFilter,
+            checkIn: { $ne: null },
+            checkOut: null,
+          }).exec(),
+          ExternalVisits.countDocuments({
+            ...summaryFilter,
+            checkOut: { $ne: null },
+          }).exec(),
+        ]).then(
+          ([
+            all,
+            walkIn,
+            scheduled,
+            halfDay,
+            fullDay,
+            meetingRoom,
+            checkedIn,
+            checkedOut,
+          ]) => ({
+            all,
+            walkIn,
+            scheduled,
+            halfDay,
+            fullDay,
+            meetingRoom,
+            checkedIn,
+            checkedOut,
+          }),
+        );
 
   if (visitStatus === "walk-in") {
     visitFilter.visitorType = "Walk In";

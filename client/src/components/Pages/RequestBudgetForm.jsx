@@ -7,8 +7,8 @@ import PrimaryButton from "../PrimaryButton";
 import FinanceExpenseType from "../FinanceExpenseType";
 import AdminLoadingSkeleton from "../../pages/Dashboard/AdminDashboard/AdminLoadingSkeleton";
 
-const RequestBudgetForm = ({ control, handleSubmit, onSubmit, isFinanceEntityRoute, isFinanceBudgetPage, isFinanceDtc, isHrLoading, hrFinance, expenseTypeOptions, lockCentralManagement = false, vendorsLoading, departmentVendors, locationsLoading, uniqueBuildings, filteredUnits, units, selectedBuilding }) => (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+const RequestBudgetForm = ({ formId, control, handleSubmit, onSubmit, isFinanceEntityRoute, isFinanceBudgetPage, isFinanceDtc, isHrLoading, hrFinance, expenseTypeOptions, lockCentralManagement = false, vendorsLoading, departmentVendors, locationsLoading, uniqueBuildings, filteredUnits, units, selectedBuilding }) => (
+        <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {/* Expense Name */}
           <Controller
             name="expanseName"

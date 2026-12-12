@@ -1041,6 +1041,7 @@ const BudgetPage = () => {
         submitLoading={requestBudgetPending}
       >
         <RequestBudgetForm
+          formId="request-budget-form"
           control={control}
           handleSubmit={handleSubmit}
           onSubmit={onSubmit}
@@ -1058,7 +1059,7 @@ const BudgetPage = () => {
           units={units}
           selectedBuilding={selectedBuilding}
         />
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

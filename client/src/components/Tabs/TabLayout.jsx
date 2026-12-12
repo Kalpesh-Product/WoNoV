@@ -24,6 +24,8 @@ const TabLayout = ({
   const location = useLocation();
   const navigate = useNavigate();
   const isMobile = useIsMobile(768);
+  const isLocalTabs =
+    Number.isInteger(activeTabIndex) && typeof onTabChange === "function";
   const entityMatch = location.pathname.match(
     /\/finance-dashboard1?\/(mustaro|dempo|stc|dtc)(?=\/|$)/,
   );
@@ -48,11 +50,11 @@ const TabLayout = ({
 
   const normalizedBasePath = withFinanceEntity(
     location.pathname.startsWith("/app/dashboard/finance-dashboard1")
-      ? basePath.replace(
+      ? (basePath || location.pathname).replace(
           /^\/app\/dashboard\/finance-dashboard(?=\/|$)/,
           "/app/dashboard/finance-dashboard1",
         )
-      : basePath,
+      : basePath || location.pathname,
   ).replace(/\/+$/, "");
   const { auth } = useAuth(); // 🆕 get user
   const userPermissions =
