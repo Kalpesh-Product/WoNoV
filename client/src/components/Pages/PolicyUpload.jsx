@@ -452,6 +452,7 @@ const PolicyUpload = () => {
       <SummaryCards cards={policySummaryCards} columns={3} />
       <AgTable
         containerClassName="meeting-reports-table book-meetings-table"
+        compactToolbar
         searchAlignment="left"
         useMeetingTableCard
         titleDivider
@@ -476,6 +477,7 @@ const PolicyUpload = () => {
             size="small"
             label="Select Filter"
             value={selectedTableFilter}
+            className="table-toolbar-filter-select shrink-0"
             onChange={(event) => {
               const value = event.target.value;
               setSelectedTableFilter(value);
@@ -485,7 +487,7 @@ const PolicyUpload = () => {
                 setSelectedDateField(value);
               }
             }}
-            sx={{ width: 190, backgroundColor: "#fff" }}
+            sx={{ width: 165, minWidth: 165, maxWidth: 165, backgroundColor: "#fff" }}
           >
             <MenuItem value="all">All</MenuItem>
             <MenuItem value="active">Active</MenuItem>

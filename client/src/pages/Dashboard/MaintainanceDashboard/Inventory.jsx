@@ -2875,6 +2875,7 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
           <SummaryCards cards={overallInventorySummaryCards} columns={2} />
           <YearWiseTable
             containerClassName="meeting-reports-table book-meetings-table"
+            compactToolbar
             searchAlignment="left"
             titleDivider
             loading={isInventoryLoading}
@@ -2898,7 +2899,7 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                 value={overallBuildingFilter}
                 onChange={(event) => setOverallBuildingFilter(event.target.value)}
                 className="table-toolbar-filter-select shrink-0"
-                sx={{ width: 170, backgroundColor: "#fff" }}
+                sx={{ width: 165, minWidth: 165, maxWidth: 165, backgroundColor: "#fff" }}
               >
                 <MenuItem value="all">All</MenuItem>
                 <MenuItem value="sunteck">Sunteck</MenuItem>
@@ -3085,7 +3086,7 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
           ) : (
             <>
               <YearWiseTable
-                  containerClassName="meeting-reports-table book-meetings-table -mt-6"
+                  containerClassName="meeting-reports-table book-meetings-table assigned-inventory-table -mt-6"
                   searchAlignment="left"
                   titleDivider
                   loading={isInventoryLoading}
@@ -3109,7 +3110,7 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                       : undefined
                   }
                   titleRightContent={
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex shrink-0 flex-nowrap items-center gap-2">
                       {selectedUnitInventorySummaryCards.map((card) => (
                         <StatusChip
                           key={card.key}

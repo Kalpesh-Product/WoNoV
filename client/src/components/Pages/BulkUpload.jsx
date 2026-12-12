@@ -1042,6 +1042,7 @@ export default function BulkUpload() {
       <SummaryCards cards={templateSummaryCards} columns={3} />
         <AgTable
           containerClassName="meeting-reports-table book-meetings-table"
+          compactToolbar
           searchAlignment="left"
           titleDivider
           loading={isTemplatesPending}

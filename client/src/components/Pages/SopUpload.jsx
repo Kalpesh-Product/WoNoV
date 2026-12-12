@@ -438,6 +438,7 @@ const SopUpload = () => {
       <SummaryCards cards={documentSummaryCards} columns={3} />
       <AgTable
         containerClassName="meeting-reports-table book-meetings-table"
+        compactToolbar
         searchAlignment="left"
         useMeetingTableCard
         titleDivider
@@ -462,6 +463,7 @@ const SopUpload = () => {
             size="small"
             label="Select Filter"
             value={selectedTableFilter}
+            className="table-toolbar-filter-select shrink-0"
             onChange={(event) => {
               const value = event.target.value;
               setSelectedTableFilter(value);
@@ -471,7 +473,7 @@ const SopUpload = () => {
                 setSelectedDateField(value);
               }
             }}
-            sx={{ width: 190, backgroundColor: "#fff" }}
+            sx={{ width: 165, minWidth: 165, maxWidth: 165, backgroundColor: "#fff" }}
           >
             <MenuItem value="all">All</MenuItem>
             <MenuItem value="active">Active</MenuItem>

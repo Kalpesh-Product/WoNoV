@@ -106,11 +106,12 @@ const AdminHolidaysEvents = () => {
     <div className="p-4">
       <AgTable
         containerClassName="meeting-reports-table book-meetings-table"
+        compactToolbar
         searchAlignment="left"
         titleDivider
         loading={isHolidayEventsLoading}
         tableTitle="Holidays & Event List"
-        buttonTitle="Add Holiday - Event"
+        buttonTitle="Holiday & Event"
         buttonIcon={Add}
         exportData
         exportButtonVariant="light"
@@ -122,7 +123,7 @@ const AdminHolidaysEvents = () => {
             value={selectedEventFilter}
             onChange={(event) => setSelectedEventFilter(event.target.value)}
             className="table-toolbar-filter-select shrink-0"
-            sx={{ width: 190, backgroundColor: "#fff" }}
+            sx={{ width: 165, minWidth: 165, maxWidth: 165, backgroundColor: "#fff" }}
           >
             <MenuItem value="all">All</MenuItem>
             <MenuItem value="holiday">Holiday</MenuItem>

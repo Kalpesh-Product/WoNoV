@@ -270,7 +270,7 @@ const AgTableComponent = React.memo(
             searchWidth: normalizedToolbarTabs.length
               ? toolbarSearchRef.current?.scrollWidth || 0
               : showTableControls && search
-                ? (compactToolbar ? 210 : 280)
+                ? 190
                 : 0,
             dateWidth,
             actionsWidth,
@@ -719,7 +719,7 @@ const AgTableComponent = React.memo(
                     value={searchQuery}
                     onChange={handleSearch}
                     placeholder="Search"
-                    sx={{ width: "100%", maxWidth: compactToolbar ? 210 : 280, minWidth: 0 }}
+                    sx={{ width: "100%", maxWidth: 190, minWidth: 0 }}
                     InputProps={{
                       startAdornment: <IoIosSearch size={20} style={{ marginRight: 8 }} />,
                     }}
@@ -778,7 +778,7 @@ const AgTableComponent = React.memo(
                   placeholder="Search"
                   sx={{
                     width: "100%",
-                    maxWidth: compactToolbar ? 210 : 280,
+                    maxWidth: 190,
                     minWidth: 0,
                   }}
                   InputProps={{
@@ -846,7 +846,7 @@ const AgTableComponent = React.memo(
                     onToolbarTabChange?.(event.target.value);
                   }}
                   className="table-toolbar-filter-select shrink-0"
-                  sx={{ width: 220, backgroundColor: "#fff" }}
+                  sx={{ width: 165, backgroundColor: "#fff" }}
                   SelectProps={{ MenuProps: { PaperProps: { sx: { maxHeight: 280 } } } }}
                 >
                   {normalizedToolbarTabs.map((tab) => (

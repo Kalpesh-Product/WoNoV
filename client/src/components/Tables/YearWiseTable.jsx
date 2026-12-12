@@ -35,6 +35,7 @@ const YearWiseTable = ({
   middleButtonDisabled,
   handleMiddleSubmit,
   toolbarActions,
+  toolbarDateControls,
   tableDataFilter,
   titleRightContent,
   headerActions,
@@ -697,7 +698,11 @@ const YearWiseTable = ({
         <AgTable
             loading={loading}
             toolbarDateControls={
-              hasVisibleDateControls ? dateControls : undefined
+              toolbarDateControls !== undefined
+                ? toolbarDateControls
+                : hasVisibleDateControls
+                  ? dateControls
+                  : undefined
             }
             showTableControls={showTableControls}
             toolbarActions={operationControls}
