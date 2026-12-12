@@ -18,9 +18,31 @@ const TabLayout = ({
   const location = useLocation();
   const navigate = useNavigate();
   const isMobile = useIsMobile(768);
-  const normalizedBasePath = (location.pathname.startsWith("/app/dashboard/finance-dashboard1")
-    ? basePath.replace(/^\/app\/dashboard\/finance-dashboard(?=\/|$)/, "/app/dashboard/finance-dashboard1")
-    : basePath).replace(/\/+$/, "");
+  const entityMatch = location.pathname.match(
+    /\/finance-dashboard1?\/(mustaro|dempo|stc|dtc)(?=\/|$)/,
+  );
+  const financeEntity = entityMatch?.[1] || null;
+
+  const withFinanceEntity = (path) => {
+    if (
+      !financeEntity ||
+      typeof path !== "string" ||
+      !/^\/app\/dashboard\/finance-dashboard(?=\/|$)/.test(path) ||
+      /^\/app\/dashboard\/finance-dashboard\/(mustaro|dempo|stc|dtc)(?=\/|$)/.test(path)
+    ) {
+      return path;
+    }
+    return path.replace(
+      /^\/app\/dashboard\/finance-dashboard(?=\/|$)/,
+      `/app/dashboard/finance-dashboard/${financeEntity}`,
+    );
+  };
+
+  const normalizedBasePath = withFinanceEntity(
+    location.pathname.startsWith("/app/dashboard/finance-dashboard1")
+      ? basePath.replace(/^\/app\/dashboard\/finance-dashboard(?=\/|$)/, "/app/dashboard/finance-dashboard1")
+      : basePath
+  ).replace(/\/+$/, "");
   const { auth } = useAuth(); // 🆕 get user
   const userPermissions = auth?.user?.permissions?.permissions || []; // 🆕
 

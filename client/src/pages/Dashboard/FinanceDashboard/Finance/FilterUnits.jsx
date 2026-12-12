@@ -17,8 +17,12 @@ const CheckAvailability = ({ landlord }) => {
   const navigate = useNavigate();
   const currentLocation = useLocation();
   const axios = useAxiosPrivate();
+  const entityMatch = currentLocation.pathname.match(
+    /\/finance-dashboard1?\/(mustaro|dempo|stc|dtc)(?=\/|$)/,
+  );
+  const entity = entityMatch?.[1] || "stc";
 
-  const { control, handleSubmit, watch } = useForm({
+  const { control, handleSubmit, watch, setValue } = useForm({
     defaultValues: {
       location: "",
       floor: "",
@@ -43,26 +47,58 @@ const CheckAvailability = ({ landlord }) => {
     },
   });
 
+  const isDempoBuilding = (name = "") =>
+    name.toLowerCase().includes("dempo");
+  const isSunteckBuilding = (name = "") =>
+    name.toLowerCase().includes("sunteck");
+
+  const filteredUnits = useMemo(() => {
+    return units.filter((unit) => {
+      const buildingName = unit.building?.buildingName || "";
+      const unitNo = String(unit.unitNo || "").trim();
+      if ((entity === "dtc" || entity === "dempo")) {
+        return isDempoBuilding(buildingName) && ["002", "004"].includes(unitNo);
+      }
+      // STC: keep both Sunteck and Dempo; Dempo only 503 & 706; Sunteck unchanged
+      if (isDempoBuilding(buildingName)) {
+        return ["503", "706"].includes(unitNo);
+      }
+      if (isSunteckBuilding(buildingName)) {
+        return true;
+      }
+      return false;
+    });
+  }, [units, entity]);
+
   const selectedUnitId = useMemo(() => {
     if (!selectedUnit || !selectedLocation) return null;
-    const unit = units.find(
-      (unit) =>
-        unit.unitNo === selectedUnit &&
-        unit.building?.buildingName === selectedLocation // use ?. here too
+    const unit = filteredUnits.find(
+      (item) =>
+        item.unitNo === selectedUnit &&
+        item.building?.buildingName === selectedLocation
     );
     return unit ? unit._id : null;
-  }, [selectedUnit, selectedLocation, units]);
+  }, [selectedUnit, selectedLocation, filteredUnits]);
 
   const uniqueBuildings = Array.from(
     new Map(
-      units.length > 0
-        ? units.map((loc) => [
+      filteredUnits.length > 0
+        ? filteredUnits.map((loc) => [
             loc.building?._id ?? `unknown-${loc.unitNo}`,
             loc.building?.buildingName ?? "Unknown Building",
           ])
         : []
     ).entries()
   );
+
+  useEffect(() => {
+    if (entity !== "dtc" && entity !== "dempo") return;
+    const dempo = uniqueBuildings.find(([, name]) => isDempoBuilding(name));
+    if (dempo && selectedLocation !== dempo[1]) {
+      setValue("location", dempo[1], { shouldValidate: true });
+      setValue("floor", "");
+    }
+  }, [entity, uniqueBuildings, selectedLocation, setValue]);
 
   const onSubmit = (data) => {
     const { location, floor } = data;
@@ -147,7 +183,7 @@ const CheckAvailability = ({ landlord }) => {
                     )
                   )} */}
 
-                  {units
+                  {filteredUnits
                     .filter(
                       (unit) =>
                         unit.building &&

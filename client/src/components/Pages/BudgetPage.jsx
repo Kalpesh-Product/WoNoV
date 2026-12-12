@@ -1,14 +1,10 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
-import PrimaryButton from "../../components/PrimaryButton";
 import AllocatedBudget from "../../components/Tables/AllocatedBudget";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import MuiModal from "../../components/MuiModal";
-import { Controller, useForm } from "react-hook-form";
-import { FormControl, MenuItem, Select, TextField } from "@mui/material";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useLocation, useNavigate } from "react-router-dom";
 import { inrFormat } from "../../utils/currencyFormat";
@@ -25,7 +21,8 @@ import SalesDashboardChartSkeleton from "../../pages/Dashboard/SalesDashboard/Sa
 import FyBarGraph from "../graphs/FyBarGraph";
 import { PERMISSIONS } from "../../constants/permissions";
 import useUserPermissions from "../../hooks/useUserPermissions";
-import AdminLoadingSkeleton from "../../pages/Dashboard/AdminDashboard/AdminLoadingSkeleton";
+import RequestBudgetForm from "./RequestBudgetForm";
+import { getDempoBudgetExpenseTypes } from "../../utils/dempoBudgetExpenseTypes";
 
 const getCurrentFinancialYearLabel = () => {
   const today = dayjs();
@@ -147,11 +144,10 @@ const BudgetPage = () => {
     : false;
 
   const [openModal, setOpenModal] = useState(false);
-  const { control, handleSubmit, reset, watch } = useForm({
+  const { control, handleSubmit, reset, watch, setValue } = useForm({
     defaultValues: {
       expanseName: "",
       expanseType: "",
-      paymentType: "",
       vendor: "",
       building: "",
       unitId: "",
@@ -163,6 +159,13 @@ const BudgetPage = () => {
   });
 
   const selectedBuilding = watch("building");
+
+  const financeEntityMatch = location.pathname.match(
+    /\/finance-dashboard1?\/(mustaro|dempo|stc|dtc)(?=\/|$)/,
+  );
+  const financeEntity = financeEntityMatch?.[1] || null;
+  const isFinanceDtc = (financeEntity === "dtc" || financeEntity === "dempo");
+  const isFinanceEntityRoute = ["stc", "dtc", "mustaro", "dempo"].includes(financeEntity);
 
   const { data: departmentVendors = [], isLoading: vendorsLoading } = useQuery({
     queryKey: ["budgetVendors", department?._id],
@@ -187,6 +190,15 @@ const BudgetPage = () => {
       return Array.isArray(budgets) ? budgets : [];
     },
     enabled: !!department?._id,
+  });
+
+  const { data: dempoBudgets = [], isLoading: dempoTypesLoading } = useQuery({
+    queryKey: ["dempoBudgetExpenseTypes"],
+    enabled: isFinanceDtc && isFinanceBudgetPage && openModal,
+    queryFn: async () => {
+      const response = await axios.get("/api/budget/company-budget");
+      return Array.isArray(response.data?.allBudgets) ? response.data.allBudgets : [];
+    },
   });
 
   const availableFiscalYears = useMemo(() => {
@@ -241,15 +253,48 @@ const BudgetPage = () => {
   //       : []
   //   ).entries()
   // );
+  const isDempoBuilding = (name = "") =>
+    name.toLowerCase().includes("dempo");
+  const isSunteckBuilding = (name = "") =>
+    name.toLowerCase().includes("sunteck");
+
+  const filteredUnits = useMemo(() => {
+    if (!isFinanceEntityRoute) return units;
+    return units.filter((unit) => {
+      const buildingName = unit.building?.buildingName || "";
+      const unitNo = String(unit.unitNo || "").trim();
+      if (isFinanceDtc) {
+        return isDempoBuilding(buildingName) && ["002", "004"].includes(unitNo);
+      }
+      // STC: keep both Sunteck and Dempo; Dempo only 503 & 706; Sunteck unchanged
+      if (isDempoBuilding(buildingName)) {
+        return ["503", "706"].includes(unitNo);
+      }
+      if (isSunteckBuilding(buildingName)) {
+        return true;
+      }
+      return false;
+    });
+  }, [units, isFinanceEntityRoute, isFinanceDtc]);
+
   const uniqueBuildings = Array.from(
     new Map(
-      units.length > 0
-        ? units
+      (isFinanceEntityRoute ? filteredUnits : units).length > 0
+        ? (isFinanceEntityRoute ? filteredUnits : units)
             .filter((loc) => loc.building && loc.building._id)
             .map((loc) => [loc.building._id, loc.building.buildingName])
         : [],
     ).entries(),
   );
+
+  useEffect(() => {
+    if (!isFinanceDtc) return;
+    const dempo = uniqueBuildings.find(([, name]) => /dempo.*trade\s+cent(?:er|re)/i.test(name));
+    if (dempo && selectedBuilding !== dempo[1]) {
+      setValue("building", dempo[1], { shouldValidate: true });
+      setValue("unitId", "");
+    }
+  }, [isFinanceDtc, uniqueBuildings, selectedBuilding, setValue]);
 
   const { mutate: requestBudget, isPending: requestBudgetPending } =
     useMutation({
@@ -405,7 +450,7 @@ const BudgetPage = () => {
       toast.error("You do not have permission to request budget");
       return;
     }
-    requestBudget(data);
+    requestBudget({ ...data, expanseType: data.expanseType.trim() });
     setOpenModal(false);
     reset();
   };
@@ -868,226 +913,28 @@ const BudgetPage = () => {
         }
       />
       <MuiModal
-        title="Request Budget"
+        title={isFinanceEntityRoute ? `Request Budget ${isFinanceDtc ? "Dempo" : "Mustaro"}` : "Request Budget"}
         open={openModal}
         onClose={() => setOpenModal(false)}
       >
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          {/* Expense Name */}
-          <Controller
-            name="expanseName"
-            control={control}
-            rules={{ required: "Expense name is required" }}
-            render={({ field, fieldState }) => (
-              <TextField
-                {...field}
-                label="Expense Name"
-                fullWidth
-                size="small"
-                error={!!fieldState.error}
-                helperText={fieldState.error?.message}
-              />
-            )}
-          />
-
-          {/* Expense Type */}
-          <Controller
-            name="expanseType"
-            control={control}
-            rules={{ required: "Expense type is required" }}
-            render={({ field, fieldState }) => (
-              <FormControl fullWidth error={!!fieldState.error}>
-                <Select {...field} size="small" displayEmpty>
-                  <MenuItem value="" disabled>
-                    Select Expense Type
-                  </MenuItem>
-                  {isHrLoading
-                    ? <AdminLoadingSkeleton variant="option" />
-                    : [
-                        ...new Map(
-                          hrFinance
-                            .filter((item) => item.expanseType?.trim())
-                            .map((item) => [item.expanseType, item]),
-                        ).values(),
-                      ].map((item) => (
-                        <MenuItem key={item._id} value={item.expanseType}>
-                          {item.expanseType}
-                        </MenuItem>
-                      ))}
-                </Select>
-              </FormControl>
-            )}
-          />
-
-          {/* Payment Type */}
-          <Controller
-            name="paymentType"
-            control={control}
-            rules={{ required: "Payment type is required" }}
-            render={({ field, fieldState }) => (
-              <FormControl fullWidth error={!!fieldState.error}>
-                <Select {...field} size="small" displayEmpty>
-                  <MenuItem value="" disabled>
-                    Select Payment Type
-                  </MenuItem>
-                  <MenuItem value="One Time">One Time</MenuItem>
-                  {/* <MenuItem value="Recurring">Recurring</MenuItem> */}
-                </Select>
-              </FormControl>
-            )}
-          />
-
-          <Controller
-            name="vendor"
-            control={control}
-            render={({ field, fieldState }) => (
-              <FormControl fullWidth error={!!fieldState.error}>
-                <Select
-                  {...field}
-                  size="small"
-                  displayEmpty
-                  disabled={vendorsLoading}
-                >
-                  <MenuItem value="">
-                    {vendorsLoading ? "Loading Vendors..." : "Vendor"}
-                  </MenuItem>
-                  {departmentVendors.map((vendor) => (
-                    <MenuItem key={vendor._id} value={vendor._id}>
-                      {vendor.companyName || vendor.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            )}
-          />
-
-          {/* Building */}
-          <Controller
-            name="building"
-            control={control}
-            rules={{ required: "Building is required" }}
-            render={({ field, fieldState }) => (
-              <FormControl fullWidth error={!!fieldState.error}>
-                <Select {...field} size="small" displayEmpty>
-                  <MenuItem value="" disabled>
-                    Select Building
-                  </MenuItem>
-                  {locationsLoading
-                    ? <AdminLoadingSkeleton variant="option" />
-                    : uniqueBuildings.map((building) => (
-                        <MenuItem key={building[0]} value={building[1]}>
-                          {building[1]}
-                        </MenuItem>
-                      ))}
-                </Select>
-              </FormControl>
-            )}
-          />
-
-          {/* Unit */}
-          <Controller
-            name="unitId"
-            control={control}
-            rules={{ required: "Unit is required" }}
-            render={({ field, fieldState }) => (
-              <FormControl fullWidth error={!!fieldState.error}>
-                <Select {...field} size="small" displayEmpty>
-                  <MenuItem value="" disabled>
-                    Select Unit
-                  </MenuItem>
-                  {locationsLoading
-                    ? <AdminLoadingSkeleton variant="option" />
-                    : units.map((unit) =>
-                        unit.building.buildingName === selectedBuilding ? (
-                          <MenuItem key={unit._id} value={unit._id}>
-                            {unit.unitNo}
-                          </MenuItem>
-                        ) : (
-                          <></>
-                        ),
-                      )}
-                </Select>
-              </FormControl>
-            )}
-          />
-
-          {/* Amount */}
-          <Controller
-            name="projectedAmount"
-            control={control}
-            rules={{
-              required: "Amount is required",
-              pattern: {
-                value: /^[0-9]+(\.[0-9]{1,2})?$/,
-                message: "Enter a valid amount",
-              },
-            }}
-            render={({ field, fieldState }) => (
-              <TextField
-                {...field}
-                label="Projected Amount"
-                fullWidth
-                size="small"
-                error={!!fieldState.error}
-                helperText={fieldState.error?.message}
-              />
-            )}
-          />
-
-          {/* <Controller
-            name="actualAmount"
-            control={control}
-            rules={{
-              required: "Amount is required",
-              pattern: {
-                value: /^[0-9]+(\.[0-9]{1,2})?$/,
-                message: "Enter a valid amount",
-              },
-            }}
-            render={({ field, fieldState }) => (
-              <TextField
-                {...field}
-                label="Actual Amount"
-                fullWidth
-                size="small"
-                error={!!fieldState.error}
-                helperText={fieldState.error?.message}
-              />
-            )}
-          /> */}
-
-          {/* Due Date */}
-          <Controller
-            name="dueDate"
-            control={control}
-            rules={{ required: "Due date is required" }}
-            render={({ field, fieldState }) => (
-              <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DatePicker
-                  {...field}
-                  label="Due Date"
-                  format="DD-MM-YYYY"
-                  value={field.value ? dayjs(field.value) : null}
-                  onChange={(date) =>
-                    field.onChange(date ? date.toISOString() : null)
-                  }
-                  slotProps={{
-                    textField: {
-                      fullWidth: true,
-                      size: "small",
-                      error: !!fieldState.error,
-                      helperText: fieldState.error?.message,
-                    },
-                  }}
-                />
-              </LocalizationProvider>
-            )}
-          />
-          <div className="flex justify-center items-center">
-            {/* Submit Button */}
-            <PrimaryButton type={"submit"} title={"Submit"} />
-          </div>
-        </form>
+        <RequestBudgetForm
+          control={control}
+          handleSubmit={handleSubmit}
+          onSubmit={onSubmit}
+          isFinanceEntityRoute={isFinanceEntityRoute}
+          isFinanceBudgetPage={isFinanceBudgetPage}
+          isFinanceDtc={isFinanceDtc}
+          isHrLoading={isFinanceDtc ? dempoTypesLoading : isHrLoading}
+          hrFinance={hrFinance}
+          expenseTypeOptions={isFinanceDtc ? getDempoBudgetExpenseTypes(dempoBudgets) : undefined}
+          vendorsLoading={vendorsLoading}
+          departmentVendors={departmentVendors}
+          locationsLoading={locationsLoading}
+          uniqueBuildings={uniqueBuildings}
+          filteredUnits={filteredUnits}
+          units={units}
+          selectedBuilding={selectedBuilding}
+        />
       </MuiModal>
     </div>
   );

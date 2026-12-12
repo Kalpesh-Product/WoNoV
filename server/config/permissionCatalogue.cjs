@@ -1249,6 +1249,13 @@ module.exports = {
     type: "read",
     route: "/app/dashboard/finance-dashboard/mix-bag/revenue/virtual-office",
   },
+  FINANCE_CENTRAL_MANAGEMENT_REVENUE: {
+    value: "finance_mix_bag_revenue_central_management_tab",
+    title: "CENTRAL MANAGEMENT REVENUE",
+    type: "read",
+    access: "page",
+    route: "/app/dashboard/finance-dashboard/mustaro/mix-bag/revenue/compensation",
+  },
   FINANCE_WORKATIONS_REVENUE: {
     value: "finance_mix_bag_revenue_workations_tab",
     title: "FINANCE WORKATIONS REVENUE",
@@ -1530,6 +1537,13 @@ module.exports = {
     access: "page",
     route:
       "/app/dashboard/finance-dashboard/billing/client-invoicing/virtual-office-revenue-invoicing",
+  },
+  FINANCE_BILLING_CENTRAL_MANAGEMENT_INVOICING: {
+    value: "finance_central_management_invoicing_tab",
+    title: "CENTRAL MANAGEMENT CLIENT INVOICING",
+    type: "read",
+    access: "page",
+    route: "/app/dashboard/finance-dashboard/mustaro/billing/client-invoicing/compensation",
   },
   FINANCE_BILLING_WORKATION_REVENUE_INVOICING: {
     value: "workation_revenue_invoicing_tab",

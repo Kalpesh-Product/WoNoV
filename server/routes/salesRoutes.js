@@ -230,7 +230,7 @@ router.post(
   bulkInsertMeetingRevenue,
 );
 
-router.get("/get-alternate-revenue", getAlternateRevenues);
+router.get("/get-alternate-revenue", require("../middlewares/checkCentralManagementAccess"), getAlternateRevenues);
 router.get("/get-alternate-clients", getAlternateClients);
 router.post("/alternate-clients", createAlternateClient);
 router.patch("/alternate-clients/:id", updateAlternateClient);

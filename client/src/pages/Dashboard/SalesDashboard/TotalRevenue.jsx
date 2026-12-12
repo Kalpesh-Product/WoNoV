@@ -116,8 +116,13 @@ const getRevenueSummaryForDateRange = (data, dateRange) => {
 
 const TotalRevenue = () => {
   const axios = useAxiosPrivate();
-   const location = useLocation();
+  const location = useLocation();
   const navigate = useNavigate();
+  const entityMatch = location.pathname.match(
+    /\/finance-dashboard1?\/(mustaro|dempo|stc|dtc)(?=\/|$)/,
+  );
+  const financeEntity = entityMatch?.[1] || null;
+  const isDtcFinance = (financeEntity === "dtc" || financeEntity === "dempo");
   const [selectedYear, setSelectedYear] = useState("2025-26");
 
   const { data: totalRevenue = [], isLoading: isTotalLoading } = useQuery({
@@ -360,7 +365,13 @@ const [revenueBasePath] = location.pathname.split("/total-revenue");
       { label: "Day Pass", seriesName: "Day Pass" },
       { label: "Workation", seriesName: "Workation" },
       { label: "Alt Revenues", seriesName: "Alternate" },
-    ].map(({ label, seriesName }) => {
+    ]
+      .filter(
+        ({ seriesName }) =>
+          !isDtcFinance ||
+          !["Virtual Office", "Workation", "Alternate"].includes(seriesName),
+      )
+      .map(({ label, seriesName }) => {
       const seriesIndex = w.globals.seriesNames.indexOf(seriesName);
       return {
         label,
@@ -423,34 +434,40 @@ const [revenueBasePath] = location.pathname.split("/total-revenue");
       });
     });
 
-    simpleRevenue.alternateRevenues?.forEach((item) => {
-      flatten.push({
-        vertical: "Alternate",
-        revenue: getNumericAmount(item.taxableAmount),
-        date: item.invoiceCreationDate,
-        normalizedStatus: getNormalizedPaymentStatus(item.status),
+    if (!isDtcFinance) {
+      simpleRevenue.alternateRevenues?.forEach((item) => {
+        flatten.push({
+          vertical: "Alternate",
+          revenue: getNumericAmount(item.taxableAmount),
+          date: item.invoiceCreationDate,
+          normalizedStatus: getNormalizedPaymentStatus(item.status),
+        });
       });
-    });
+    }
 
-    simpleRevenue.virtualOfficeRevenues?.forEach((item) => {
-      flatten.push({
-        vertical: "Virtual Office",
-        revenue: getVirtualOfficeReportingAmount(item),
-        date: item.rentDate,
-        normalizedStatus: getNormalizedPaymentStatus(
-          item.rentStatus ?? item.status,
-        ),
+    if (!isDtcFinance) {
+      simpleRevenue.virtualOfficeRevenues?.forEach((item) => {
+        flatten.push({
+          vertical: "Virtual Office",
+          revenue: getVirtualOfficeReportingAmount(item),
+          date: item.rentDate,
+          normalizedStatus: getNormalizedPaymentStatus(
+            item.rentStatus ?? item.status,
+          ),
+        });
       });
-    });
+    }
 
-    simpleRevenue.workationRevenues?.forEach((item) => {
-      flatten.push({
-        vertical: "Workation",
-        revenue: getNumericAmount(item.taxableAmount),
-        date: item.date,
-        normalizedStatus: getNormalizedPaymentStatus(item.status),
+    if (!isDtcFinance) {
+      simpleRevenue.workationRevenues?.forEach((item) => {
+        flatten.push({
+          vertical: "Workation",
+          revenue: getNumericAmount(item.taxableAmount),
+          date: item.date,
+          normalizedStatus: getNormalizedPaymentStatus(item.status),
+        });
       });
-    });
+    }
 
     simpleRevenue.coworkingRevenues?.forEach((item) => {
       flatten.push({
@@ -462,7 +479,7 @@ const [revenueBasePath] = location.pathname.split("/total-revenue");
     });
 
     return flatten;
-  }, [simpleRevenue]);
+  }, [simpleRevenue, isDtcFinance]);
 
   const paidRevenueData = useMemo(
     () =>
@@ -496,7 +513,11 @@ const [revenueBasePath] = location.pathname.split("/total-revenue");
             { label: "Day Pass", seriesName: "Day Pass" },
             { label: "Workation", seriesName: "Workation" },
             { label: "Alt Revenues", seriesName: "Alternate" },
-          ]}
+          ].filter(
+            ({ seriesName }) =>
+              !isDtcFinance ||
+              !["Virtual Office", "Workation", "Alternate"].includes(seriesName),
+          )}
         />
       )}
 

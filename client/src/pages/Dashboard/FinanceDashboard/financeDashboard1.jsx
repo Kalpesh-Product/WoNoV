@@ -68,14 +68,36 @@ export function useFinanceNavigate() {
   const { pathname } = useLocation();
   return useCallback(
     (to, options) => {
-      const mapPath = (value) =>
-        pathname.startsWith("/app/dashboard/finance-dashboard1") &&
-        typeof value === "string"
-          ? value.replace(
-              /^\/app\/dashboard\/finance-dashboard(?=\/|$)/,
-              "/app/dashboard/finance-dashboard1",
-            )
-          : value;
+      const entityMatch = pathname.match(
+        /^\/app\/dashboard\/finance-dashboard1?\/(mustaro|dempo|stc|dtc)(?=\/|$)/,
+      );
+      const entity = entityMatch?.[1] || "mustaro";
+
+      const ensureEntity = (value) => {
+        if (typeof value !== "string") return value;
+        // Only inject entity for the new finance-dashboard route structure.
+        const match = value.match(/^(\/app\/dashboard\/finance-dashboard)(\/.*|$)/);
+        if (!match) return value;
+        const base = match[1];
+        const rest = match[2] || "";
+        if (/^\/(mustaro|dempo|stc|dtc)(?=\/|$)/.test(rest)) return value;
+        // Don't inject into finance-dashboard1 (not restructured).
+        if (base.endsWith("finance-dashboard1")) return value;
+        return `${base}/${entity}${rest}`;
+      };
+
+      const mapPath = (value) => {
+        if (typeof value !== "string") return value;
+        let next = value;
+        if (pathname.startsWith("/app/dashboard/finance-dashboard1")) {
+          next = next.replace(
+            /^\/app\/dashboard\/finance-dashboard(?=\/|$)/,
+            "/app/dashboard/finance-dashboard1",
+          );
+        }
+        return ensureEntity(next);
+      };
+
       const target =
         typeof to === "string"
           ? mapPath(to)

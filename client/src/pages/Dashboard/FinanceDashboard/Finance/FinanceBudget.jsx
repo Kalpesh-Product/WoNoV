@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
+import { useLocation } from "react-router-dom";
 import PrimaryButton from "../../../../components/PrimaryButton";
 import AllocatedBudget from "../../../../components/Tables/AllocatedBudget";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
@@ -16,28 +17,36 @@ import YearlyGraph from "../../../../components/graphs/YearlyGraph";
 import useAuth from "../../../../hooks/useAuth";
 import usePageDepartment from "../../../../hooks/usePageDepartment";
 import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
+import FinanceExpenseType from "../../../../components/FinanceExpenseType";
+import { getDempoBudgetExpenseTypes } from "../../../../utils/dempoBudgetExpenseTypes";
 
 const FinanceBudget = () => {
   const axios = useAxiosPrivate();
   const { auth } = useAuth();
+  const location = useLocation();
   const department = usePageDepartment();
   const departmentAccess = [
     "67b2cf85b9b6ed5cedeb9a2e",
     "6798bab9e469e809084e249e",
   ];
 
+  const entityMatch = location.pathname.match(
+    /\/finance-dashboard1?\/(mustaro|dempo|stc|dtc)(?=\/|$)/,
+  );
+  const financeEntity = entityMatch?.[1] || "stc";
+  const isDtcFinance = financeEntity === "dtc" || financeEntity === "dempo";
+
   const isTop = auth.user.departments.some((item) => {
     return departmentAccess.includes(item._id.toString());
   });
 
   const [openModal, setOpenModal] = useState(false);
-  const { control, handleSubmit, reset, watch } = useForm({
+  const { control, handleSubmit, reset, watch, setValue } = useForm({
     defaultValues: {
       expanseName: "",
       requestedBy:
         `${auth.user.firstName || ""} ${auth.user.lastName || ""}`.trim(),
       expanseType: "",
-      paymentType: "",
       building: "",
       unitId: "",
       projectedAmount: null,
@@ -64,6 +73,15 @@ const FinanceBudget = () => {
     },
   });
 
+  const { data: dempoBudgets = [], isLoading: dempoTypesLoading } = useQuery({
+    queryKey: ["dempoBudgetExpenseTypes"],
+    enabled: isDtcFinance && openModal,
+    queryFn: async () => {
+      const response = await axios.get("/api/budget/company-budget");
+      return Array.isArray(response.data?.allBudgets) ? response.data.allBudgets : [];
+    },
+  });
+
   const {
     data: units = [],
     isLoading: locationsLoading,
@@ -77,25 +95,47 @@ const FinanceBudget = () => {
     },
   });
 
-  // const uniqueBuildings = Array.from(
-  //   new Map(
-  //     units.length > 0
-  //       ? units.map((loc) => [
-  //           loc.building._id, // use building._id as unique key
-  //           loc.building.buildingName,
-  //         ])
-  //       : []
-  //   ).entries()
-  // );
+  const isDempoBuilding = (name = "") =>
+    name.toLowerCase().includes("dempo");
+  const isSunteckBuilding = (name = "") =>
+    name.toLowerCase().includes("sunteck");
+
+  const filteredUnits = useMemo(() => {
+    return units.filter((unit) => {
+      const buildingName = unit.building?.buildingName || "";
+      const unitNo = String(unit.unitNo || "").trim();
+      if (isDtcFinance) {
+        return isDempoBuilding(buildingName) && ["002", "004"].includes(unitNo);
+      }
+      // STC: keep both Sunteck and Dempo; Dempo only 503 & 706; Sunteck unchanged
+      if (isDempoBuilding(buildingName)) {
+        return ["503", "706"].includes(unitNo);
+      }
+      if (isSunteckBuilding(buildingName)) {
+        return true;
+      }
+      return false;
+    });
+  }, [units, isDtcFinance]);
+
   const uniqueBuildings = Array.from(
     new Map(
-      units.length > 0
-        ? units
+      filteredUnits.length > 0
+        ? filteredUnits
             .filter((loc) => loc.building && loc.building._id)
             .map((loc) => [loc.building._id, loc.building.buildingName])
         : [],
     ).entries(),
   );
+
+  useEffect(() => {
+    if (!isDtcFinance) return;
+    const dempo = uniqueBuildings.find(([, name]) => /dempo.*trade\s+cent(?:er|re)/i.test(name));
+    if (dempo && selectedBuilding !== dempo[1]) {
+      setValue("building", dempo[1], { shouldValidate: true });
+      setValue("unitId", "");
+    }
+  }, [isDtcFinance, uniqueBuildings, selectedBuilding, setValue]);
 
   const { mutate: requestBudget, isPending: requestBudgetPending } =
     useMutation({
@@ -191,7 +231,7 @@ const FinanceBudget = () => {
     .sort((a, b) => dayjs(b.latestDueDate).diff(dayjs(a.latestDueDate))); // Sort descending
 
   const onSubmit = (data) => {
-    requestBudget(data);
+    requestBudget({ ...data, expanseType: data.expanseType.trim() });
     setOpenModal(false);
     reset();
   };
@@ -309,7 +349,7 @@ const FinanceBudget = () => {
         //     </div>`;
         return `
               <div style="padding: 8px; font-size: 13px; font-family: Poppins, sans-serif">
-          
+
                 <div style="display: flex; align-items: center; justify-content: space-between; background-color: #d7fff4; color: #00936c; padding: 6px 8px; border-radius: 4px; margin-bottom: 4px;">
                   <div><strong>Finance Expense:</strong></div>
                   <div style="width: 10px;"></div>
@@ -347,7 +387,7 @@ const FinanceBudget = () => {
         onRequestBudget={!isTop ? () => setOpenModal(true) : undefined}
       />
       <MuiModal
-        title="Request Budget"
+        title={`Request Budget ${isDtcFinance ? "Dempo" : "Mustaro"}`}
         open={openModal}
         onClose={() => setOpenModal(false)}
       >
@@ -385,40 +425,13 @@ const FinanceBudget = () => {
           />
 
           {/* Expense Type */}
-          <Controller
-            name="expanseType"
+          <FinanceExpenseType
             control={control}
-            rules={{ required: "Expense type is required" }}
-            render={({ field, fieldState }) => (
-              <FormControl fullWidth error={!!fieldState.error}>
-                <Select {...field} size="small" displayEmpty>
-                  <MenuItem value="" disabled>
-                    Select Expense Type
-                  </MenuItem>
-                  <MenuItem value="Internal">Internal</MenuItem>
-                  <MenuItem value="External">External</MenuItem>
-                </Select>
-              </FormControl>
-            )}
+            loading={isDtcFinance ? dempoTypesLoading : isHrLoading}
+            options={isDtcFinance ? getDempoBudgetExpenseTypes(dempoBudgets) : [...new Set(hrFinance.map((item) => String(item.expanseType || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))}
           />
 
-          {/* Payment Type */}
-          <Controller
-            name="paymentType"
-            control={control}
-            rules={{ required: "Payment type is required" }}
-            render={({ field, fieldState }) => (
-              <FormControl fullWidth error={!!fieldState.error}>
-                <Select {...field} size="small" displayEmpty>
-                  <MenuItem value="" disabled>
-                    Select Payment Type
-                  </MenuItem>
-                  <MenuItem value="One Time">One Time</MenuItem>
-                  <MenuItem value="Recurring">Recurring</MenuItem>
-                </Select>
-              </FormControl>
-            )}
-          />
+
 
           {/* Building */}
           <Controller
@@ -427,7 +440,7 @@ const FinanceBudget = () => {
             rules={{ required: "Building is required" }}
             render={({ field, fieldState }) => (
               <FormControl fullWidth error={!!fieldState.error}>
-                <Select {...field} size="small" displayEmpty>
+                <Select {...field} size="small" displayEmpty disabled={isDtcFinance}>
                   <MenuItem value="" disabled>
                     Select Building
                   </MenuItem>
@@ -456,15 +469,16 @@ const FinanceBudget = () => {
                   </MenuItem>
                   {locationsLoading
                     ? []
-                    : units.map((unit) =>
-                        unit.building.buildingName === selectedBuilding ? (
+                    : filteredUnits
+                        .filter(
+                          (unit) =>
+                            unit.building?.buildingName === selectedBuilding,
+                        )
+                        .map((unit) => (
                           <MenuItem key={unit._id} value={unit._id}>
                             {unit.unitNo}
                           </MenuItem>
-                        ) : (
-                          <></>
-                        ),
-                      )}
+                        ))}
                 </Select>
               </FormControl>
             )}

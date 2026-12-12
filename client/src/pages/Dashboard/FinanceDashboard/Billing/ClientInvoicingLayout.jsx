@@ -44,6 +44,11 @@ const ClientInvoicingLayout = () => {
       path: "alternate-revenue-invoicing",
       permission: PERMISSIONS.FINANCE_BILLING_ALTERNATE_REVENUE_INVOICING.value,
     },
+    ...(/\/finance-dashboard\/(mustaro|stc)(?:\/|$)/i.test(location.pathname) ? [{
+      label: "Central Management",
+      path: "compensation",
+      permission: PERMISSIONS.FINANCE_BILLING_CENTRAL_MANAGEMENT_INVOICING.value,
+    }] : []),
   ];
 
   return (

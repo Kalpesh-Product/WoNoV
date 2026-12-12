@@ -508,6 +508,7 @@ const fetchVisitorReportVisits = async ({
   parsedPage,
   parsedLimit,
   skip,
+  uniqueByVisitor = false,
 }) => {
   const normalizedSearch = String(search || "")
     .trim()
@@ -578,7 +579,7 @@ const fetchVisitorReportVisits = async ({
     }
   }
 
-  let visitsQuery = ExternalVisits.find(visitFilter)
+  const visitsQuery = ExternalVisits.find(visitFilter)
     .sort({ dateOfVisit: -1, checkIn: -1, _id: -1 })
     .populate({
       path: "visitorId",
@@ -588,14 +589,32 @@ const fetchVisitorReportVisits = async ({
     .populate(populateExternalVisitFields)
     .lean();
 
-  if (shouldPaginate) {
-    visitsQuery = visitsQuery.skip(skip).limit(parsedLimit);
+  let visits;
+  let total;
+
+  if (uniqueByVisitor) {
+    const allVisits = await visitsQuery.exec();
+    const seen = new Set();
+    const deduped = [];
+    for (const visit of allVisits) {
+      const visitorId = visit?.visitorId?._id || visit?.visitorId;
+      const key = visitorId ? String(visitorId) : null;
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      deduped.push(visit);
+    }
+    total = deduped.length;
+    visits = shouldPaginate ? deduped.slice(skip, skip + parsedLimit) : deduped;
+  } else {
+    const pagedQuery = shouldPaginate
+      ? visitsQuery.skip(skip).limit(parsedLimit)
+      : visitsQuery;
+    [visits, total] = await Promise.all([
+      pagedQuery.exec(),
+      shouldPaginate ? ExternalVisits.countDocuments(visitFilter).exec() : null,
+    ]);
   }
 
-  const [visits, total] = await Promise.all([
-    visitsQuery.exec(),
-    shouldPaginate ? ExternalVisits.countDocuments(visitFilter).exec() : null,
-  ]);
   await attachMeetingPaymentDetails(visits, companyId);
   const data = visits
     .filter((visit) => visit.visitorId)
@@ -786,6 +805,7 @@ const fetchVisitorReportService = async ({
   search,
   searchContext,
   visitScope,
+  uniqueByVisitor = false,
 }) => {
   try {
     const companyId = new mongoose.Types.ObjectId(company);
@@ -837,6 +857,7 @@ const fetchVisitorReportService = async ({
         parsedPage,
         parsedLimit,
         skip,
+        uniqueByVisitor,
       });
     }
 

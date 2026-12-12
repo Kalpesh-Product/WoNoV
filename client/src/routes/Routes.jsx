@@ -153,6 +153,7 @@ import VirtualOffice from "../pages/Dashboard/SalesDashboard/VirtualOffice";
 import Workations from "../pages/Dashboard/SalesDashboard/Workations";
 import AltRevenues from "../pages/Dashboard/SalesDashboard/AltRevenues";
 import ClientInvoicingLayout from "../pages/Dashboard/FinanceDashboard/Billing/ClientInvoicingLayout";  
+import Compensation from "../pages/Dashboard/FinanceDashboard/Compensation";
 import ClientsLayout from "../pages/Dashboard/SalesDashboard/ClientsLayout";
 import ViewClients from "../pages/Dashboard/SalesDashboard/ViewClients";
 import ClientOnboarding from "../pages/Dashboard/SalesDashboard/ClientOnboarding";
@@ -1273,9 +1274,17 @@ export const routes = createBrowserRouter([
                     element: <FinanceLayout />,
                     children: [
                       {
-                        path: "",
-                        element: <FinanceDashboard />,
+                        index: true,
+                        element: <Navigate to="mustaro" replace />,
                       },
+                      {
+                        path: ":entity",
+                        element: <Outlet />,
+                        children: [
+                          {
+                            index: true,
+                            element: <FinanceDashboard />,
+                          },
                       {
                         path: "monthly-P&L",
                         element: <MonthlyPnl />,
@@ -1323,6 +1332,10 @@ export const routes = createBrowserRouter([
                           {
                             path: "virtual-office",
                             element: <VirtualOffice />,
+                          },
+                          {
+                            path: "compensation",
+                            element: <Compensation />,
                           },
                           {
                             path: "workation",
@@ -1412,7 +1425,7 @@ export const routes = createBrowserRouter([
                         path: "finance/dept-wise-budget",
                         element: (
                           <Navigate
-                            to="/app/dashboard/finance-dashboard/mix-bag/department-wise-budget"
+                            to="../mix-bag/department-wise-budget"
                             replace
                           />
                         ),
@@ -1601,6 +1614,10 @@ export const routes = createBrowserRouter([
                          
                               },
                               {
+                                path: "compensation",
+                                element: <Compensation invoicing />,
+                              },
+                              {
                                 path: "workation-revenue-invoicing",
                                 element: (
                                   <Workations
@@ -1776,6 +1793,8 @@ export const routes = createBrowserRouter([
                           //   path: "landlord-payments-unit",
                           //   element: <LandlordPaymentLocation />,
                           // },
+                        ],
+                      },
                         ],
                       },
                     ],

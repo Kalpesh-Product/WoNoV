@@ -32,9 +32,14 @@ const BillingsLayout = () => {
   const isFinanceDashboard1 = location.pathname.startsWith(
     "/app/dashboard/finance-dashboard1/"
   );
+  const entityMatch = location.pathname.match(
+    /\/finance-dashboard1?\/(mustaro|dempo|stc|dtc)(?=\/|$)/,
+  );
+  const financeEntity = entityMatch?.[1] || null;
+  const entityPrefix = financeEntity ? `/${financeEntity}` : "";
   const billingBasePath = isFinanceDashboard1
     ? "/app/dashboard/finance-dashboard1/billing"
-    : BILLING_BASE_PATH;
+    : `/app/dashboard/finance-dashboard${entityPrefix}/billing`;
   const { auth } = useAuth();
 
   const userPermissions = useMemo(

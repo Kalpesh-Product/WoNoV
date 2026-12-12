@@ -41,7 +41,6 @@ const ItPerSqInternetExpense = () => {
     defaultValues: {
       expanseName: "",
       expanseType: "",
-      paymentType: "",
       building: "",
       unitId: "",
       projectedAmount: null,
@@ -315,7 +314,7 @@ const ItPerSqInternetExpense = () => {
         //     </div>`;
         return `
               <div style="padding: 8px; font-size: 13px; font-family: Poppins, sans-serif">
-          
+
                 <div style="display: flex; align-items: center; justify-content: space-between; background-color: #d7fff4; color: #00936c; padding: 6px 8px; border-radius: 4px; margin-bottom: 4px;">
                   <div><strong>Finance Expense:</strong></div>
                   <div style="width: 10px;"></div>
@@ -406,23 +405,7 @@ const ItPerSqInternetExpense = () => {
             )}
           />
 
-          {/* Payment Type */}
-          <Controller
-            name="paymentType"
-            control={control}
-            rules={{ required: "Payment type is required" }}
-            render={({ field, fieldState }) => (
-              <FormControl fullWidth error={!!fieldState.error}>
-                <Select {...field} size="small" displayEmpty>
-                  <MenuItem value="" disabled>
-                    Select Payment Type
-                  </MenuItem>
-                  <MenuItem value="One Time">One Time</MenuItem>
-                  <MenuItem value="Recurring">Recurring</MenuItem>
-                </Select>
-              </FormControl>
-            )}
-          />
+
 
           {/* Building */}
           <Controller

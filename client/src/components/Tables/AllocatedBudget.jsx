@@ -457,7 +457,7 @@ const AllocatedBudget = ({
       payload: {
         expanseName: data.expanseName,
         expanseType: data.expanseType,
-        paymentType: data.paymentType,
+        ...(data.paymentType ? { paymentType: data.paymentType } : {}),
         vendor: data.vendor,
         unit: data.unit,
         dueDate: data.dueDate,
