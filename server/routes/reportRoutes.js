@@ -4,6 +4,7 @@ const {
   getSingleReport,
   addReport,
   getReports,
+  getReportCounts,
   seedReports,
 } = require("../controllers/reportControllers/reportControllers");
 const {
@@ -17,6 +18,7 @@ const {
 router.post("/", addReport);
 router.get("/", getReports);
 router.post("/seed-reports", seedReports);
+router.post("/counts", getReportCounts);
 
 //report job routes
 router.post("/generate", generateReport);

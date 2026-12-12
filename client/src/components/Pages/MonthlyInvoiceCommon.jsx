@@ -1,19 +1,17 @@
-import { useState, useMemo, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
-import { Chip } from "@mui/material";
-import MuiModal from "../../components/MuiModal";
+import { Chip, MenuItem, TextField } from "@mui/material";
 import DetalisFormatted from "../../components/DetalisFormatted";
-import ThreeDotMenu from "../../components/ThreeDotMenu";
-import PageFrame from "../../components/Pages/PageFrame";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { inrFormat } from "../../utils/currencyFormat";
 import usePageDepartment from "../../hooks/usePageDepartment";
+import SummaryCards from "../SummaryCards";
+import { ArticleOutlined, CheckCircleOutline, PendingActionsOutlined } from "@mui/icons-material";
 
 const MonthlyInvoiceCommon = () => {
-  const navigate = useNavigate();
   const axios = useAxiosPrivate();
   const department = usePageDepartment();
   const departmentId = department?._id;
@@ -35,6 +33,12 @@ const MonthlyInvoiceCommon = () => {
   };
   const [viewModal, setViewModal] = useState(false);
   const [viewDetails, setViewDetails] = useState(null);
+  const [dateFilteredInvoiceRows, setDateFilteredInvoiceRows] = useState(null);
+  const [invoiceFilter, setInvoiceFilter] = useState("All");
+
+  const handleInvoiceDateFilterChange = useCallback(({ filteredData = [] } = {}) => {
+    setDateFilteredInvoiceRows(filteredData);
+  }, []);
 
   const { data: hrFinance = [], isPending: isHrLoading } = useQuery({
     queryKey: ["departmentBudget", departmentId],
@@ -331,15 +335,78 @@ const MonthlyInvoiceCommon = () => {
     });
   }, [hrFinance]);
 
+  const periodInvoiceRows = dateFilteredInvoiceRows ?? mappedRows;
+
+  const invoiceTableFilter = useCallback((item) => {
+    const status = String(item?.status || "").trim().toLowerCase();
+    const filter = invoiceFilter.toLowerCase();
+
+    if (filter === "pending") return status === "pending";
+    if (filter === "approved") return status === "approved";
+    if (filter === "paid") return String(item?.isPaid || "").toLowerCase() === "paid";
+    if (filter === "unpaid") return String(item?.isPaid || "").toLowerCase() === "unpaid";
+    return true;
+  }, [invoiceFilter]);
+
+  const invoiceFilterControl = (
+    <TextField
+      select
+      size="small"
+      label="Select Filter"
+      value={invoiceFilter}
+      onChange={(event) => setInvoiceFilter(event.target.value)}
+      sx={{ width: 190, backgroundColor: "#fff" }}
+    >
+      {["All", "Pending", "Approved", "Paid", "Unpaid"].map((option) => (
+        <MenuItem key={option} value={option}>{option}</MenuItem>
+      ))}
+    </TextField>
+  );
+
+  const invoiceSummaryCards = [
+    {
+      label: "Total Expense",
+      value: periodInvoiceRows.length,
+      subtitle: "Expenses in Selected Period",
+      icon: ArticleOutlined,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Pending Expense",
+      value: periodInvoiceRows.filter((item) => String(item.status || "").trim().toLowerCase() === "pending").length,
+      subtitle: "Pending in Selected Period",
+      icon: PendingActionsOutlined,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Approved Expense",
+      value: periodInvoiceRows.filter((item) => String(item.status || "").trim().toLowerCase() === "approved").length,
+      subtitle: "Approved in Selected Period",
+      icon: CheckCircleOutline,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+  ];
+
   useEffect(() => {
     console.log("mappedRows", mappedRows);
   }, [mappedRows]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageFrame>
+    <div className="flex flex-col gap-8">
+        <SummaryCards cards={invoiceSummaryCards} columns={3} />
         {departmentId ? (
           <YearWiseTable
+            containerClassName="meeting-reports-table book-meetings-table"
+            searchAlignment="left"
+            useMeetingTableCard={false}
+            titleDivider
+            exportButtonVariant="light"
+            toolbarActions={invoiceFilterControl}
+            tableDataFilter={invoiceTableFilter}
+            onDateFilterChange={handleInvoiceDateFilterChange}
             loading={Boolean(departmentId) && isHrLoading}
             data={mappedRows}
             dropdownColumns={["department"]}
@@ -359,21 +426,22 @@ const MonthlyInvoiceCommon = () => {
             department.
           </div>
         )}
-      </PageFrame>
+
 
       {viewModal && viewDetails && (
-        <MuiModal
+        <CommonManageModal
           open={viewModal}
           onClose={() => {
             setViewModal(false);
             setViewDetails(null);
           }}
           title="Invoice Details"
+          mode="view"
+          headerIcon={MdOutlineRemoveRedEye}
+          viewSectionTitle="Department-Invoice Voucher Summary"
+          viewWidthClass="w-[min(94vw,800px)]"
         >
           <div className="space-y-3">
-            <span className="text-subtitle font-pmedium text-primary my-4 uppercase">
-              Department-Invoice Voucher Summary
-            </span>
             <DetalisFormatted
               title="Voucher Sr No"
               detail={viewDetails.voucherSrNo || "-"}
@@ -654,7 +722,7 @@ const MonthlyInvoiceCommon = () => {
               </div>
             )}
           </div>
-        </MuiModal>
+        </CommonManageModal>
       )}
     </div>
   );

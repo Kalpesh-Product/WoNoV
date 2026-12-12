@@ -823,7 +823,7 @@ const AddVisitor = () => {
                       </div>
       </FormSection>
 
-      <FormSection title="Date & Time" icon={LuCalendarClock}>
+      <FormSection title="Date & Time" icon={LuCalendarClock} fullWidth>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <LocalizationProvider dateAdapter={AdapterDayjs}>
                     <Controller

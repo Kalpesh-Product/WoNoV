@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import AgTable from "../../../../components/AgTable";
 import PageFrame from "../../../../components/Pages/PageFrame";
@@ -11,8 +11,27 @@ import { Chip } from "@mui/material";
 import { toast } from "sonner";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
 import { HiPencilSquare } from "react-icons/hi2";
+import { Add } from "@mui/icons-material";
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+const CLIENT_STATUS_TABS = [
+  { label: "All", value: "all" },
+  { label: "Active", value: "active" },
+  { label: "Inactive", value: "inactive" },
+  { label: "Agreement Expiry This Month", value: "agreement-expiry-this-month" },
+];
+
+const isAgreementExpiringThisMonth = (client) => {
+  const expiryValue = client?.termEnd || client?.endDate;
+  if (!expiryValue) return false;
+  const expiryDate = new Date(expiryValue);
+  if (Number.isNaN(expiryDate.getTime())) return false;
+  const today = new Date();
+  return (
+    expiryDate.getFullYear() === today.getFullYear() &&
+    expiryDate.getMonth() === today.getMonth()
+  );
+};
 
 const getCalendarDateInUtc = (value) => {
   const date = new Date(value);
@@ -82,6 +101,7 @@ const CoWorkingClients = ({ clientSegment = "coworking" }) => {
   const dispatch = useDispatch();
   const axios = useAxiosPrivate();
   const queryClient = useQueryClient();
+  const [activeClientStatus, setActiveClientStatus] = useState("all");
   useEffect(() => {
     const fetchClients = async () => {
       try {
@@ -267,8 +287,8 @@ const CoWorkingClients = ({ clientSegment = "coworking" }) => {
       field: "actions",
       headerName: "Actions",
       pinned: "right",
-      width: 160,
-      minWidth: 150,
+      width: 190,
+      minWidth: 190,
       sortable: false,
       filter: false,
       cellRenderer: (params) => {
@@ -404,12 +424,21 @@ const CoWorkingClients = ({ clientSegment = "coworking" }) => {
   const totalClientCount = tableData.length;
   const activeClientCount = tableData.filter((client) => client.isActive).length;
   const inactiveClientCount = totalClientCount - activeClientCount;
+  const filteredTableData = tableData.filter((client) => {
+    if (activeClientStatus === "active") return Boolean(client.isActive);
+    if (activeClientStatus === "inactive") return !client.isActive;
+    if (activeClientStatus === "agreement-expiry-this-month") {
+      return isAgreementExpiringThisMonth(client);
+    }
+    return true;
+  });
 
   return (
     <div className="p-4">
       <div className="w-full">
         <PageFrame>
           <AgTable
+            containerClassName="visitor-team-members-table coworking-client-list-table"
             search={true}
             tableTitle={
               isFlexibleDeskView
@@ -433,14 +462,21 @@ const CoWorkingClients = ({ clientSegment = "coworking" }) => {
               </div>
             }
             buttonTitle={"Add Client"}
+            buttonIcon={Add}
             handleClick={() =>
               navigate(
                 "/app/dashboard/sales-dashboard/mix-bag/clients/co-working/client-onboarding",
               )
             }
-            data={tableData}
+            data={filteredTableData}
             columns={viewEmployeeColumns}
             exportData
+            exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+            toolbarTabs={CLIENT_STATUS_TABS}
+            activeToolbarTab={activeClientStatus}
+            onToolbarTabChange={setActiveClientStatus}
+            rowHeight={46}
+            hideHeaderDivider
           />
         </PageFrame>
       </div>{" "}

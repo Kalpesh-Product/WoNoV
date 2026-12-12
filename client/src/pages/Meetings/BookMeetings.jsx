@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Autocomplete,
   Chip,
   CircularProgress,
+  InputAdornment,
   LinearProgress,
   MenuItem,
   TextField,
@@ -17,7 +18,14 @@ import AgTable from "../../components/AgTable";
 import useAuth from "../../hooks/useAuth";
 import {
   MdDeleteForever,
+  MdArrowForward,
+  MdCalendarMonth,
   MdEventSeat,
+  MdLocationOn,
+  MdMeetingRoom,
+  MdOutlineBusinessCenter,
+  MdOutlineEventNote,
+  MdOutlineGroups,
   MdOutlineRemoveRedEye,
 } from "react-icons/md";
 import MuiModal from "../../components/MuiModal";
@@ -34,8 +42,45 @@ import ThreeDotMenu from "../../components/ThreeDotMenu";
 import { DatePicker, TimePicker } from "@mui/x-date-pickers";
 import dayjs from "dayjs";
 import { IoMdClose } from "react-icons/io";
+import { LuRotateCcw, LuSend } from "react-icons/lu";
 import StatusChip from "../../components/StatusChip";
 import { getMeetingDisplayStatus } from "../../utils/meetingStatus";
+import PageFrame from "../../components/Pages/PageFrame";
+import { FormLayout, FormSection } from "../../components/Forms/FormLayout";
+
+const meetingDetailRowsClass =
+  "space-y-3 px-3 py-3 [&>div>span>span:first-child]:!w-[48%] [&>div>span>span:first-child]:shrink-0 [&>div>span>span:last-child]:!pl-5";
+
+const MEETING_STATUS_TABS = [
+  { label: "All", value: "all" },
+  { label: "Upcoming", value: "upcoming" },
+  { label: "Ongoing", value: "ongoing" },
+  { label: "Completed", value: "completed" },
+  { label: "Cancel", value: "cancel" },
+];
+
+const bookingSelectSx = {
+  "& .booking-field-icon, & .MuiSelect-icon": {
+    color: "#64748b",
+    transition: "color 150ms ease",
+  },
+  "& .MuiOutlinedInput-root": {
+    minHeight: 42,
+    borderRadius: "10px",
+    backgroundColor: "#fff",
+    boxShadow: "0 1px 3px rgba(15, 23, 42, 0.06)",
+    "& fieldset": { borderColor: "#cbd5e1" },
+    "&:hover fieldset": { borderColor: "#0A2472" },
+    "&.Mui-focused fieldset": { borderColor: "#0A2472" },
+  },
+  "& .MuiInputLabel-root.Mui-focused": { color: "#0A2472" },
+  "& .MuiOutlinedInput-root.Mui-focused .booking-field-icon, & .MuiOutlinedInput-root.Mui-focused .MuiSelect-icon": {
+    color: "#0A2472",
+  },
+  "&.booking-select-active .MuiInputLabel-root, &.booking-select-active .booking-field-icon, &.booking-select-active .MuiSelect-icon": {
+    color: "#0A2472",
+  },
+};
 
 const BookMeetings = ({
   bookingBasePath = "/app/meetings/book-meeting",
@@ -50,6 +95,7 @@ const BookMeetings = ({
   const [openModal, setOpenModal] = useState(false);
   const [modalMode, setModalMode] = useState("");
   const [meetingToDelete, setMeetingToDelete] = useState(null);
+  const [activeStatusTab, setActiveStatusTab] = useState("all");
   const locations = auth.user.company.workLocations;
   const isEmployee = auth.user.company.companyName === "BizNest";
   const company = "6799f0cd6a01edbe1bc3fcea";
@@ -76,6 +122,7 @@ const BookMeetings = ({
     handleSubmit: reviewForm,
     control: reviewControl,
     formState: { errors: reviewErrors },
+    reset: resetReviewForm,
   } = useForm({
     mode: "onChange",
     defaultValues: {
@@ -304,6 +351,8 @@ const BookMeetings = ({
       pinned: "right",
       width: 120,
       lockPinned: true,
+      headerClass: "book-meetings-actions-header",
+      cellClass: "book-meetings-actions-cell",
       cellRenderer: (params) => {
         const rawReview = params.data?.reviews;
 
@@ -319,9 +368,9 @@ const BookMeetings = ({
           params.data.status === "Completed";
 
         return (
-          <div className="p-2 flex items-center gap-2">
+          <div className="grid h-full w-full grid-cols-[24px_24px] items-center justify-center gap-2">
             <span
-              className="text-subtitle cursor-pointer"
+              className="flex h-6 w-6 cursor-pointer items-center justify-center text-subtitle"
               onClick={() => handleViewDetails(params.data)}
             >
               <MdOutlineRemoveRedEye />
@@ -333,27 +382,64 @@ const BookMeetings = ({
                 title="Delete meeting"
                 disabled={isDeletingMeeting}
                 onClick={() => setMeetingToDelete(params.data)}
-                className="p-1 text-red-600 disabled:text-gray-400 disabled:cursor-not-allowed"
+                className="flex h-6 w-6 items-center justify-center text-red-600 disabled:cursor-not-allowed disabled:text-gray-400"
               >
                 <MdDeleteForever size={20} />
               </button>
-            ) : null}
-            {canAddReview ? (
-              <ThreeDotMenu
-                rowId={params.data.meetingId}
-                menuItems={[
-                  {
-                    label: "Add Review",
-                    onClick: () => handleAddReview(params.data),
-                  },
-                ]}
-              />
-            ) : null}
+            ) : canAddReview ? (
+              <span className="flex h-6 w-6 items-center justify-center">
+                <ThreeDotMenu
+                  rowId={params.data.meetingId}
+                  menuItems={[
+                    {
+                      label: "Add Review",
+                      onClick: () => handleAddReview(params.data),
+                    },
+                  ]}
+                />
+              </span>
+            ) : (
+              <span className="h-6 w-6" aria-hidden="true" />
+            )}
           </div>
         );
       },
     },
   ];
+
+  const myMeetingRows = useMemo(() => {
+    const sortedMeetings = [...myMeetings]
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .map((meeting) => ({
+        ...meeting,
+        meetingId: meeting._id,
+        bookedBy: meeting.bookedBy,
+        agenda: meeting.agenda,
+        date: meeting.date,
+        roomName: meeting.roomName,
+        buildingName: meeting.location?.building?.buildingName,
+        status: getMeetingDisplayStatus(meeting),
+        review: meeting.reviews?.review,
+        reply: meeting.reviews?.reply?.text,
+        locationDisplay: meeting.location
+          ? `${meeting.location?.unitName} - ${meeting.location.unitNo}`
+          : "-",
+      }));
+
+    const selectedStatus =
+      activeStatusTab === "cancel" ? "cancelled" : activeStatusTab;
+    const filteredMeetings =
+      activeStatusTab === "all"
+        ? sortedMeetings
+        : sortedMeetings.filter(
+            (meeting) => meeting.status?.trim().toLowerCase() === selectedStatus,
+          );
+
+    return filteredMeetings.map((meeting, index) => ({
+      ...meeting,
+      id: index + 1,
+    }));
+  }, [activeStatusTab, myMeetings]);
   // ------------------------------ API Integrations ------------------------------------//
 
   // ------------------------------ Form Handling ------------------------------------//
@@ -386,16 +472,23 @@ const BookMeetings = ({
   // ------------------------------ Form Handling ------------------------------------//
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <div className="border-default border-borderGray p-4 rounded-md text-center">
-        <h2 className="font-pregular text-title text-primary my-10">
+    <div className="p-4">
+      <PageFrame className="flex flex-col gap-4 !border-0 !p-0">
+      <section className="rounded-2xl border border-[#e3e9f1] bg-white px-5 py-6 text-center shadow-[0_6px_20px_rgba(15,23,42,0.06)] sm:px-8">
+        <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-[#0A2472] text-white shadow-md shadow-[#0A2472]/20">
+          <MdCalendarMonth size={23} aria-hidden="true" />
+        </div>
+        <h2 className="font-pregular text-title text-primary">
           Book A Meeting
         </h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Choose a location and room to schedule your meeting.
+        </p>
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col items-center"
+          className="mx-auto mt-5 flex max-w-5xl flex-col items-center"
         >
-          <div className="grid grid-cols-1 px-0 sm:grid-cols-1 md:grid-cols-2 md:px-0 sm:px-0 justify-center gap-4 mb-10 w-full">
+          <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
             {/* Location Dropdown */}
             <Controller
               name="location"
@@ -409,8 +502,17 @@ const BookMeetings = ({
                     fullWidth
                     select
                     size="small"
+                    className={field.value ? "booking-select-active" : ""}
+                    sx={bookingSelectSx}
                     error={!!errors.location}
                     helperText={errors.location?.message}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <MdLocationOn className="booking-field-icon" size={18} />
+                        </InputAdornment>
+                      ),
+                    }}
                     onChange={(e) => {
                       const locationId = e.target.value;
                       field.onChange(e.target.value);
@@ -445,9 +547,18 @@ const BookMeetings = ({
                   fullWidth
                   size="small"
                   select
+                  className={field.value ? "booking-select-active" : ""}
+                  sx={bookingSelectSx}
                   disabled={!watchFields.location}
                   error={!!errors.meetingRoom}
                   helperText={errors.meetingRoom?.message}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <MdMeetingRoom className="booking-field-icon" size={18} />
+                      </InputAdornment>
+                    ),
+                  }}
                 >
                   <MenuItem value="" disabled>
                     Select Room
@@ -483,14 +594,18 @@ const BookMeetings = ({
               )}
             />
           </div>
-          <div className="flex w-full justify-center items-center">
-            <PrimaryButton title="Next" type="submit" externalStyles={"w-40"} />
-          </div>
+          <PrimaryButton
+            title="Next"
+            type="submit"
+            icon={MdArrowForward}
+            iconPosition="end"
+            externalStyles="mt-5 w-40 !bg-primary"
+          />
         </form>
-      </div>
+      </section>
 
       <div>
-          <div className="border-default border-borderGray rounded-md p-4">
+          <div>
             <YearWiseTable
               tableTitle={"My Meetings"}
               dateColumn={"date"}
@@ -510,29 +625,21 @@ const BookMeetings = ({
               //       : "N/A",
               //   })),
               // ]}
-              data={[...myMeetings]
-                .sort((a, b) => new Date(b.date) - new Date(a.date)) // newest first
-                .map((meeting, index) => ({
-                  ...meeting,
-                  id: index + 1, // 1 = latest
-                  meetingId: meeting._id,
-                  bookedBy: meeting.bookedBy,
-                  agenda: meeting.agenda,
-                  date: meeting.date,
-                  roomName: meeting.roomName,
-                  buildingName: meeting.location?.building?.buildingName,
-                  status: getMeetingDisplayStatus(meeting),
-                  review: meeting.reviews?.review,
-                  reply: meeting.reviews?.reply?.text,
-                  locationDisplay: meeting.location
-                    ? `${meeting.location?.unitName} - ${meeting.location.unitNo}`
-                    : "-",
-                }))}
+              data={myMeetingRows}
               columns={myMeetingsColumn}
               search
+              toolbarTabs={MEETING_STATUS_TABS}
+              activeToolbarTab={activeStatusTab}
+              onToolbarTabChange={setActiveStatusTab}
+              showMeetingUtilityActions
+              exportAllColumns
+              taskExportDateTimeFormatting
+              containerClassName="meeting-reports-table book-meetings-table"
+              rowHeight={46}
             />
           </div>
       </div>
+      </PageFrame>
 
       {modalMode === "edit" && (
         <MuiModal
@@ -683,165 +790,275 @@ const BookMeetings = ({
         <MuiModal
           open={openModal}
           onClose={() => setOpenModal(false)}
-          title={"Add review"}
+          hideHeader
+          widthClass="w-[min(94vw,780px)]"
         >
-          <form
-            onSubmit={reviewForm(submitReview)}
-            className="flex flex-col gap-4"
-          >
-            <span className="text-content">
-              How was your meeting room experience ?
-            </span>
-            <div className="flex gap-4 items-center">
-              <Controller
-                name="rating"
-                control={reviewControl}
-                rules={{ required: "Rating is required" }}
-                render={({ field }) => <CustomRating {...field} />}
-              />
-              {reviewErrors.rating && (
-                <span className="text-small text-red-600">
-                  {reviewErrors.rating.message}
-                </span>
-              )}
-            </div>
-            <Controller
-              name="review"
-              control={reviewControl}
-              rules={{
-                required: "Review is required",
-                validate: {
-                  noOnlyWhitespace,
-                  isAlphanumeric,
-                },
-              }}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  label="Review"
-                  fullWidth
-                  multiline
-                  rows={4}
-                  error={!!reviewErrors.review}
-                  helperText={reviewErrors.review?.message}
+          <div className="relative [&_.shared-form-page]:!p-0 [&_.shared-form-frame]:!rounded-none [&_.shared-form-frame]:!border-0 [&_.shared-form-frame]:!p-0">
+            <div
+              aria-hidden="true"
+              className="absolute -left-4 -right-4 -top-4 h-1 bg-[#1E3D73]"
+            />
+            <button
+              type="button"
+              aria-label="Close add review form"
+              onClick={() => setOpenModal(false)}
+              className="absolute right-0 top-2 z-30 rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
+            >
+              <IoMdClose size={19} />
+            </button>
+            <FormLayout
+              title="Add Review"
+              icon={MdOutlineEventNote}
+              onSubmit={reviewForm(submitReview)}
+              actions={
+                <div className="shared-form-actions">
+                  <button
+                    type="button"
+                    className="shared-form-action-button shared-form-reset-button"
+                    onClick={() => resetReviewForm({ review: "", rating: 0 })}
+                  >
+                    <LuRotateCcw aria-hidden="true" />
+                    <span>Reset</span>
+                  </button>
+                  <div className="shared-form-primary-actions">
+                    <PrimaryButton
+                      title="Submit"
+                      type="submit"
+                      icon={LuSend}
+                      isLoading={isAddReviewPending}
+                      disabled={isAddReviewPending}
+                    />
+                  </div>
+                </div>
+              }
+            >
+              <FormSection
+                title="Review Details"
+                icon={MdOutlineEventNote}
+                fullWidth
+              >
+                <div className="flex flex-col gap-2">
+                  <span className="text-content">
+                    How was your meeting room experience?
+                  </span>
+                  <div className="flex items-center gap-4">
+                    <Controller
+                      name="rating"
+                      control={reviewControl}
+                      rules={{ required: "Rating is required" }}
+                      render={({ field }) => <CustomRating {...field} />}
+                    />
+                    {reviewErrors.rating && (
+                      <span className="text-small text-red-600">
+                        {reviewErrors.rating.message}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <Controller
+                  name="review"
+                  control={reviewControl}
+                  rules={{
+                    required: "Review is required",
+                    validate: {
+                      noOnlyWhitespace,
+                      isAlphanumeric,
+                    },
+                  }}
+                  render={({ field }) => (
+                    <TextField
+                      {...field}
+                      label="Review"
+                      size="small"
+                      fullWidth
+                      multiline
+                      rows={4}
+                      error={!!reviewErrors.review}
+                      helperText={reviewErrors.review?.message}
+                    />
+                  )}
                 />
-              )}
-            />
-            <PrimaryButton
-              title={"Submit"}
-              type={"submit"}
-              isLoading={isAddReviewPending}
-              disabled={isAddReviewPending}
-            />
-          </form>
+              </FormSection>
+            </FormLayout>
+          </div>
         </MuiModal>
       )}
       {modalMode === "view" && (
         <MuiModal
           open={detailsModal}
           onClose={() => setDetailsModal(false)}
-          title={"Meeting Details"}
+          hideHeader
+          widthClass="w-[min(94vw,650px)]"
+          contentClassName="flex min-h-0 flex-auto flex-col overflow-hidden p-0"
         >
           {selectedMeeting ? (
-            <div className="w-full grid grid-cols-1 gap-4">
-              <div className="font-bold">Basic Info</div>
-              <DetalisFormatted
-                title="Title"
-                detail={selectedMeeting?.subject || "N/A"}
-              />
-              <DetalisFormatted
-                title="Agenda"
-                detail={selectedMeeting?.agenda || "N/A"}
-              />
-              <DetalisFormatted
-                title="Date"
-                detail={formatMeetingDateRange(selectedMeeting)}
-              />
-              <MeetingTimeDetails
-                startTime={selectedMeeting?.startTime}
-                endTime={selectedMeeting?.endTime}
-                extendTime={selectedMeeting?.extendTime}
-                duration={selectedMeeting?.duration || "N/A"}
-              />
-              <DetalisFormatted
-                title="Status"
-                detail={getMeetingDisplayStatus(selectedMeeting)}
-              />
-              <DetalisFormatted
-                title="Type"
-                detail={selectedMeeting?.meetingType || "N/A"}
-              />
-              <DetalisFormatted
-                title="Company"
-                detail={selectedMeeting?.client || "N/A"}
-              />
-              <br />
-              <div className="font-bold">People Involved</div>
-              <DetalisFormatted
-                title="Participants"
-                detail={
-                  selectedMeeting?.participants?.length
-                    ? selectedMeeting.participants
-                        .map((participant) =>
-                          participant?.firstName
-                            ? [participant.firstName, participant.lastName]
-                                .filter(Boolean)
-                                .join(" ")
-                            : participant?.employeeName ||
-                              participant?.name ||
-                              participant?.email ||
-                              "N/A",
-                        )
-                        .join(", ")
-                    : "N/A"
-                }
-              />
-              <DetalisFormatted
-                title="Booked By"
-                detail={selectedMeeting?.bookedBy || "N/A"}
-              />
-              <DetalisFormatted
-                title="Receptionist"
-                detail={selectedMeeting?.receptionist || "N/A"}
-              />
-              <br />
-              <div className="font-bold">Venue Details</div>
-              <DetalisFormatted
-                title="Room"
-                detail={selectedMeeting?.roomName || "N/A"}
-              />
-              <DetalisFormatted
-                title="Location"
-                detail={
-                  selectedMeeting?.location
-                    ? `${selectedMeeting.location?.unitNo || "N/A"} (${selectedMeeting.location?.unitName || "N/A"})`
-                    : "N/A"
-                }
-              />
-              <DetalisFormatted
-                title="Building"
-                detail={
-                  selectedMeeting?.location?.building?.buildingName ||
-                  selectedMeeting?.buildingName ||
-                  "N/A"
-                }
-              />
-              <DetalisFormatted
-                title="Housekeeping Status"
-                detail={selectedMeeting?.housekeepingStatus || "N/A"}
-              />
-              <br />
-              <div className="font-bold">Feedback</div>
-              <DetalisFormatted
-                title="Review"
-                detail={
-                  selectedMeeting?.review ? selectedMeeting?.review : "N/A"
-                }
-              />
-              <DetalisFormatted
-                title="Reply"
-                detail={selectedMeeting?.reply ? selectedMeeting?.reply : "N/A"}
-              />
+            <div className="flex min-h-0 flex-auto flex-col border-t-4 border-[#1E3D73]">
+              <header className="flex shrink-0 items-center gap-3 border-b-2 border-[#c4c9d1] bg-white px-4 py-4">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
+                  <MdOutlineEventNote aria-hidden="true" size={20} />
+                </div>
+                <h2 className="text-[1.5rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]">
+                  Meeting Details
+                </h2>
+                <button
+                  type="button"
+                  aria-label="Close meeting details"
+                  onClick={() => setDetailsModal(false)}
+                  className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
+                >
+                  <IoMdClose size={19} />
+                </button>
+              </header>
+              <div className="grid min-h-0 w-full flex-auto auto-rows-max grid-cols-1 content-start gap-3 overflow-y-auto p-4">
+              <section className="overflow-hidden rounded-xl border border-[#cbd3dd] bg-white shadow-sm">
+                <div className="flex items-center gap-2 border-b border-[#cbd3dd] bg-[#e8ebef] px-4 py-3">
+                  <MdOutlineEventNote
+                    aria-hidden="true"
+                    className="text-[#1E3D73]"
+                    size={20}
+                  />
+                  <h3 className="text-[1.125rem] font-pmedium leading-7 text-black">
+                    Basic Information
+                  </h3>
+                </div>
+                <div className={meetingDetailRowsClass}>
+                  <DetalisFormatted
+                    title="Title"
+                    detail={selectedMeeting?.subject || "N/A"}
+                  />
+                  <DetalisFormatted
+                    title="Agenda"
+                    detail={selectedMeeting?.agenda || "N/A"}
+                  />
+                  <DetalisFormatted
+                    title="Type"
+                    detail={selectedMeeting?.meetingType || "N/A"}
+                  />
+                  <DetalisFormatted
+                    title="Date"
+                    detail={formatMeetingDateRange(selectedMeeting)}
+                  />
+                  <MeetingTimeDetails
+                    startTime={selectedMeeting?.startTime}
+                    endTime={selectedMeeting?.endTime}
+                    extendTime={selectedMeeting?.extendTime}
+                    duration={selectedMeeting?.duration || "N/A"}
+                  />
+                  <DetalisFormatted
+                    title="Status"
+                    detail={getMeetingDisplayStatus(selectedMeeting)}
+                  />
+                  <DetalisFormatted
+                    title="Company"
+                    detail={selectedMeeting?.client || "N/A"}
+                  />
+                </div>
+              </section>
+
+              <section className="overflow-hidden rounded-xl border border-[#cbd3dd] bg-white shadow-sm">
+                <div className="flex items-center gap-2 border-b border-[#cbd3dd] bg-[#e8ebef] px-4 py-3">
+                  <MdOutlineGroups
+                    aria-hidden="true"
+                    className="text-[#1E3D73]"
+                    size={20}
+                  />
+                  <h3 className="text-[1.125rem] font-pmedium leading-7 text-black">
+                    People Involved
+                  </h3>
+                </div>
+                <div className={meetingDetailRowsClass}>
+                  <DetalisFormatted
+                    title="Booked By"
+                    detail={selectedMeeting?.bookedBy || "N/A"}
+                  />
+                  <DetalisFormatted
+                    title="Participants"
+                    detail={
+                      selectedMeeting?.participants?.length
+                        ? selectedMeeting.participants
+                            .map((participant) =>
+                              participant?.firstName
+                                ? [participant.firstName, participant.lastName]
+                                    .filter(Boolean)
+                                    .join(" ")
+                                : participant?.employeeName ||
+                                  participant?.name ||
+                                  participant?.email ||
+                                  "N/A",
+                            )
+                            .join(", ")
+                        : "N/A"
+                    }
+                  />
+                  <DetalisFormatted
+                    title="Receptionist"
+                    detail={selectedMeeting?.receptionist || "N/A"}
+                  />
+                </div>
+              </section>
+
+              <section className="overflow-hidden rounded-xl border border-[#cbd3dd] bg-white shadow-sm">
+                <div className="flex items-center gap-2 border-b border-[#cbd3dd] bg-[#e8ebef] px-4 py-3">
+                  <MdOutlineBusinessCenter
+                    aria-hidden="true"
+                    className="text-[#1E3D73]"
+                    size={20}
+                  />
+                  <h3 className="text-[1.125rem] font-pmedium leading-7 text-black">
+                    Venue Details
+                  </h3>
+                </div>
+                <div className={meetingDetailRowsClass}>
+                  <DetalisFormatted
+                    title="Room"
+                    detail={selectedMeeting?.roomName || "N/A"}
+                  />
+                  <DetalisFormatted
+                    title="Location"
+                    detail={
+                      selectedMeeting?.location
+                        ? `${selectedMeeting.location?.unitNo || "N/A"} (${selectedMeeting.location?.unitName || "N/A"})`
+                        : "N/A"
+                    }
+                  />
+                  <DetalisFormatted
+                    title="Building"
+                    detail={
+                      selectedMeeting?.location?.building?.buildingName ||
+                      selectedMeeting?.buildingName ||
+                      "N/A"
+                    }
+                  />
+                  <DetalisFormatted
+                    title="Housekeeping Status"
+                    detail={selectedMeeting?.housekeepingStatus || "N/A"}
+                  />
+                </div>
+              </section>
+
+              <section className="overflow-hidden rounded-xl border border-[#cbd3dd] bg-white shadow-sm">
+                <div className="flex items-center gap-2 border-b border-[#cbd3dd] bg-[#e8ebef] px-4 py-3">
+                  <MdOutlineEventNote
+                    aria-hidden="true"
+                    className="text-[#1E3D73]"
+                    size={20}
+                  />
+                  <h3 className="text-[1.125rem] font-pmedium leading-7 text-black">
+                    Feedback
+                  </h3>
+                </div>
+                <div className={meetingDetailRowsClass}>
+                  <DetalisFormatted
+                    title="Review"
+                    detail={selectedMeeting?.review || "N/A"}
+                  />
+                  <DetalisFormatted
+                    title="Reply"
+                    detail={selectedMeeting?.reply || "N/A"}
+                  />
+                </div>
+              </section>
+              </div>
             </div>
           ) : (
             <CircularProgress />

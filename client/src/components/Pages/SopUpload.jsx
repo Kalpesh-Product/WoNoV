@@ -1,27 +1,27 @@
-import { IoMdDownload } from "react-icons/io";
 import { MdUpload } from "react-icons/md";
-import WidgetSection from "../../components/WidgetSection";
 import AgTable from "../../components/AgTable";
-import PrimaryButton from "../../components/PrimaryButton";
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { toast } from "sonner";
 import usePageDepartment from "../../hooks/usePageDepartment";
-import PageFrame from "./PageFrame";
 import { queryClient } from "../../main";
-import MuiModal from "../MuiModal";
 import { Controller, useForm } from "react-hook-form";
-import { Chip, TextField } from "@mui/material";
+import { Chip, MenuItem, TextField } from "@mui/material";
+import { Add } from "@mui/icons-material";
 import UploadFileInput from "../UploadFileInput";
-import YearWiseTable from "../Tables/YearWiseTable";
 import { noOnlyWhitespace, isAlphanumeric } from "../../utils/validators";
-import humanDate from "../../utils/humanDateForamt";
+import formatDateTime from "../../utils/formatDateTime";
+import { parseTableDate } from "../../utils/tableFilters";
+import TableDateFilter from "../TableDateFilter";
+import CommonManageModal from "../Forms/CommonManageModal";
+import SummaryCards from "../SummaryCards";
+import { ArticleOutlined, CheckCircleOutline, HighlightOff } from "@mui/icons-material";
 import useAuth from "../../hooks/useAuth";
 import ConfirmationModal from "../ConfirmationModal";
 import { FaRegCheckCircle, FaRegTimesCircle } from "react-icons/fa";
 import { HiPencilSquare } from "react-icons/hi2";
-import { MdDeleteForever, MdOutlineRestore } from "react-icons/md";
+import { MdClose, MdDeleteForever, MdOutlineRestore } from "react-icons/md";
 
 const TECH_DEPARTMENT_ID = "6798ba9de469e809084e2494";
 
@@ -35,20 +35,20 @@ const SopUpload = () => {
         userDepartment?.name?.trim().toLowerCase(),
       ),
   );
-  const fileInputRef = useRef(null);
-  const [selectedFile, setSelectedFile] = useState(null);
   const department = usePageDepartment();
   const [openModal, setOpenModal] = useState(false);
   const [selectedSop, setSelectedSop] = useState(null);
   const [modalType, setModalType] = useState("");
   const [confirmationAction, setConfirmationAction] = useState(null);
-  const uploadItems = ["Upload Sops"];
+  const [selectedTableFilter, setSelectedTableFilter] = useState("all");
+  const [activeStatusFilter, setActiveStatusFilter] = useState("all");
+  const [selectedDateField, setSelectedDateField] = useState("date");
+  const [dateRange, setDateRange] = useState(null);
 
   // For adding an SOP
   const {
     handleSubmit,
     reset,
-    watch,
     formState: { errors },
     control,
   } = useForm({
@@ -93,7 +93,7 @@ const SopUpload = () => {
     },
     onSuccess: () => {
       toast.success("SOP uploaded successfully!");
-      reset(); // reset form
+      reset();
       setOpenModal(false); // close modal
       queryClient.invalidateQueries({ queryKey: ["departmentSOP"] });
     },
@@ -112,7 +112,7 @@ const SopUpload = () => {
     },
     onSuccess: () => {
       toast.success("SOP updated successfully!");
-      reset(); // reset form
+      resetEdit();
       setOpenModal(false); // close modal
       queryClient.invalidateQueries({ queryKey: ["departmentSOP"] });
     },
@@ -190,7 +190,7 @@ const SopUpload = () => {
 
   const confirmationContent = {
     status: {
-      title: `Mark SOP As ${
+      title: `Mark as ${
         confirmationAction?.sop?.isActive ? "Inactive" : "Active"
       }`,
       message: `Are you sure you want to mark this SOP as ${
@@ -211,7 +211,7 @@ const SopUpload = () => {
     "permanent-delete": {
       title: "Permanently Delete SOP",
       message: "Are you sure you want to permanently delete this SOP?",
-      confirmText: "Delete Permanently",
+      confirmText: "Delete",
     },
   }[confirmationAction?.type];
 
@@ -357,7 +357,7 @@ const SopUpload = () => {
     },
   ];
 
-  const tableData =
+  const allTableData =
     Array.isArray(data) && !isLoading
       ? data
           .map((item, index) => ({
@@ -365,7 +365,6 @@ const SopUpload = () => {
             srNo: index + 1,
             name: item?.name || "Untitled",
             documentLink: item?.documentLink || "#",
-            date: item.createdAt,
             dateRaw: item.createdAt,
             updatedAtRaw: item.updatedAt,
             status: item.isDeleted
@@ -382,45 +381,145 @@ const SopUpload = () => {
                 item.deletedBy.email ||
                 "—"
               : "—",
-            updatedAt: humanDate(item.updatedAt),
+            updatedAt: formatDateTime(item.updatedAt),
+            date: formatDateTime(item.createdAt),
           }))
       : [];
 
+  const tableData = useMemo(() => {
+    const byStatus = allTableData.filter((item) => {
+      if (activeStatusFilter === "active") return item.isActive && !item.isDeleted;
+      if (activeStatusFilter === "inactive") return !item.isActive && !item.isDeleted;
+      return true;
+    });
+    if (!dateRange?.startDate || !dateRange?.endDate) return byStatus;
+
+    const start = new Date(dateRange.startDate);
+    const end = new Date(dateRange.endDate);
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
+    return byStatus.filter((item) => {
+      const timestamp = parseTableDate(item[`${selectedDateField}Raw`] ?? item[selectedDateField]);
+      if (!timestamp) return false;
+      const value = new Date(timestamp);
+      return value >= start && value <= end;
+    });
+  }, [allTableData, activeStatusFilter, dateRange, selectedDateField]);
+
+  const documentSummaryCards = [
+    {
+      label: "Total Documents",
+      value: allTableData.filter((item) => !item.isDeleted).length,
+      subtitle: "All SOP Documents",
+      icon: ArticleOutlined,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Active Document",
+      value: allTableData.filter((item) => item.isActive && !item.isDeleted).length,
+      subtitle: "Currently Active",
+      icon: CheckCircleOutline,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Inactive Documents",
+      value: allTableData.filter((item) => !item.isActive && !item.isDeleted).length,
+      subtitle: "Currently Inactive",
+      icon: HighlightOff,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <PageFrame>
-          <YearWiseTable
-            loading={isLoading}
-            dateRangePlaceholders
-            dateFilterOptions={[{ field: "date", label: "Uploaded Date" }, { field: "updatedAt", label: "Modified Date" }]}
-            dateColumn={"date"}
-            key={data?.length || 0}
-            columns={columns}
-            data={tableData}
-            buttonTitle={"Upload SOP"}
-            handleSubmit={handleAddSop}
-            search
-            tableTitle="SOP documents"
-            getRowStyle={(params) =>
-              params.data?.isDeleted
-                ? { backgroundColor: "#f4f4f4", color: "#7a7a7a" }
-                : undefined
-            }
+    <div className="flex flex-col gap-8 px-2">
+      <SummaryCards cards={documentSummaryCards} columns={3} />
+      <AgTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        searchAlignment="left"
+        useMeetingTableCard
+        titleDivider
+        loading={isLoading}
+        data={tableData}
+        toolbarDateControls={
+          <TableDateFilter
+            fields={[
+              { field: "date", label: "Uploaded Date" },
+              { field: "updatedAt", label: "Modified Date" },
+            ]}
+            field={selectedDateField}
+            onFieldChange={setSelectedDateField}
+            range={dateRange}
+            onChange={setDateRange}
+            showPlaceholders
           />
-        </PageFrame>
-      </div>
-      <MuiModal
+        }
+        toolbarActions={
+          <TextField
+            select
+            size="small"
+            label="Select Filter"
+            value={selectedTableFilter}
+            onChange={(event) => {
+              const value = event.target.value;
+              setSelectedTableFilter(value);
+              if (["all", "active", "inactive"].includes(value)) {
+                setActiveStatusFilter(value);
+              } else {
+                setSelectedDateField(value);
+              }
+            }}
+            sx={{ width: 190, backgroundColor: "#fff" }}
+          >
+            <MenuItem value="all">All</MenuItem>
+            <MenuItem value="active">Active</MenuItem>
+            <MenuItem value="inactive">Inactive</MenuItem>
+            <MenuItem value="date">Uploaded Date</MenuItem>
+            <MenuItem value="updatedAt">Modified Date</MenuItem>
+          </TextField>
+        }
+        columns={columns}
+        search
+        tableTitle="SOP documents"
+        buttonTitle="Upload SOP"
+        buttonIcon={Add}
+        handleClick={handleAddSop}
+        exportData
+        exportButtonVariant="light"
+        getRowStyle={(params) =>
+          params.data?.isDeleted
+            ? { backgroundColor: "#f4f4f4", color: "#7a7a7a" }
+            : undefined
+        }
+      />
+      <CommonManageModal
         open={openModal}
         onClose={() => setOpenModal(false)}
         title={modalType === "edit" ? "Edit SOP" : "Upload SOP"}
+        mode="edit"
+        formId="sop-document-form"
+        formSectionTitle="SOP Details"
+        headerIcon={MdUpload}
+        sectionIcon={MdUpload}
+        submitLabel={modalType === "edit" ? "Update SOP" : "Upload SOP"}
+        submitIcon={MdUpload}
+        submitDisabled={modalType === "edit" ? isEditPending : isPending}
+        onReset={() => (modalType === "edit" ? resetEdit() : reset())}
       >
-        {modalType === "add" && (
-          <div>
-            <form
-              onSubmit={handleSubmit((data) => uploadSop(data))}
-              className="grid grid-cols-1 gap-4"
-            >
+        <form
+          id="sop-document-form"
+          onSubmit={modalType === "edit"
+            ? handleEditForm((formData) => editSop({
+                newName: formData.newName,
+                documentId: selectedSop?._id,
+              }))
+            : handleSubmit((formData) => uploadSop(formData))}
+          className="grid grid-cols-1 gap-4"
+        >
+          {modalType === "add" ? (
+            <>
               <Controller
                 name="documentName"
                 control={control}
@@ -458,27 +557,9 @@ const SopUpload = () => {
                   />
                 )}
               />
-              <PrimaryButton
-                type={"submit"}
-                title={"Upload SOP"}
-                isLoading={isPending}
-                disabled={isPending}
-              />
-            </form>
-          </div>
-        )}
-
-        {modalType === "edit" && (
-          <div>
-            <form
-              className="grid grid-cols-1 gap-4"
-              onSubmit={handleEditForm((data) =>
-                editSop({
-                  newName: data.newName,
-                  documentId: selectedSop?._id,
-                })
-              )}
-            >
+            </>
+          ) : (
+            <>
               <Controller
                 name="newName"
                 control={controlEdit}
@@ -500,23 +581,28 @@ const SopUpload = () => {
                   />
                 )}
               />
-              <PrimaryButton
-                type={"submit"}
-                title={"Update SOP"}
-                isLoading={isEditPending}
-                disabled={isEditPending}
-              />
-            </form>
-          </div>
-        )}
-
-      </MuiModal>
+            </>
+          )}
+        </form>
+      </CommonManageModal>
       <ConfirmationModal
         open={Boolean(confirmationAction)}
         title={confirmationContent?.title}
         message={confirmationContent?.message}
         confirmText={confirmationContent?.confirmText}
         cancelText="Cancel"
+        confirmIcon={
+          confirmationAction?.type === "status"
+            ? confirmationAction.sop?.isActive
+              ? FaRegTimesCircle
+              : FaRegCheckCircle
+            : confirmationAction?.type === "restore"
+              ? MdOutlineRestore
+              : confirmationAction?.type === "delete" || confirmationAction?.type === "permanent-delete"
+                ? MdDeleteForever
+                : undefined
+        }
+        cancelIcon={MdClose}
         isLoading={documentActionMutation.isPending}
         onClose={() => setConfirmationAction(null)}
         onConfirm={() => documentActionMutation.mutate(confirmationAction)}

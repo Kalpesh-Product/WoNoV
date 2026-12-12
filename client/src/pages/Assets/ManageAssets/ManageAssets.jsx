@@ -58,7 +58,7 @@ const ManageAssets = () => {
   }
 
   return (
-     <TabLayout basePath={basePath} tabs={tabs} defaultTabPath="overall-asset" />
+     <TabLayout basePath={basePath} tabs={tabs} defaultTabPath="overall-asset" contentClassName="pt-8 pb-4" />
   );
 };
 

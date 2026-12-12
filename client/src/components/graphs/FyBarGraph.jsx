@@ -84,6 +84,10 @@ const FyBarGraph = ({
   hideYearNavigation = false,
   borderColor,
   bodyBorderColor,
+  headerStyle,
+  bodyStyle,
+  containerStyle,
+  titleClassName = "",
 }) => {
   const [internalSelectedFY, setInternalSelectedFY] = useState(
     getCurrentFinancialYearLabel(),
@@ -315,6 +319,10 @@ const FyBarGraph = ({
       border
       borderColor={borderColor}
       bodyBorderColor={bodyBorderColor}
+      headerStyle={headerStyle}
+      bodyStyle={bodyStyle}
+      containerStyle={containerStyle}
+      titleClassName={titleClassName}
       title={
         React.isValidElement(graphTitle)
           ? graphTitle

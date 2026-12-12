@@ -1,10 +1,7 @@
-import React from "react";
 import { useForm, Controller } from "react-hook-form";
 import { MenuItem, TextField } from "@mui/material";
-import PrimaryButton from "../../../components/PrimaryButton";
-import SecondaryButton from "../../../components/SecondaryButton";
 import { DesktopDatePicker } from "@mui/x-date-pickers";
-import PageFrame from "../../../components/Pages/PageFrame";
+import { FormActions, FormLayout, FormSection } from "../../../components/Forms/FormLayout";
 import CountryStateCitySelector from "../../../components/CountryStateCitySelector";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { useMutation } from "@tanstack/react-query";
@@ -16,6 +13,7 @@ import {
   isValidPhoneNumber,
   isValidPinCode,
 } from "../../../utils/validators";
+import { LuMapPin, LuUserPlus, LuUserRound } from "react-icons/lu";
 
 const HouseKeepingOnboard = () => {
   const {
@@ -74,24 +72,20 @@ const HouseKeepingOnboard = () => {
   };
 
   return (
-    <PageFrame>
-      <div className="h-[65vh] overflow-y-auto">
-        <div>
-          <span className="text-primary font-pmedium text-title uppercase">
-            housekeeping member onboarding
-          </span>
-        </div>
-        <form onSubmit={handleSubmit(onSubmit)} className="">
-          <div className="grid grid-cols-2 sm:grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              {/* Section: Basic Information */}
-              <div className="py-4 border-b-default border-borderGray">
-                <span className="text-subtitle font-pmedium">
-                  Basic Information
-                </span>
-              </div>
-              <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4 ">
-                <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-3 gap-4  ">
+    <FormLayout
+      title="Housekeeping Member Onboarding"
+      icon={LuUserPlus}
+      onSubmit={handleSubmit(onSubmit)}
+      className="-mx-4 -mt-4"
+      actions={
+        <FormActions
+          onReset={handleReset}
+          isSubmitting={isPending}
+          submitLabel="Submit"
+        />
+      }
+    >
+      <FormSection title="Basic Information" icon={LuUserRound} columns={2}>
                   <Controller
                     name="firstName"
                     control={control}
@@ -158,8 +152,6 @@ const HouseKeepingOnboard = () => {
                       />
                     )}
                   />
-                </div>
-                <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-2 gap-4  ">
                   <Controller
                     name="gender"
                     control={control}
@@ -206,7 +198,6 @@ const HouseKeepingOnboard = () => {
                       />
                     )}
                   />
-                </div>
                 <Controller
                   name="mobilePhone"
                   control={control}
@@ -232,38 +223,33 @@ const HouseKeepingOnboard = () => {
                     />
                   )}
                 />
-                <Controller
-                  name="houseKeepingType"
-                  control={control}
-                  rules={{ required: "Type is required" }}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      select
-                      fullWidth
-                      label="Member Type"
-                      size="small"
-                      error={!!errors.houseKeepingType}
-                      helperText={errors?.houseKeepingType?.message}
-                    >
-                      <MenuItem value="" disabled>
-                        Select a Member Type
-                      </MenuItem>
-                      <MenuItem value="Self">Self</MenuItem>
-                      <MenuItem value="Third Party">Third Party</MenuItem>
-                    </TextField>
-                  )}
-                />
-              </div>
-            </div>
-            <div>
-              {/* Section: Home Address Information */}
-              <div className="py-4 border-b-default border-borderGray">
-                <span className="text-subtitle font-pmedium">
-                  Home Address Information
-                </span>
-              </div>
-              <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4">
+                <div className="col-span-2">
+                  <Controller
+                    name="houseKeepingType"
+                    control={control}
+                    rules={{ required: "Type is required" }}
+                    render={({ field }) => (
+                      <TextField
+                        {...field}
+                        select
+                        fullWidth
+                        label="Member Type"
+                        size="small"
+                        error={!!errors.houseKeepingType}
+                        helperText={errors?.houseKeepingType?.message}
+                      >
+                        <MenuItem value="" disabled>
+                          Select a Member Type
+                        </MenuItem>
+                        <MenuItem value="Self">Self</MenuItem>
+                        <MenuItem value="Third Party">Third Party</MenuItem>
+                      </TextField>
+                    )}
+                  />
+                </div>
+      </FormSection>
+      <FormSection title="Home Address Information" icon={LuMapPin} columns={2}>
+        <div className="col-span-2">
                 <Controller
                   name="address"
                   control={control}
@@ -286,7 +272,7 @@ const HouseKeepingOnboard = () => {
                     />
                   )}
                 />
-                <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-2 gap-4 ">
+        </div>
                   <CountryStateCitySelector
                     control={control}
                     getValues={getValues}
@@ -315,24 +301,8 @@ const HouseKeepingOnboard = () => {
                       />
                     )}
                   />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Submit Button */}
-          <div className="flex items-center justify-center gap-4">
-            <PrimaryButton
-              type="submit"
-              title={"Submit"}
-              disabled={isPending}
-            />
-
-            <SecondaryButton handleSubmit={handleReset} title={"Reset"} />
-          </div>
-        </form>
-      </div>
-    </PageFrame>
+      </FormSection>
+    </FormLayout>
   );
 };
 

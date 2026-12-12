@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { Chip } from "@mui/material";
 import { inrFormat } from "../../../../utils/currencyFormat";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
@@ -102,8 +101,9 @@ const ExternalClientRevenue = () => {
 
     return (
         <div className="w-full">
-            <PageFrame>
+            <>
                 <YearWiseTable
+                    containerClassName="visitor-team-members-table external-client-revenue-table"
                     loading={isRevenuePending}
                     dateColumn="date"
                     tableTitle={`${selectedClient?.clientName || "Unknown"} Revenue Details`}
@@ -111,8 +111,12 @@ const ExternalClientRevenue = () => {
                     searchColumn="paymentStatus"
                     data={tableData}
                     columns={columns}
+                    exportData
+                    exportButtonVariant="light"
+                    rowHeight={46}
+                    hideHeaderDivider
                 />
-            </PageFrame>
+            </>
         </div>
     );
 };

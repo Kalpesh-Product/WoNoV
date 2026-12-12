@@ -1,16 +1,18 @@
-import React, { useState } from "react";
-import AgTable from "../../../components/AgTable";
-import { Chip, CircularProgress } from "@mui/material";
-import MuiModal from "../../../components/MuiModal";
+import React, { useMemo, useState } from "react";
+import YearWiseTable from "../../../components/Tables/YearWiseTable";
+import { Checkbox, Chip, CircularProgress, FormControlLabel, MenuItem, TextField } from "@mui/material";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { toast } from "sonner";
 import PrimaryButton from "../../../components/PrimaryButton";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "../../../main";
 import ThreeDotMenu from "../../../components/ThreeDotMenu";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import useAuth from "../../../hooks/useAuth";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { FaTicketAlt } from "react-icons/fa";
+import { LuSend, LuUserPlus } from "react-icons/lu";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import TicketAttachments from "../../../components/TicketAttachments";
 import humanDate from "../../../utils/humanDateForamt";
@@ -27,6 +29,7 @@ const RecievedTickets = ({ title, departmentId }) => {
   const [rejectionReason, setRejectionReason] = useState("");
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [openView, setOpenView] = useState();
+  const [departmentFilter, setDepartmentFilter] = useState("All");
   const topManagementDepartment = "67b2cf85b9b6ed5cedeb9a2e";
   const { isTop } = useTopDepartment();
 
@@ -151,6 +154,17 @@ const RecievedTickets = ({ title, departmentId }) => {
       selectedEmployees: {},
     },
   });
+  const selectedEmployees = useWatch({ control, name: "selectedEmployees" }) || {};
+  const selectedEmployeeCount = Object.values(selectedEmployees).filter(Boolean).length;
+  const allAssigneesSelected =
+    subOrdinates.length > 0 && selectedEmployeeCount === subOrdinates.length;
+  const handleSelectAllAssignees = (event) => {
+    reset({
+      selectedEmployees: Object.fromEntries(
+        subOrdinates.map((employee) => [employee.id, event.target.checked]),
+      ),
+    });
+  };
 
   const onSubmit = (formData) => {
     const assignedEmployeeIds = Object.keys(formData.selectedEmployees).filter(
@@ -178,7 +192,7 @@ const RecievedTickets = ({ title, departmentId }) => {
       raisedBy: ticket.raisedBy?.firstName || "Unknown",
       description: ticket.description,
       fromDepartment:
-        ticket.raisedBy?.departments?.map((dept) => dept.name) || "N/A",
+        ticket.raisedBy?.departments?.map((dept) => dept.name).filter(Boolean).join(", ") || "N/A",
       ticketTitle: ticket?.ticket || "No Title",
       raisedToDepartment: ticket.raisedToDepartment?.name || "N/A",
       status: ticket.status || "Pending",
@@ -212,6 +226,23 @@ const RecievedTickets = ({ title, departmentId }) => {
 
   // Example usage
   const rows = isLoading ? [] : transformTicketsData(tickets);
+  const departmentOptions = useMemo(
+    () =>
+      [...new Set(
+        tickets.flatMap((ticket) =>
+          (ticket.raisedBy?.departments || [])
+            .map((department) => department?.name)
+            .filter(Boolean),
+        ),
+      )].sort((first, second) => first.localeCompare(second)),
+    [tickets],
+  );
+  const filteredRows =
+    departmentFilter === "All"
+      ? rows
+      : rows.filter((row) =>
+          row.fromDepartment.split(", ").includes(departmentFilter),
+        );
 
   const handleOpenAssignModal = (ticketId) => {
     setSelectedTicketId(ticketId);
@@ -224,11 +255,18 @@ const RecievedTickets = ({ title, departmentId }) => {
   };
 
   const recievedTicketsColumns = [
-    { field: "srNo", headerName: "Sr No", width: 200, minWidth: 190, maxWidth: 220 },
+    {
+      field: "srNo",
+      headerName: "Sr No",
+      width: 100,
+      minWidth: 90,
+      maxWidth: 120,
+      valueGetter: (params) =>
+        Number.isInteger(params.node?.rowIndex) ? params.node.rowIndex + 1 : "",
+    },
     { field: "ticketTitle", headerName: "Ticket Title", flex: 1, minWidth: 220, wrapText: true },
     { field: "fromDepartment", headerName: "From Department", flex: 1.2, minWidth: 210, wrapText: true },
     { field: "raisedBy", headerName: "Raised By", flex: 1, minWidth: 180, wrapText: true },
-
     {
       field: "status",
       headerName: "Status",
@@ -307,29 +345,49 @@ const RecievedTickets = ({ title, departmentId }) => {
   ];
 
   return (
-    <div className="p-4 border-default border-borderGray rounded-md">
-      <div className="pb-4">
-        {/* <span className="text-subtitle">{title}</span> */}
-        <span className="text-mobileTitle lg:text-widgetTitle text-primary font-pmedium uppercase">
-          {title}
-        </span>
-      </div>
-      <div className="w-full">
-          <AgTable
+    <>
+          <YearWiseTable
+            containerClassName="meeting-reports-table book-meetings-table"
+            tableTitle={title}
             loading={isLoading}
             dateColumn="raisedDate"
-            key={rows.length}
-            data={rows ? rows : []}
-            // hideFilter
+            data={filteredRows}
             tableHeight={350}
             columns={recievedTicketsColumns}
             search
+            searchAlignment="left"
+            exportData
+            exportButtonVariant="light"
+            toolbarActions={
+              <TextField
+                select
+                size="small"
+                label="Select Filter"
+                value={departmentFilter}
+                onChange={(event) => setDepartmentFilter(event.target.value)}
+                sx={{ minWidth: 180, backgroundColor: "#fff" }}
+              >
+                <MenuItem value="All">All</MenuItem>
+                {departmentOptions.map((department) => (
+                  <MenuItem key={department} value={department}>
+                    {department}
+                  </MenuItem>
+                ))}
+              </TextField>
+            }
+            exportAllColumns
           />
-      </div>
-      <MuiModal
+      <CommonManageModal
         open={openView}
         onClose={handleCloseTicketView}
         title={"View Ticket"}
+        mode="view"
+        headerIcon={FaTicketAlt}
+        sectionIcon={FaTicketAlt}
+        viewSectionTitle="Ticket Information"
+        viewWidthClass="w-[min(94vw,800px)]"
+        viewHeightClass="h-auto"
+        viewContentClassName="ticket-view-modal-content"
       >
         {selectedTicket && (
           <div className="grid grid-cols-1 lg:grid-cols-1 gap-4">
@@ -369,10 +427,10 @@ const RecievedTickets = ({ title, departmentId }) => {
             />
           </div>
         )}
-      </MuiModal>
+      </CommonManageModal>
 
-      <MuiModal open={open} onClose={handleClose} title="Assign Tickets">
-        <form onSubmit={handleSubmit(onSubmit)}>
+      <CommonManageModal mode="edit" headerIcon={FaTicketAlt} sectionIcon={FaTicketAlt} open={open} onClose={handleClose} title="Assign Tickets" formSectionTitle="Assignees" formSectionActions={<FormControlLabel control={<Checkbox size="small" checked={allAssigneesSelected} indeterminate={selectedEmployeeCount > 0 && !allAssigneesSelected} onChange={handleSelectAllAssignees} />} label="Select All" />} onReset={() => reset({ selectedEmployees: {} })} formId="assign-ticket-form" submitLabel="Assign" submitIcon={LuUserPlus} footerAlignWithContent>
+        <form id="assign-ticket-form" onSubmit={handleSubmit(onSubmit)}>
           <ul>
             {!isSubOrdinates ? (
               subOrdinates.map((employee) => (
@@ -396,38 +454,42 @@ const RecievedTickets = ({ title, departmentId }) => {
             )}
           </ul>
 
-          <div className="flex items-center justify-center mb-4">
-            <PrimaryButton title="Assign" type="submit" />
-          </div>
         </form>
-      </MuiModal>
+      </CommonManageModal>
 
-      <MuiModal
+      <CommonManageModal mode="edit" headerIcon={FaTicketAlt} sectionIcon={FaTicketAlt}
         open={rejectModalOpen}
         setOpen={setRejectModalOpen}
         title="Reject Ticket"
+        formSectionTitle="Rejection Reason"
         onClose={() => setRejectModalOpen(false)}
+        onReset={() => setRejectionReason("")}
+        formId="reject-ticket-form"
+        submitLabel="Submit Rejection"
+        submitIcon={LuSend}
+        submitDisabled={!rejectionReason.trim() || rejectPending}
+        submitButtonClassName={rejectionReason.trim() ? "!bg-[#FF7F7F] hover:!bg-[#f56f6f]" : ""}
+        footerAlignWithContent
       >
-        <div className="flex flex-col gap-4">
-          <textarea
+        <form
+          id="reject-ticket-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleRejectSubmit();
+          }}
+          className="flex flex-col gap-4"
+        >
+          <TextField
             placeholder="Please mention the reason for rejection..."
             value={rejectionReason}
             onChange={(e) => setRejectionReason(e.target.value)}
-            className="w-full p-2 border rounded resize-none min-h-[100px]"
+            multiline
+            minRows={4}
+            fullWidth
           />
-          <button
-            disabled={!rejectionReason.trim() || rejectPending}
-            onClick={handleRejectSubmit}
-            className={`${!rejectionReason.trim() || rejectPending
-              ? "bg-gray-400 cursor-not-allowed"
-              : "bg-red-600 hover:bg-red-700"
-              } text-white px-4 py-2 rounded transition`}
-          >
-            {rejectPending ? "Submitting..." : "Submit Rejection"}
-          </button>
-        </div>
-      </MuiModal>
-    </div>
+        </form>
+      </CommonManageModal>
+    </>
   );
 };
 

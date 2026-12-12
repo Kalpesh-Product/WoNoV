@@ -13,10 +13,20 @@ import {
   Select,
   TextField,
 } from "@mui/material";
+import {
+  Add,
+  CategoryOutlined,
+  CancelOutlined,
+  Inventory2Outlined,
+  RadioButtonCheckedOutlined,
+} from "@mui/icons-material";
 import { toast } from "sonner";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import PageFrame from "../../../components/Pages/PageFrame";
 import YearWiseTable from "../../../components/Tables/YearWiseTable";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../components/Forms/FormLayout";
+import SummaryCards from "../../../components/SummaryCards";
 import usePageDepartment from "../../../hooks/usePageDepartment";
 import { queryClient } from "../../../main";
 import { inrFormat } from "../../../utils/currencyFormat";
@@ -32,9 +42,14 @@ import useAuth from "../../../hooks/useAuth";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import ConfirmationModal from "../../../components/ConfirmationModal";
 import {
+  MdClose,
   MdDeleteForever,
+  MdAddBox,
+  MdInventory2,
+  MdOutlineCategory,
   MdOutlineRemoveRedEye,
   MdOutlineRestore,
+  MdSave,
 } from "react-icons/md";
 import AdminLoadingSkeleton from "../AdminDashboard/AdminLoadingSkeleton";
 import {
@@ -171,8 +186,11 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
   const [selectedAsset, setSelectedAsset] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [categoryAction, setCategoryAction] = useState(null);
+  const [categoryStatusFilter, setCategoryStatusFilter] = useState("all");
   const [selectedItem, setSelectedItem] = useState(null);
   const [itemAction, setItemAction] = useState(null);
+  const [itemStatusFilter, setItemStatusFilter] = useState("all");
+  const [overallBuildingFilter, setOverallBuildingFilter] = useState("all");
   const [selectedUnit, setSelectedUnit] = useState(null);
   const [selectedBuildingTab, setSelectedBuildingTab] = useState(
     forcedBuildingTab || "sunteck",
@@ -1885,11 +1903,13 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
       field: "actions",
       headerName: "Actions",
       pinned: "right",
-      width: 100,
-      minWidth: 100,
-      maxWidth: 100,
+      width: 130,
+      minWidth: 130,
+      maxWidth: 130,
+      headerClass: "book-meetings-actions-header",
+      cellClass: "book-meetings-actions-cell",
       cellRenderer: (params) => (
-        <div className="flex h-full items-center gap-1">
+        <div className="flex h-full items-center justify-center gap-2">
           <button
             type="button"
             title="View Details"
@@ -2071,11 +2091,11 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
       field: "actions",
       headerName: "Actions",
       pinned: "right",
-      width: 100,
-      minWidth: 100,
-      maxWidth: 100,
+      width: 160,
+      minWidth: 160,
+      maxWidth: 160,
       cellRenderer: (params) => (
-        <div className="flex h-full items-center gap-1">
+        <div className="flex h-full w-full items-center justify-center gap-1 whitespace-nowrap">
           <button
             type="button"
             title="View Details"
@@ -2491,6 +2511,22 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
         new Date(a?.createdAt || a?.dateRaw || a?.date || a?.updatedAt || 0),
     );
   }, [inventoryTableData]);
+  const filteredOverallInventoryRows = overallBuildingFilter === "all"
+    ? overallInventoryRows
+    : overallInventoryRows.filter((item) => {
+        const buildingName = normalizeBuildingName(
+          item?.buildingName ||
+            item?.unit?.buildingName ||
+            item?.unit?.building?.buildingName ||
+            "",
+        );
+        const targetBuilding = normalizeBuildingName(
+          overallBuildingFilter === "sunteck"
+            ? "Sunteck Kanaka"
+            : "Dempo Trade Center",
+        );
+        return buildingName === targetBuilding;
+      });
 
   useEffect(() => {
     if (inventoryRootView !== "overall") return;
@@ -2552,21 +2588,16 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
       headerName: "Sr. No",
       flex: 0.5,
       minWidth: 80,
+      cellRenderer: (params) =>
+        Number.isInteger(params?.node?.rowIndex)
+          ? params.node.rowIndex + 1
+          : params.value,
     },
     {
       field: "categoryName",
       headerName: "Category Name",
       flex: 2,
       minWidth: 200,
-      cellRenderer: (params) => (
-        <span
-          role="button"
-          onClick={() => handleCategoryDetailsClick(params.data)}
-          className="text-primary underline cursor-pointer"
-        >
-          {params.value}
-        </span>
-      ),
     },
     {
       field: "status",
@@ -2583,6 +2614,15 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
       minWidth: 100,
       cellRenderer: (params) => (
         <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="View category"
+            title="View category"
+            onClick={() => handleCategoryDetailsClick(params.data)}
+            className="h-8 w-8 flex items-center justify-center text-[#1E3D73] hover:text-[#0A2472]"
+          >
+            <MdOutlineRemoveRedEye size={21} />
+          </button>
           {params.data.isDeleted && (
             <button
               type="button"
@@ -2642,22 +2682,50 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
         .filter(Boolean)
         .join(", ") || "-",
   }));
+  const filteredCategoryRows = categoryStatusFilter === "all"
+    ? categoryRows
+    : categoryRows.filter((row) => row.status.toLowerCase() === categoryStatusFilter);
+  const categorySummaryCards = [
+    {
+      label: "Total Category",
+      value: categoryRows.length,
+      subtitle: "All Inventory Categories",
+      color: "#1E3D73",
+      icon: CategoryOutlined,
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Active Category",
+      value: categoryRows.filter((row) => row.status === "Active").length,
+      subtitle: "Currently Active",
+      color: "#1E3D73",
+      icon: RadioButtonCheckedOutlined,
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Inactive Category",
+      value: categoryRows.filter((row) => row.status === "Inactive").length,
+      subtitle: "Currently Inactive",
+      color: "#1E3D73",
+      icon: CancelOutlined,
+      iconBackground: "#EAF1FF",
+    },
+  ];
 
   const itemColumns = [
-    { field: "srNo", headerName: "Sr. No", width: 110 },
+    {
+      field: "srNo",
+      headerName: "Sr. No",
+      width: 110,
+      cellRenderer: (params) =>
+        Number.isInteger(params?.node?.rowIndex)
+          ? params.node.rowIndex + 1
+          : params.value,
+    },
     {
       field: "itemName",
       headerName: "Item Name",
       flex: 1,
-      cellRenderer: (params) => (
-        <span
-          role="button"
-          onClick={() => handleItemDetailsClick(params.data)}
-          className="text-primary underline cursor-pointer"
-        >
-          {params.value}
-        </span>
-      ),
     },
     { field: "categoryName", headerName: "Category", flex: 1 },
     {
@@ -2670,9 +2738,18 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
       field: "action",
       headerName: "Action",
       pinned: "right",
-      width: 130,
+      width: 176,
       cellRenderer: (params) => (
-        <div className="flex items-center gap-1">
+        <div className="flex w-full items-center justify-center gap-1 whitespace-nowrap">
+          <button
+            type="button"
+            aria-label="View item"
+            title="View item"
+            onClick={() => handleItemDetailsClick(params.data)}
+            className="h-8 w-8 flex items-center justify-center text-[#1E3D73] hover:text-[#0A2472]"
+          >
+            <MdOutlineRemoveRedEye size={21} />
+          </button>
           {params.data.isDeleted && (
             <button
               type="button"
@@ -2743,12 +2820,63 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
         ? "Active"
         : "Inactive",
   }));
+  const filteredItemRows = itemStatusFilter === "all"
+    ? itemRows
+    : itemRows.filter((row) => row.status.toLowerCase() === itemStatusFilter);
+  const itemSummaryCards = [
+    {
+      label: "Total Item",
+      value: itemRows.length,
+      subtitle: "All Inventory Items",
+      color: "#1E3D73",
+      icon: Inventory2Outlined,
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Active Item",
+      value: itemRows.filter((row) => row.status === "Active").length,
+      subtitle: "Currently Active",
+      color: "#1E3D73",
+      icon: RadioButtonCheckedOutlined,
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Inactive Item",
+      value: itemRows.filter((row) => row.status === "Inactive").length,
+      subtitle: "Currently Inactive",
+      color: "#1E3D73",
+      icon: CancelOutlined,
+      iconBackground: "#EAF1FF",
+    },
+  ];
+  const overallInventorySummaryCards = [
+    {
+      label: "Total Category",
+      value: categoryRows.length,
+      subtitle: "Inventory Categories",
+      color: "#1E3D73",
+      icon: CategoryOutlined,
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Total Item",
+      value: itemRows.length,
+      subtitle: "Inventory Items",
+      color: "#1E3D73",
+      icon: Inventory2Outlined,
+      iconBackground: "#EAF1FF",
+    },
+  ];
 
   return (
     <div className="p-0">
       {inventoryRootView === "overall" && (
-        <PageFrame>
+        <div className="flex flex-col gap-8">
+          <SummaryCards cards={overallInventorySummaryCards} columns={2} />
           <YearWiseTable
+            containerClassName="meeting-reports-table book-meetings-table"
+            searchAlignment="left"
+            titleDivider
             loading={isInventoryLoading}
             //  key={isInventoryLoading ? 0 : selectedUnitInventoryRows?.length}
             key={isInventoryLoading ? 0 : overallInventoryRows?.length}
@@ -2762,35 +2890,73 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                   : "Overall Inventory"
             }
             hideTitle={true}
+            toolbarActions={
+              <TextField
+                select
+                size="small"
+                label="Select Filter"
+                value={overallBuildingFilter}
+                onChange={(event) => setOverallBuildingFilter(event.target.value)}
+                className="table-toolbar-filter-select shrink-0"
+                sx={{ width: 170, backgroundColor: "#fff" }}
+              >
+                <MenuItem value="all">All</MenuItem>
+                <MenuItem value="sunteck">Sunteck</MenuItem>
+                <MenuItem value="dempo">Dempo</MenuItem>
+              </TextField>
+            }
             buttonTitle={"Add Inventory"}
+            buttonIcon={Add}
             //  data={selectedUnitInventoryRows || []}
-            data={overallInventoryRows}
+            data={filteredOverallInventoryRows}
             tableHeight={450}
             dateColumn={"date"}
             filterOnlyAfterDateChange
             columns={overallInventoryColumns}
             handleSubmit={handleAddAsset}
             exportData
+            exportButtonVariant="light"
             exportAllColumns={true}
             taskExportDateTimeFormatting
             clientPagination
             pageSizeOptions={PAGE_SIZE_OPTIONS}
             paginationPageSize={DEFAULT_PAGE_SIZE}
           />
-        </PageFrame>
+        </div>
       )}
       {inventoryRootView === "category" && (
-        <PageFrame>
+        <div className="flex flex-col gap-8">
+          <SummaryCards cards={categorySummaryCards} columns={3} />
           <AgTable
+            containerClassName="meeting-reports-table book-meetings-table"
+            searchAlignment="left"
+            titleDivider
             loading={isInventoryLoading}
-            data={categoryRows}
+            data={filteredCategoryRows}
             columns={categoryColumns}
             search={true}
             tableTitle="Inventory Category"
             buttonTitle={"Add Category"}
+            buttonIcon={Add}
             handleClick={handleOpenCategoryModal}
             tableHeight={450}
             exportData
+            exportButtonVariant="light"
+            toolbarActions={
+              <TextField
+                select
+                size="small"
+                label="Select Filter"
+                value={categoryStatusFilter}
+                onChange={(event) => setCategoryStatusFilter(event.target.value)}
+                className="table-toolbar-filter-select shrink-0"
+                sx={{ width: 170, backgroundColor: "#fff" }}
+              >
+                <MenuItem value="all">All</MenuItem>
+                <MenuItem value="active">Active</MenuItem>
+                <MenuItem value="inactive">Inactive</MenuItem>
+              </TextField>
+            }
             getRowStyle={({ data }) =>
               data?.isDeleted
                 ? {
@@ -2801,20 +2967,41 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                 : undefined
             }
           />
-        </PageFrame>
+        </div>
       )}
       {inventoryRootView === "item" && (
-        <PageFrame>
+        <div className="flex flex-col gap-8">
+          <SummaryCards cards={itemSummaryCards} columns={3} />
           <AgTable
+            containerClassName="meeting-reports-table book-meetings-table"
+            searchAlignment="left"
+            titleDivider
             loading={isInventoryLoading}
-            data={itemRows}
+            data={filteredItemRows}
             columns={itemColumns}
             search={true}
             tableTitle="Inventory Item"
             buttonTitle={"Add Item"}
+            buttonIcon={Add}
             handleClick={handleOpenAddItemModal}
             tableHeight={450}
             exportData
+            exportButtonVariant="light"
+            toolbarActions={
+              <TextField
+                select
+                size="small"
+                label="Select Filter"
+                value={itemStatusFilter}
+                onChange={(event) => setItemStatusFilter(event.target.value)}
+                className="table-toolbar-filter-select shrink-0"
+                sx={{ width: 170, backgroundColor: "#fff" }}
+              >
+                <MenuItem value="all">All</MenuItem>
+                <MenuItem value="active">Active</MenuItem>
+                <MenuItem value="inactive">Inactive</MenuItem>
+              </TextField>
+            }
             clientPagination
             pageSizeOptions={PAGE_SIZE_OPTIONS}
             paginationPageSize={DEFAULT_PAGE_SIZE}
@@ -2828,7 +3015,7 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                 : undefined
             }
           />
-        </PageFrame>
+        </div>
       )}
       {inventoryRootView === "building" && (
         <>
@@ -2868,35 +3055,39 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                     })}
                 </Box>
               )}
-              <PageFrame>
-                <AgTable
-                  loading={isInventoryLoading}
-                  data={unitListingRows}
-                  showDateControls={false}
-                  toolbarDateControls={
-                    <TableDateFilter
-                      fields={[{ field: "date", label: "Inventory date" }]}
-                      field="date"
-                      range={unitDateRange}
-                      onChange={(range) => setUnitDateRanges((current) => ({
-                        ...current,
-                        [selectedBuildingTab]: range,
-                      }))}
-                    />
-                  }
-                  columns={unitColumns}
-                  search={true}
-                  hideTitle={false}
-                  tableTitle={unitWiseHeading}
-                  tableHeight={440}
-                  exportData
-                />
-              </PageFrame>
+              <AgTable
+                containerClassName="meeting-reports-table book-meetings-table"
+                searchAlignment="left"
+                titleDivider
+                loading={isInventoryLoading}
+                data={unitListingRows}
+                showDateControls={false}
+                toolbarDateControls={
+                  <TableDateFilter
+                    fields={[{ field: "date", label: "Inventory date" }]}
+                    field="date"
+                    range={unitDateRange}
+                    onChange={(range) => setUnitDateRanges((current) => ({
+                      ...current,
+                      [selectedBuildingTab]: range,
+                    }))}
+                  />
+                }
+                columns={unitColumns}
+                search={true}
+                hideTitle={false}
+                tableTitle={unitWiseHeading}
+                tableHeight={440}
+                exportData
+                exportButtonVariant="light"
+              />
             </>
           ) : (
             <>
-              <PageFrame>
-                <YearWiseTable
+              <YearWiseTable
+                  containerClassName="meeting-reports-table book-meetings-table -mt-6"
+                  searchAlignment="left"
+                  titleDivider
                   loading={isInventoryLoading}
                   key={
                     isInventoryLoading ? 0 : selectedUnitInventoryRows?.length
@@ -2908,7 +3099,7 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                   tableHeight={450}
                   dateColumn={"date"}
                   columns={unitInventoryColumns}
-                  getRowStyle={({ data }) =>
+                getRowStyle={({ data }) =>
                     data?.isDeleted
                       ? {
                           backgroundColor: "#eef1f5",
@@ -2917,7 +3108,7 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                         }
                       : undefined
                   }
-                  summaryContent={
+                  titleRightContent={
                     <div className="flex items-center gap-2 flex-wrap">
                       {selectedUnitInventorySummaryCards.map((card) => (
                         <StatusChip
@@ -2933,25 +3124,37 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                     </div>
                   }
                   exportData
+                  exportButtonVariant="light"
                   exportAllColumns={false}
                   taskExportDateTimeFormatting
                   clientPagination
                   pageSizeOptions={PAGE_SIZE_OPTIONS}
                   paginationPageSize={DEFAULT_PAGE_SIZE}
                 />
-              </PageFrame>
             </>
           )}
         </>
       )}
       {/* </PageFrame> */}
 
-      <MuiModal
+      <CommonManageModal
         open={isCategoryModalOpen}
         onClose={() => {
           setIsCategoryModalOpen(false);
           setCategoryModalMode("add");
         }}
+        mode={categoryModalMode === "view" ? "view" : "edit"}
+        formId={categoryModalMode === "add" ? "inventory-category-add-form" : "inventory-category-edit-form"}
+        formSectionTitle="Category Information"
+        viewSectionTitle="Category Information"
+        headerIcon={MdOutlineRemoveRedEye}
+        sectionIcon={MdOutlineRemoveRedEye}
+        submitLabel={categoryModalMode === "add" ? "Create" : "Save Changes"}
+        submitIcon={categoryModalMode === "edit" ? MdSave : undefined}
+        submitDisabled={isCreatingCategory || isUpdatingCategory}
+        onReset={categoryModalMode === "add" ? () => resetCategoryForm({ categoryName: "" }) : () => resetCategoryEditForm({ categoryName: selectedCategory?.categoryName || "", status: String(selectedCategory?.isActive ?? true) })}
+        viewHeightClass="h-auto max-h-[86vh]"
+        viewContentClassName="!p-3"
         title={
           categoryModalMode === "add"
             ? "Add Inventory Category"
@@ -2962,6 +3165,7 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
       >
         {categoryModalMode === "add" && (
           <form
+            id="inventory-category-add-form"
             onSubmit={handleCategorySubmit(handleCategoryFormSubmit)}
             className="grid grid-cols-1 gap-4"
           >
@@ -2982,65 +3186,34 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                 />
               )}
             />
-            <PrimaryButton
-              title={
-                isCreatingCategory ? "Adding..." : "Add Inventory Category"
-              }
-              className="w-full"
-              type="submit"
-              disabled={isCreatingCategory}
-            />
           </form>
         )}
         {categoryModalMode === "view" && selectedCategory && (
-          <div className="space-y-4">
-            <div>
+          <div className="grid gap-3">
               <DetalisFormatted
                 title="Category Name"
                 detail={selectedCategory?.categoryName || "N/A"}
               />
-              {/* <DetalisFormatted
-                label="Item Name"
-                detail={
-                  selectedCategory?.itemName ||
-                  (selectedCategory?.subCategories || [])
-                    .map((item) => item?.subCategoryName)
-                    .filter(Boolean)
-                    .join(", ") ||
-                  "N/A"
-                }
-              /> */}
-              <br />
               <DetalisFormatted
                 title="Status"
                 detail={selectedCategory?.isActive ? "Active" : "Inactive"}
               />
               {selectedCategory?.isDeleted && (
-                <>
-                  <br />
-                  <DetalisFormatted
-                    title="Deleted By"
-                    detail={
-                      `${selectedCategory?.deletedBy?.firstName || ""} ${selectedCategory?.deletedBy?.lastName || ""}`.trim() ||
-                      "N/A"
-                    }
-                  />
-                </>
+                <DetalisFormatted
+                  title="Deleted By"
+                  detail={
+                    `${selectedCategory?.deletedBy?.firstName || ""} ${selectedCategory?.deletedBy?.lastName || ""}`.trim() ||
+                    "N/A"
+                  }
+                />
               )}
-            </div>
-            {/* <div>
-              <div className="font-semibold mb-2">Action</div>
-              <PrimaryButton
-                title="Edit"
-                handleSubmit={() => handleCategoryEditOpen(selectedCategory)}
-              />
-            </div> */}
           </div>
         )}
         {categoryModalMode === "edit" && (
           <form
+            id="inventory-category-edit-form"
             onSubmit={handleCategoryEditSubmit(handleCategoryEditFormSubmit)}
-            className="grid grid-cols-1 gap-4"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2"
           >
             <Controller
               name="categoryName"
@@ -3074,22 +3247,29 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
               )}
             />
 
-            <PrimaryButton
-              title={isUpdatingCategory ? "Updating..." : "Update Category"}
-              className="w-full"
-              type="submit"
-              disabled={isUpdatingCategory}
-            />
           </form>
         )}
-      </MuiModal>
+      </CommonManageModal>
 
-      <MuiModal
+      <CommonManageModal
         open={isAddItemModalOpen}
         onClose={() => {
           setIsAddItemModalOpen(false);
           setItemModalMode("add");
         }}
+        mode={itemModalMode === "view" ? "view" : "edit"}
+        formId={itemModalMode === "add" ? "inventory-item-add-form" : "inventory-item-edit-form"}
+        formSectionTitle="Item Information"
+        viewSectionTitle="Item Information"
+        headerIcon={MdOutlineCategory}
+        sectionIcon={MdOutlineCategory}
+        submitLabel={itemModalMode === "add" ? "Add Item" : "Save Changes"}
+        submitIcon={itemModalMode === "add" ? MdAddBox : MdSave}
+        submitDisabled={isCreatingItem || isUpdatingItem}
+        submitLoading={isCreatingItem || isUpdatingItem}
+        onReset={itemModalMode === "add" ? () => resetAddItemForm({ category: "", itemName: "" }) : () => resetItemEditForm({ itemName: selectedItem?.name || "", category: selectedItem?.category?._id || "", status: String(selectedItem?.isActive ?? true) })}
+        viewHeightClass="h-auto max-h-[86vh]"
+        viewContentClassName="!p-3"
         title={
           itemModalMode === "add"
             ? "Add item"
@@ -3157,8 +3337,9 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
         </form> */}
         {itemModalMode === "add" && (
           <form
+            id="inventory-item-add-form"
             onSubmit={handleAddItemSubmit(handleAddItemFormSubmit)}
-            className="grid grid-cols-1 gap-4"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2"
           >
             <Controller
               name="category"
@@ -3210,17 +3391,11 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                 />
               )}
             />
-            <PrimaryButton
-              title={isCreatingItem ? "Adding..." : "Add Item"}
-              className="w-full"
-              type="submit"
-              disabled={isCreatingItem}
-            />
           </form>
         )}
         {itemModalMode === "view" && selectedItem && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+          <div className="grid gap-3">
+            <div className="grid grid-cols-1 gap-3">
               <DetalisFormatted
                 title="Category"
                 detail={
@@ -3258,8 +3433,9 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
         )}
         {itemModalMode === "edit" && (
           <form
+            id="inventory-item-edit-form"
             onSubmit={handleItemEditSubmit(handleItemEditFormSubmit)}
-            className="grid grid-cols-1 gap-4"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2"
           >
             <Controller
               name="category"
@@ -3317,25 +3493,35 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                   label="Status"
                   size="small"
                   fullWidth
+                  className="sm:col-span-2"
                 >
                   <MenuItem value="true">Active</MenuItem>
                   <MenuItem value="false">Inactive</MenuItem>
                 </TextField>
               )}
             />
-            <PrimaryButton
-              title={isUpdatingItem ? "Updating..." : "Update Item"}
-              className="w-full"
-              type="submit"
-              disabled={isUpdatingItem}
-            />
           </form>
         )}
-      </MuiModal>
+      </CommonManageModal>
 
-      <MuiModal
+      <CommonManageModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+        mode={modalMode === "view" ? "view" : "edit"}
+        formId={modalMode === "add" ? "inventory-add-form" : modalMode === "inventoryEdit" ? "inventory-edit-form" : "inventory-assign-form"}
+        formSectionTitle={modalMode === "add" || modalMode === "inventoryEdit" ? "Inventory Information" : "Assign Inventory"}
+        headerIcon={modalMode === "add" ? MdInventory2 : modalMode === "view" ? MdOutlineRemoveRedEye : MdOutlineCategory}
+        sectionIcon={modalMode === "add" ? MdInventory2 : modalMode === "view" ? MdOutlineRemoveRedEye : MdOutlineCategory}
+        submitLabel={modalMode === "add" ? "Add Inventory" : modalMode === "inventoryEdit" ? "Save Changes" : inventoryRootView === "overall" ? "Assign" : "Update Inventory"}
+        submitIcon={modalMode === "add" ? MdInventory2 : MdSave}
+        submitDisabled={modalMode === "add" ? isAddingAsset : isUpdatingAsset}
+        submitLoading={modalMode === "add" ? isAddingAsset : isUpdatingAsset}
+        onReset={() => modalMode === "add" ? resetAddInventory() : resetUpdateInventory()}
+        viewHeightClass="h-auto max-h-[88vh]"
+        viewWidthClass="w-[min(94vw,680px)]"
+        editWidthClass="w-[min(94vw,820px)]"
+        editMaxWidth={820}
+        viewContentClassName="!p-3"
         title={
           modalMode === "view"
             ? "View Details"
@@ -3355,6 +3541,7 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
         {["add", "inventoryEdit"].includes(modalMode) && (
           <div>
             <form
+              id={modalMode === "add" ? "inventory-add-form" : "inventory-edit-form"}
               onSubmit={
                 modalMode === "inventoryEdit"
                   ? handleUpdate(handleUpdateSubmit)
@@ -3689,16 +3876,6 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                 />
               </div>
 
-              <PrimaryButton
-                title={
-                  modalMode === "inventoryEdit"
-                    ? "Save Changes"
-                    : "Add Inventory"
-                }
-                className="w-full col-span-2"
-                type="submit"
-                disabled={modalMode === "inventoryEdit" && isUpdatingAsset}
-              />
             </form>
           </div>
         )}
@@ -3706,10 +3883,9 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
         {modalMode === "view" &&
           selectedAsset &&
           (inventoryRootView === "overall" ? (
-            <div className="px-2 py-4 space-y-8">
-              <div>
-                <div className="font-bold mb-4">Item Information</div>
-                <div className="space-y-4">
+            <div className="grid gap-4">
+              <FormSection title="Item Information" icon={MdInventory2} fullWidth bodyClassName="!block !p-4">
+                <div className="space-y-3">
                   <DetalisFormatted
                     title="Item Name"
                     detail={selectedAsset.itemName || "N/A"}
@@ -3736,11 +3912,10 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                     detail={formatDateTime(selectedAsset.dateRaw)}
                   />
                 </div>
-              </div>
+              </FormSection>
 
-              <div>
-                <div className="font-bold mb-4">Inventory Units</div>
-                <div className="space-y-4">
+              <FormSection title="Inventory Units" icon={MdOutlineCategory} fullWidth bodyClassName="!block !p-4">
+                <div className="space-y-3">
                   <DetalisFormatted
                     title="Opening Units"
                     detail={
@@ -3785,11 +3960,10 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                     }
                   />
                 </div>
-              </div>
+              </FormSection>
 
-              <div>
-                <div className="font-bold mb-4">Inventory Value</div>
-                <div className="space-y-4">
+              <FormSection title="Inventory Value" icon={MdInventory2} fullWidth bodyClassName="!block !p-4">
+                <div className="space-y-3">
                   <DetalisFormatted
                     title="Opening Value"
                     detail={`INR ${
@@ -3804,13 +3978,10 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                     }`}
                   />
                 </div>
-              </div>
+              </FormSection>
 
-              <div>
-                <div className="font-bold mb-4">
-                  Consumption &amp; Added Value
-                </div>
-                <div className="space-y-4">
+              <FormSection title="Consumption & Added Value" icon={MdOutlineCategory} fullWidth bodyClassName="!block !p-4">
+                <div className="space-y-3">
                   <DetalisFormatted
                     title="Consumed Value"
                     detail={inrFormat(
@@ -3822,107 +3993,54 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                     detail={inrFormat(getInventoryAddedValue(selectedAsset))}
                   />
                 </div>
-              </div>
+              </FormSection>
 
-              <div>
-                <div className="font-bold mb-4">Inventory Added By</div>
-                <div className="space-y-4">
+              <FormSection title="Inventory Added By" icon={MdInventory2} fullWidth bodyClassName="!block !p-4">
+                <div className="space-y-3">
                   <DetalisFormatted
                     title="Name"
                     detail={selectedAsset.addedByName || "N/A"}
                   />
                 </div>
-              </div>
+              </FormSection>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-1 gap-3 px-2 py-4">
-              {selectedAsset.image && (
-                <div className="col-span-2 flex justify-center">
-                  <img
-                    src={selectedAsset.image}
-                    alt="Asset"
-                    className="max-h-40 object-contain rounded-md shadow-md"
-                  />
+            <div className="grid gap-4">
+              <FormSection title="Item Information" icon={MdInventory2} fullWidth bodyClassName="!block !p-4">
+                {selectedAsset.image && (
+                  <div className="mb-4 flex justify-center">
+                    <img src={selectedAsset.image} alt="Asset" className="max-h-40 rounded-md object-contain" />
+                  </div>
+                )}
+                <div className="space-y-3">
+                  <DetalisFormatted title="Item Name" detail={selectedAsset.itemName || "N/A"} />
+                  <DetalisFormatted title="Department" detail={selectedAsset.department?.name || selectedAsset.department || "N/A"} />
+                  <DetalisFormatted title="Date" detail={formatDateTime(selectedAsset.dateRaw)} />
+                  <DetalisFormatted title="Category" detail={selectedAsset.categoryName || "N/A"} />
+                  <DetalisFormatted title="Building" detail={selectedAsset.buildingName || "N/A"} />
+                  <DetalisFormatted title="Unit" detail={selectedAsset.unit?.unitNo || selectedAsset.unitNo || "N/A"} />
                 </div>
-              )}
-              <div className="font-bold">Item Information</div>
-              <DetalisFormatted
-                title="Item Name"
-                detail={selectedAsset.itemName || "N/A"}
-              />
-              <DetalisFormatted
-                title="Department"
-                detail={
-                  selectedAsset.department?.name ||
-                  selectedAsset.department ||
-                  "N/A"
-                }
-              />
-              <DetalisFormatted
-                title="Date"
-                detail={formatDateTime(selectedAsset.dateRaw)}
-              />
-              <DetalisFormatted
-                title="Category"
-                detail={selectedAsset.categoryName || "N/A"}
-              />
-              <DetalisFormatted
-                title="Building"
-                detail={selectedAsset.buildingName || "N/A"}
-              />
-              <DetalisFormatted
-                title="Unit"
-                detail={
-                  selectedAsset.unit?.unitNo || selectedAsset.unitNo || "N/A"
-                }
-              />
-              <br />
+              </FormSection>
 
-              <div className="font-bold">Inventory Units</div>
+              <FormSection title="Inventory Units" icon={MdOutlineCategory} fullWidth bodyClassName="!block !p-4">
+                <div className="space-y-3">
+                  <DetalisFormatted title="New Assigned Unit" detail={getUnitAssignedDisplayValue(selectedAsset)} />
+                  <DetalisFormatted title="New Consumed Units" detail={selectedAsset.totalConsumed ?? selectedAsset.consumedNewPurchaseInventoryUnits ?? "0"} />
+                  <DetalisFormatted title="New Remaining Units" detail={selectedAsset.newRemainingUnitValue ?? selectedAsset.remainingNewPurchaseInventoryUnits ?? selectedAsset.closingInventoryUnits ?? "0"} />
+                  <DetalisFormatted title="Closing Units" detail={selectedAsset.newRemainingUnitValue ?? selectedAsset.remainingNewPurchaseInventoryUnits ?? selectedAsset.closingInventoryUnits ?? "0"} />
+                </div>
+              </FormSection>
 
-              <DetalisFormatted
-                title="New Assigned Unit"
-                detail={getUnitAssignedDisplayValue(selectedAsset)}
-              />
-              <DetalisFormatted
-                title="New Consumed Units"
-                detail={
-                  selectedAsset.totalConsumed ??
-                  selectedAsset.consumedNewPurchaseInventoryUnits ??
-                  "0"
-                }
-              />
-              <DetalisFormatted
-                title="New Remaining Units"
-                detail={
-                  selectedAsset.newRemainingUnitValue ??
-                  selectedAsset.remainingNewPurchaseInventoryUnits ??
-                  selectedAsset.closingInventoryUnits ??
-                  "0"
-                }
-              />
-              <DetalisFormatted
-                title="Closing Units"
-                detail={
-                  selectedAsset.newRemainingUnitValue ??
-                  selectedAsset.remainingNewPurchaseInventoryUnits ??
-                  selectedAsset.closingInventoryUnits ??
-                  "0"
-                }
-              />
-
-              <br />
-              <div className="font-bold">Inventory Added By</div>
-              <DetalisFormatted
-                title="Name"
-                detail={selectedAsset.addedByName || "N/A"}
-              />
+              <FormSection title="Inventory Added By" icon={MdInventory2} fullWidth bodyClassName="!block !p-4">
+                <DetalisFormatted title="Name" detail={selectedAsset.addedByName || "N/A"} />
+              </FormSection>
             </div>
           ))}
 
         {["edit", "assign"].includes(modalMode) && (
           <div>
             <form
+              id="inventory-assign-form"
               onSubmit={handleUpdate(handleUpdateSubmit)}
               className="flex flex-col gap-4"
             >
@@ -4265,19 +4383,10 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
                 />
               </div>
 
-              <PrimaryButton
-                title={
-                  inventoryRootView === "overall"
-                    ? "Assign "
-                    : "Update Inventory"
-                }
-                className="w-full col-span-2"
-                type="submit"
-              />
             </form>
           </div>
         )}
-      </MuiModal>
+      </CommonManageModal>
       <ConfirmationModal
         open={Boolean(categoryAction)}
         onClose={() => setCategoryAction(null)}
@@ -4295,6 +4404,8 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
               : "Are you sure you want to delete this category?"
         }
         confirmText={categoryAction?.type === "restore" ? "Restore" : "Delete"}
+        confirmIcon={categoryAction?.type === "restore" ? MdOutlineRestore : MdDeleteForever}
+        cancelIcon={MdClose}
         isLoading={isDeletingCategory || isRestoringCategory}
       />
       <ConfirmationModal
@@ -4314,6 +4425,8 @@ const Inventory = ({ forcedBuildingTab = null, overallBuildingTab = null }) => {
               : "Are you sure you want to delete this item?"
         }
         confirmText={itemAction?.type === "restore" ? "Restore" : "Delete"}
+        confirmIcon={itemAction?.type === "restore" ? MdOutlineRestore : MdDeleteForever}
+        cancelIcon={MdClose}
         isLoading={isDeletingItem || isRestoringItem}
       />
     </div>

@@ -646,12 +646,17 @@ const VendorOnboard = () => {
         <div>
           <div>
             <AgTable
+              containerClassName="visitor-team-members-table"
               loading={isVendorFetchingPending}
               search={true}
               searchColumn={"Vendor"}
               tableTitle={"List of Vendors"}
               data={rows}
               columns={vendorColumns}
+              exportData
+              exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+              rowHeight={46}
+              hideHeaderDivider
             />
           </div>
         </div>

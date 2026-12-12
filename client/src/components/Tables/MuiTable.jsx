@@ -21,6 +21,7 @@ const MuiTable = ({
   showTableControls = true,
   loading = false,
   loadingRows = 6,
+  meetingTableStyle = false,
 }) => {
   const { filteredRows, toolbar } = useTableControls(rows, columns.map((column) => ({ field: column.id, headerName: column.label })));
   const visibleRows = showTableControls ? filteredRows : rows;
@@ -32,7 +33,10 @@ const MuiTable = ({
       <div className="font-pmedium text-widgetTitle text-primary p-4 border-b uppercase">
         {Title}
       </div>
-      <Paper>
+      <Paper
+        elevation={meetingTableStyle ? 0 : 1}
+        className={meetingTableStyle ? "meeting-table-card meeting-table-card--no-toolbar meeting-dashboard-table meeting-dashboard-table-paper" : ""}
+      >
         {showTableControls && toolbar}
         <TableContainer
           style={{
@@ -41,7 +45,7 @@ const MuiTable = ({
             overflowX: "auto",
           }}
         >
-          <Table stickyHeader={shouldScroll}>
+          <Table stickyHeader={shouldScroll} className={meetingTableStyle ? "meeting-dashboard-table-grid" : ""}>
             <TableHead>
               <TableRow>
                 {columns.map((column) => (

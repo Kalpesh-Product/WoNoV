@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import YearWiseTable from "../../../components/Tables/YearWiseTable";
 import dayjs from "dayjs";
-import { Chip } from "@mui/material";
+import { MenuItem, TextField } from "@mui/material";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { useQuery } from "@tanstack/react-query";
-import MuiModal from "../../../components/MuiModal";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
+import { FaTicketAlt } from "react-icons/fa";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import humanTime from "../../../utils/humanTime";
@@ -22,6 +23,7 @@ const ClosedTickets = ({
   const axios = useAxiosPrivate();
   const [openModal, setOpenModal] = useState(false);
   const [viewTicketDetails, setViewTicketDetails] = useState({});
+  const [departmentFilter, setDepartmentFilter] = useState("All");
   const initialDateRange = useMemo(
     () => ({
       startDate: dayjs().startOf("month").toDate(),
@@ -146,9 +148,20 @@ const ClosedTickets = ({
   };
 
   const rows = isLoading ? [] : transformTicketsData(data);
+  const departmentOptions = [...new Set(rows.flatMap((row) => row.fromDepartment || []))]
+    .filter(Boolean)
+    .sort((first, second) => first.localeCompare(second));
+  const filteredRows = departmentFilter === "All"
+    ? rows
+    : rows.filter((row) => (row.fromDepartment || []).includes(departmentFilter));
 
   const recievedTicketsColumns = [
-    { field: "srNo", headerName: "Sr No", sort: "asc" },
+    {
+      field: "srNo",
+      headerName: "Sr No",
+      valueGetter: (params) =>
+        Number.isInteger(params.node?.rowIndex) ? params.node.rowIndex + 1 : "",
+    },
     { field: "ticketTitle", headerName: "Ticket Title", width: 250 },
     { field: "fromDepartment", headerName: "From Department" },
     { field: "raisedBy", headerName: "Raised By" },
@@ -182,26 +195,51 @@ const ClosedTickets = ({
   ];
 
   return (
-    <div className="p-4 border-default border-borderGray rounded-md">
-      <div className="w-full">
+    <>
           <YearWiseTable
+            containerClassName="meeting-reports-table book-meetings-table"
             loading={isLoading}
             tableTitle={title}
-            data={rows}
+            data={filteredRows}
             columns={recievedTicketsColumns}
             dateColumn="closedAtRaw"
             initialDateRange={initialDateRange}
             tableHeight={400}
             showEmptyTable
             search
+            searchAlignment="left"
+            exportAllColumns
+            toolbarActions={
+              <TextField
+                select
+                size="small"
+                label="Select Filter"
+                value={departmentFilter}
+                onChange={(event) => setDepartmentFilter(event.target.value)}
+                sx={{ minWidth: 180, backgroundColor: "#fff" }}
+              >
+                <MenuItem value="All">All</MenuItem>
+                {departmentOptions.map((department) => (
+                  <MenuItem key={department} value={department}>{department}</MenuItem>
+                ))}
+              </TextField>
+            }
+            exportData
+            exportButtonVariant="light"
           />
-      </div>
 
       {/* Ticket Details Modal */}
-      <MuiModal
+      <CommonManageModal
         open={openModal && viewTicketDetails}
         onClose={() => setOpenModal(false)}
-        title={"View Ticket Details"}
+        title="View Close Ticket"
+        mode="view"
+        headerIcon={FaTicketAlt}
+        sectionIcon={FaTicketAlt}
+        viewSectionTitle="Ticket Information"
+        viewWidthClass="w-[min(94vw,800px)]"
+        viewHeightClass="h-auto"
+        viewContentClassName="ticket-view-modal-content"
       >
         <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-1 gap-4">
           <DetalisFormatted
@@ -340,8 +378,8 @@ const ClosedTickets = ({
             legacyImage={viewTicketDetails?.image}
           />
         </div>
-      </MuiModal>
-    </div>
+      </CommonManageModal>
+    </>
   );
 };
 

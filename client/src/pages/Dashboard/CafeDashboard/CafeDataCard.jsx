@@ -29,6 +29,7 @@ const CafeDataCard = () => {
     <TabLayout
       basePath="/app/dashboard/cafe-dashboard/data"
       defaultTabPath="asset-list"
+      contentClassName="pt-8 pb-4"
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("vendor/")}
     />

@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
-import AgTable from "../../../components/AgTable";
+import { Add, RadioButtonCheckedOutlined, CancelOutlined } from "@mui/icons-material";
+import { FaBox, FaGem } from "react-icons/fa";
+import { FaWrench, FaUserTimes, FaCheckDouble, FaDigitalOcean } from "react-icons/fa";
+import { RiFileDamageFill } from "react-icons/ri";
+import { MdCarRental, MdAssignment } from "react-icons/md";
+import { MdBookmarkAdd } from "react-icons/md";
+import { GrDocumentUpdate } from "react-icons/gr";
 import PrimaryButton from "../../../components/PrimaryButton";
 import AssetModal from "./AssetModal";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
-import MuiModal from "../../../components/MuiModal";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import { Controller, useForm } from "react-hook-form";
 import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
@@ -19,10 +25,10 @@ import {
   MdDeleteForever,
   MdOutlineRemoveRedEye,
   MdOutlineRestore,
+  MdClose,
 } from "react-icons/md";
 import { toast } from "sonner";
 import useAuth from "../../../hooks/useAuth";
-import PageFrame from "../../../components/Pages/PageFrame";
 import YearWiseTable from "../../../components/Tables/YearWiseTable";
 import { inrFormat } from "../../../utils/currencyFormat";
 import ThreeDotMenu from "../../../components/ThreeDotMenu";
@@ -41,6 +47,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import StatusChip from "../../../components/StatusChip";
 import ConfirmationModal from "../../../components/ConfirmationModal";
 import AssetDetailsView, { assetExportColumns, assetExportValues } from "../assetDetails";
+import SummaryCards, { SUMMARY_CARD_ICONS } from "../../../components/SummaryCards";
 
 const canManageDeletedAssets = (auth) =>
   (auth?.user?.departments || []).some(
@@ -85,6 +92,7 @@ const ListOfAssets = () => {
   const [selectedAsset, setSelectedAsset] = useState(null);
   const [selectedForEdit, setSelectedForEdit] = useState([]);
   const [confirmationAction, setConfirmationAction] = useState(null);
+  const [activeAssetTab, setActiveAssetTab] = useState("all");
   const [previewImage, setPreviewImage] = useState(null);
   const [pagination, setPagination] = useState({
     page: 1,
@@ -868,11 +876,46 @@ const ListOfAssets = () => {
             };
           });
   //-----------------------Table Data----------------------//
+  const assetFilterTabs = [
+    ["All", "all"], ["Suntech Building", "suntech"], ["Dempo Building", "dempo"], ["Active", "active"], ["Inactive", "inactive"], ["Owned", "owned"], ["Rental", "rental"], ["Physical", "physical"], ["Digital", "digital"], ["Damaged", "damaged"], ["Under Maintenance", "maintenance"], ["Assigned", "assigned"], ["Revoke", "revoke"], ["Approved", "approved"],
+  ].map(([label, value]) => ({ label, value }));
+  const filteredAssetTableData = tableData.filter((asset) => {
+    if (activeAssetTab === "all") return true;
+    const text = JSON.stringify(asset).toLowerCase();
+    if (activeAssetTab === "suntech") return text.includes("sunteck") || text.includes("suntech");
+    if (activeAssetTab === "dempo") return text.includes("dempo") || text.includes("trade centre") || text.includes("trade center");
+    if (activeAssetTab === "active") return asset.status === "Active";
+    if (activeAssetTab === "inactive") return asset.status === "Inactive";
+    if (["owned", "rental"].includes(activeAssetTab)) return String(asset.ownershipType).toLowerCase() === activeAssetTab;
+    if (activeAssetTab === "physical") return asset.tangableLabel === "Yes";
+    if (activeAssetTab === "digital") return asset.tangableLabel === "No";
+    if (activeAssetTab === "damaged") return asset.damagedLabel === "Yes";
+    if (activeAssetTab === "maintenance") return asset.underMaintenanceLabel === "Yes";
+    if (activeAssetTab === "assigned") return asset.assignedLabel === "Yes";
+    if (activeAssetTab === "revoke") return asset.isRevoked === true;
+    if (activeAssetTab === "approved") return asset.isApproved === true;
+    return true;
+  });
+  const assetSummaryCards = [
+    ["Total Asset", tableData.length, "All Assets", FaBox],
+    ["Active Asset", tableData.filter((a) => a.status === "Active").length, "Currently Active", RadioButtonCheckedOutlined],
+    ["Inactive Asset", tableData.filter((a) => a.status === "Inactive").length, "Currently Inactive", CancelOutlined],
+    ["Owned Asset", tableData.filter((a) => String(a.ownershipType).toLowerCase() === "owned").length, "Company Owned", FaGem],
+    ["Damaged Asset", tableData.filter((a) => a.damagedLabel === "Yes").length, "Needs Attention", RiFileDamageFill],
+    ["Rental Asset", tableData.filter((a) => String(a.ownershipType).toLowerCase() === "rental").length, "Rented Assets", MdCarRental],
+    // ["Digital Asset", tableData.filter((a) => a.tangableLabel === "No").length, "Non-Physical Assets", FaDigitalOcean],
+    // ["Under Maintenance Asset", tableData.filter((a) => a.underMaintenanceLabel === "Yes").length, "Currently Under Maintenance", FaWrench],
+    // ["Physical Asset", tableData.filter((a) => a.tangableLabel === "Yes").length, "Physical Assets", FaBox],
+    // ["Assigned Asset", tableData.filter((a) => a.assignedLabel === "Yes").length, "Currently Assigned", MdAssignment],
+    // ["Revoke Asset", tableData.filter((a) => a.isRevoked === true).length, "Revoked Assets", FaUserTimes],
+    // ["Approved Asset", tableData.filter((a) => a.isApproved === true).length, "Currently Approved", FaCheckDouble],
+  ].map(([label, value, subtitle, icon]) => ({ label, value, subtitle, icon, color: "#1E3D73", iconBackground: "#EAF1FF" }));
 
   return (
-    <PageFrame className="min-w-0 w-full max-w-full">
-      <div className="min-w-0 w-full max-w-full overflow-x-auto">
+    <div className="flex min-w-0 w-full max-w-full flex-col gap-8">
+      <SummaryCards cards={assetSummaryCards} columns={3} />
       <YearWiseTable
+        containerClassName="meeting-reports-table book-meetings-table"
         loading={isAssetsListPending}
         search={true}
         // dateColumn={"purchaseDate"}
@@ -882,8 +925,13 @@ const ListOfAssets = () => {
         // columns={assetColumns}
         // handleSubmit={handleAddAsset}
         tableTitle={tableTitle}
+        searchAlignment="left"
         buttonTitle={isAssetCardView ? undefined : "Add Asset"}
-        data={tableData}
+        buttonIcon={Add}
+        data={filteredAssetTableData}
+        toolbarTabs={assetFilterTabs}
+        activeToolbarTab={activeAssetTab}
+        onToolbarTabChange={setActiveAssetTab}
         columns={assetExportColumns(assetColumns, { assignment: true, deletion: canManageDeleted })}
         exportAllColumns
         handleSubmit={isAssetCardView ? undefined : handleAddAsset}
@@ -892,6 +940,7 @@ const ListOfAssets = () => {
           "assets-under-maintenance", "assets-damaged", "assets-extra",
         ].includes(normalizedAssetCard)}
         exportButtonTitle="Export"
+        exportButtonVariant="light"
         taskExportDateTimeFormatting
         serverPagination
         pageSizeOptions={PAGE_SIZE_OPTIONS}
@@ -915,10 +964,18 @@ const ListOfAssets = () => {
             : null
         }
       />
-      </div>
 
-      <MuiModal
+      <CommonManageModal
         open={isModalOpen}
+        mode={modalMode === "view" ? "view" : "edit"}
+        formId={modalMode === "add" ? "add-asset-form" : "edit-asset-form"}
+        onReset={() => reset()}
+        submitLabel={modalMode === "add" ? "Add Asset" : "Update Asset"}
+        submitIcon={modalMode === "add" ? MdBookmarkAdd : GrDocumentUpdate}
+        submitDisabled={modalMode === "add" ? isAddingAsset : isUpdateAsset}
+        headerIcon={FaBox}
+        viewSectionTitle={modalMode === "view" ? "Asset Details" : modalMode === "edit" ? "Edit Asset" : "Add Asset"}
+        viewHeightClass="h-auto max-h-[86vh]"
         title={
           modalMode === "add"
             ? "Add Asset"
@@ -927,9 +984,11 @@ const ListOfAssets = () => {
               : "Edit Asset"
         }
         onClose={() => setIsModalOpen(false)}
+        widthClass={modalMode === "view" ? "w-[min(94vw,620px)]" : "w-[min(94vw,650px)]"}
+        heightClass={modalMode === "view" ? "h-auto max-h-[86vh]" : undefined}
       >
         {modalMode === "add" && (
-          <form
+          <form id="add-asset-form"
             onSubmit={handleSubmit((data) => addAsset(data))}
             className="grid grid-cols-2 gap-4"
           >
@@ -1384,17 +1443,10 @@ const ListOfAssets = () => {
               />
             </div>
 
-            <PrimaryButton
-              title={"Add Asset"}
-              type={"submit"}
-              isLoading={isAddingAsset}
-              disabled={isAddingAsset}
-              externalStyles={"col-span-2"}
-            />
           </form>
         )}
         {modalMode === "edit" && (
-          <form
+          <form id="edit-asset-form"
             onSubmit={handleEditSubmit((data) =>
               editAsset({
                 ...data,
@@ -1771,19 +1823,12 @@ const ListOfAssets = () => {
               )}
             />
 
-            <PrimaryButton
-              title={"Update Asset"}
-              type={"submit"}
-              isLoading={isUpdateAsset}
-              disabled={isUpdateAsset}
-              externalStyles={"col-span-2"}
-            />
           </form>
         )}
         {modalMode === "view" && (
           <AssetDetailsView asset={selectedAsset} assignment deletion={canManageDeleted} />
         )}
-      </MuiModal>
+      </CommonManageModal>
       <ConfirmationModal
         open={Boolean(confirmationAction)}
         onClose={() => setConfirmationAction(null)}
@@ -1801,9 +1846,11 @@ const ListOfAssets = () => {
               : "Are you sure you want to delete this asset?"
         }
         confirmText={confirmationAction?.type === "restore" ? "Restore" : "Delete"}
+        confirmIcon={confirmationAction?.type === "restore" ? MdOutlineRestore : MdDeleteForever}
+        cancelIcon={MdClose}
         isLoading={pendingDelete || pendingRestore}
       />
-    </PageFrame>
+    </div>
   );
 };
 

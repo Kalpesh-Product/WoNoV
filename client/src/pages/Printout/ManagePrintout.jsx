@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   CircularProgress,
@@ -18,17 +18,15 @@ import dayjs from "dayjs";
 import { toast } from "sonner";
 import {
   MdCalendarToday,
+  MdClose,
   MdDeleteForever,
   MdOutlineRestore,
   MdOutlineRemoveRedEye,
 } from "react-icons/md";
-import AgTable from "../../components/AgTable";
+import YearWiseTable from "../../components/Tables/YearWiseTable";
 import ConfirmationModal from "../../components/ConfirmationModal";
 import DetalisFormatted from "../../components/DetalisFormatted";
-import MuiModal from "../../components/MuiModal";
-import PageFrame from "../../components/Pages/PageFrame";
-import PrimaryButton from "../../components/PrimaryButton";
-import SecondaryButton from "../../components/SecondaryButton";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import ThreeDotMenu from "../../components/ThreeDotMenu";
 import useAuth from "../../hooks/useAuth";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
@@ -40,6 +38,29 @@ const BIZNEST_COMPANY_ID = "6799f0cd6a01edbe1bc3fcea";
 const TECH_DEPARTMENT_ID = "6798ba9de469e809084e2494";
 
 const getId = (value) => (typeof value === "object" ? value?._id : value) || "";
+const getIdString = (value) => {
+  const id = getId(value);
+  return id ? String(id) : "";
+};
+
+const resolveOptionId = (value, options, getLabel) => {
+  if (!value || !Array.isArray(options)) return "";
+  const rawId = getId(value);
+  const rawLabel =
+    typeof value === "object"
+      ? getLabel(value)
+      : String(value).trim();
+  const normalizedLabel = String(rawLabel || "").trim().toLowerCase();
+  const match = options.find((option) => {
+    const optionId = getIdString(option);
+    const optionLabel = String(getLabel(option) || "").trim().toLowerCase();
+    return (
+      (rawId && optionId === String(rawId)) ||
+      (normalizedLabel && optionLabel === normalizedLabel)
+    );
+  });
+  return match ? getIdString(match) : "";
+};
 
 const joinName = (...parts) => parts.filter(Boolean).join(" ");
 
@@ -57,6 +78,44 @@ const getLocationName = (location, unit) =>
   location?.buildingName || unit?.building?.buildingName || "—";
 const getUnitName = (unit) => unit?.unitNo || unit?.unitName || "—";
 const getDepartmentName = (department) => department?.name || "—";
+
+const getBuildingCode = (buildingName) => {
+  const normalized = String(buildingName || "").trim().toLowerCase();
+  if (
+    normalized === "st" ||
+    normalized.includes("sunteck") ||
+    normalized.includes("kanaka")
+  ) {
+    return "ST";
+  }
+  if (
+    normalized === "dtc" ||
+    normalized.includes("dtc") ||
+    normalized.includes("dempo") ||
+    (normalized.includes("trade") && normalized.includes("centre"))
+  ) {
+    return "DTC";
+  }
+  return "";
+};
+
+const getBuildingCodeForRecord = (record) => {
+  const unitRecord = record?.unit || record;
+  const buildingCandidates = [
+    record?.location?.buildingName,
+    record?.location?.name,
+    record?.building?.buildingName,
+    record?.building?.name,
+    record?.buildingName,
+    unitRecord?.building?.buildingName,
+    unitRecord?.building?.name,
+    unitRecord?.buildingName,
+    unitRecord?.location?.buildingName,
+    unitRecord?.location?.name,
+    getLocationName(record?.location, unitRecord),
+  ];
+  return getBuildingCode(buildingCandidates.find((value) => value) || "");
+};
 
 const PERMANENT_DELETE_DEPARTMENTS = new Set([
   "top management",
@@ -109,6 +168,7 @@ const ManagePrintout = () => {
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [confirmationAction, setConfirmationAction] = useState(null);
+  const [activeUnitTab, setActiveUnitTab] = useState("all");
   const [dateRange, setDateRange] = useState([
     {
       startDate: dayjs().startOf("month").toDate(),
@@ -133,8 +193,9 @@ const ManagePrintout = () => {
 
   const selectedClient = watch("client");
   const selectedDepartment = watch("department");
+  const selectedRequestedBy = watch("requestedBy");
   const selectedLocation = watch("location");
-  const isBiznestClient = selectedClient === companyId;
+  const isBiznestClient = String(selectedClient || "") === String(companyId || "");
 
   const { data: printouts = [], isLoading: isPrintoutsLoading } = useQuery({
     queryKey: ["printouts", canPermanentlyDelete],
@@ -196,11 +257,54 @@ const ManagePrintout = () => {
     () =>
       employees.filter((employee) =>
         getEmployeeDepartments(employee).some(
-          (department) => department._id === selectedDepartment,
+          (department) =>
+            getIdString(department) === String(selectedDepartment || ""),
         ),
       ),
     [employees, selectedDepartment],
   );
+
+  useEffect(() => {
+    if (!isEditModalOpen || !selectedPrintout || !uniqueDepartments.length) {
+      return;
+    }
+    const departmentId = resolveOptionId(
+      selectedPrintout.department,
+      uniqueDepartments,
+      (department) => department?.name,
+    );
+    if (departmentId && String(selectedDepartment || "") !== departmentId) {
+      setValue("department", departmentId);
+    }
+  }, [
+    isEditModalOpen,
+    selectedPrintout,
+    uniqueDepartments,
+    selectedDepartment,
+    setValue,
+  ]);
+
+  useEffect(() => {
+    if (!isEditModalOpen || !selectedPrintout) return;
+    const options = isBiznestClient ? departmentEmployees : clientMembers;
+    if (!options.length) return;
+    const personId = resolveOptionId(
+      selectedPrintout.requestedBy,
+      options,
+      (person) => getUserName(person),
+    );
+    if (personId && String(selectedRequestedBy || "") !== personId) {
+      setValue("requestedBy", personId);
+    }
+  }, [
+    isEditModalOpen,
+    selectedPrintout,
+    isBiznestClient,
+    departmentEmployees,
+    clientMembers,
+    selectedRequestedBy,
+    setValue,
+  ]);
 
   const filteredClientCompanies = useMemo(() => {
     const seenNames = new Set();
@@ -219,6 +323,36 @@ const ManagePrintout = () => {
     });
   }, [clientCompanies]);
 
+  const getUnitTabLabel = (printout) => {
+    const unitRecord = printout?.unit || printout;
+    const building = getBuildingCodeForRecord(printout);
+    const unit = getUnitName(unitRecord).replace(
+      new RegExp(`^${building}\\s+`, "i"),
+      "",
+    );
+    return [building, unit]
+      .filter((value) => value && value !== "â€”")
+      .join(" ")
+      .trim() || "Unassigned";
+  };
+
+  const unitTabs = useMemo(() => {
+    const labels = Array.from(
+      new Set([
+        ...unitsData.map(getUnitTabLabel),
+        ...printouts.map(getUnitTabLabel),
+      ].filter(Boolean)),
+    ).sort((a, b) =>
+      a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }),
+    );
+    return [
+      { label: "All", value: "all" },
+      { label: "Dempo Trade Centre", value: "building:DTC" },
+      { label: "Sunteck Kanaka", value: "building:ST" },
+      ...labels.map((label) => ({ label, value: label })),
+    ];
+  }, [printouts, unitsData]);
+
   const filteredPrintouts = useMemo(() => {
     const startDate = dateRange[0]?.startDate
       ? dayjs(dateRange[0].startDate).startOf("day")
@@ -232,9 +366,21 @@ const ManagePrintout = () => {
       if (!takenAt.isValid()) return false;
       if (startDate && takenAt.isBefore(startDate)) return false;
       if (endDate && takenAt.isAfter(endDate)) return false;
+      const isBuildingTab = activeUnitTab.startsWith("building:");
+      const matchesActiveTab = isBuildingTab
+        ? getBuildingCodeForRecord(printout) === activeUnitTab.slice(9)
+        : getUnitTabLabel(printout) === activeUnitTab;
+      if (activeUnitTab !== "all" && !matchesActiveTab) {
+        return false;
+      }
       return true;
     });
-  }, [dateRange, printouts]);
+  }, [activeUnitTab, dateRange, printouts]);
+
+  const totalQuantity = useMemo(
+    () => filteredPrintouts.reduce((sum, printout) => sum + Number(printout.printoutCount || 0), 0),
+    [filteredPrintouts],
+  );
 
   const tableRows = useMemo(
     () =>
@@ -352,15 +498,15 @@ const ManagePrintout = () => {
     const takenAt = dayjs(rawPrintout.takenAt);
 
     reset({
-      takenBy: getId(rawPrintout.takenBy),
+      takenBy: getIdString(rawPrintout.takenBy),
       dateOfPrintout: takenAt.isValid() ? takenAt : dayjs(),
       timeOfPrintout: takenAt.isValid() ? takenAt : dayjs(),
       location:
-        getId(rawPrintout.location) || getId(rawPrintout.unit?.building),
-      unit: getId(rawPrintout.unit),
-      client: getId(rawPrintout.client),
-      requestedBy: getId(rawPrintout.requestedBy),
-      department: getId(rawPrintout.department),
+        getIdString(rawPrintout.location) || getIdString(rawPrintout.unit?.building),
+      unit: getIdString(rawPrintout.unit),
+      client: getIdString(rawPrintout.client),
+      requestedBy: getIdString(rawPrintout.requestedBy),
+      department: getIdString(rawPrintout.department),
       printoutCount: rawPrintout.printoutCount || "",
       remarks: rawPrintout.remark || "",
     });
@@ -427,15 +573,21 @@ const ManagePrintout = () => {
     delete: {
       title: "Delete Printout",
       message: "Are you sure you want to delete this printout entry?",
+      confirmText: "Delete",
+      confirmIcon: MdDeleteForever,
     },
     "permanent-delete": {
       title: "Permanently Delete Printout Item",
       message:
         "Are you sure you want to permanently delete this printout entry?",
+      confirmText: "Delete",
+      confirmIcon: MdDeleteForever,
     },
     restore: {
       title: "Restore Printout",
       message: "Are you sure you want to restore this printout entry?",
+      confirmText: "Restore",
+      confirmIcon: MdOutlineRestore,
     },
   }[confirmationAction?.type];
 
@@ -533,13 +685,15 @@ const ManagePrintout = () => {
   ];
 
   return (
-    <div className="p-4">
-      <PageFrame>
-        <div className="flex flex-col gap-4 pb-4">
-              <span className="text-title text-primary font-pmedium uppercase">
-                Manage Printout
+    <div className="min-w-0 w-full max-w-full p-4">
+          <YearWiseTable
+            containerClassName="meeting-reports-table book-meetings-table"
+            tableTitle="Manage Printout"
+            titleRightContent={
+              <span className="inline-flex min-w-[150px] items-center justify-center rounded-lg border border-blue-200 bg-blue-100 px-4 py-2 text-base font-pmedium uppercase text-blue-800">
+                Total Quantity : {totalQuantity}
               </span>
-          <AgTable
+            }
             toolbarDateControls={<>
               <div className="flex items-center gap-2">
                 <div className="whitespace-nowrap px-6 py-1 rounded-md border-primary border-[1px]">
@@ -576,10 +730,16 @@ const ManagePrintout = () => {
             />
           </Popover>
             </>}
-            showDateControls={false}
+            initialDateRange={dateRange[0]}
             data={tableRows}
             columns={columns}
             search
+            toolbarTabs={unitTabs}
+            activeToolbarTab={activeUnitTab}
+            onToolbarTabChange={setActiveUnitTab}
+            showMeetingUtilityActions
+            exportAllColumns
+            taskExportDateTimeFormatting
             loading={isPrintoutsLoading}
             tableHeight={500}
             getRowStyle={({ data }) =>
@@ -594,15 +754,16 @@ const ManagePrintout = () => {
             //hideFilter
             //hideTitle
             paginationPageSize={10}
-            //exportData
+            rowHeight={46}
           />
-        </div>
-      </PageFrame>
 
-      <MuiModal
+      <CommonManageModal
         open={isViewModalOpen}
         onClose={closeViewModal}
         title="Printout Details"
+        mode="view"
+        viewSectionTitle="Printout Details"
+        viewHeightClass="h-auto max-h-[86vh]"
       >
         <div className="flex flex-col gap-3">
           <DetalisFormatted
@@ -648,14 +809,20 @@ const ManagePrintout = () => {
           />
           <DetalisFormatted title="Remarks" detail={selectedPrintout?.remark} />
         </div>
-      </MuiModal>
+      </CommonManageModal>
 
-      <MuiModal
+      <CommonManageModal
         open={isEditModalOpen}
         onClose={closeEditModal}
         title="Edit Printout"
+        mode="edit"
+        formId="edit-printout-form"
+        formSectionTitle="Printout Details"
+        onReset={closeEditModal}
+        submitLabel="Save"
+        submitDisabled={isUpdatingPrintout}
       >
-        <form onSubmit={handleSubmit(updatePrintout)}>
+        <form id="edit-printout-form" onSubmit={handleSubmit(updatePrintout)}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <TextField
               size="small"
@@ -789,7 +956,7 @@ const ManagePrintout = () => {
                 >
                   <MenuItem value="">Select Department</MenuItem>
                   {uniqueDepartments.map((department) => (
-                    <MenuItem key={department._id} value={department._id}>
+                    <MenuItem key={department._id} value={getIdString(department)}>
                       {department.name}
                     </MenuItem>
                   ))}
@@ -822,7 +989,7 @@ const ManagePrintout = () => {
                   ) : null}
                   {isBiznestClient
                     ? departmentEmployees.map((employee) => (
-                        <MenuItem key={employee._id} value={employee._id}>
+                        <MenuItem key={employee._id} value={getIdString(employee)}>
                           {getUserName(employee)}
                         </MenuItem>
                       ))
@@ -834,7 +1001,7 @@ const ManagePrintout = () => {
                   ) : null}
                   {!isBiznestClient
                     ? clientMembers.map((member) => (
-                        <MenuItem key={member._id} value={member._id}>
+                        <MenuItem key={member._id} value={getIdString(member)}>
                           {member.employeeName}
                         </MenuItem>
                       ))
@@ -930,23 +1097,23 @@ const ManagePrintout = () => {
           </div>
           {/* </div> */}
 
-          <div className="flex items-center justify-center gap-4 mt-6">
-            <PrimaryButton
-              type="submit"
-              title="Save"
-              isLoading={isUpdatingPrintout}
-              disabled={isUpdatingPrintout}
-            />
-            <SecondaryButton handleSubmit={closeEditModal} title="Cancel" />
-          </div>
         </form>
-      </MuiModal>
+      </CommonManageModal>
 
       <ConfirmationModal
         open={Boolean(confirmationAction)}
         title={confirmationContent?.title}
         message={confirmationContent?.message}
-        confirmText="Yes"
+        viewSectionTitle={
+          confirmationAction?.type === "restore"
+            ? "Restore Confirmation"
+            : confirmationAction?.type === "permanent-delete"
+              ? "Permanently Delete Confirmation"
+              : "Delete Confirmation"
+        }
+        confirmText={confirmationContent?.confirmText}
+        confirmIcon={confirmationContent?.confirmIcon}
+        cancelIcon={MdClose}
         cancelText="No"
         isLoading={isDeletingPrintout || isRestoringPrintout}
         onClose={() => setConfirmationAction(null)}

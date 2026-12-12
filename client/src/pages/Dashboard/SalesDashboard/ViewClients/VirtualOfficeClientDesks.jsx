@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
 import AgTable from "../../../../components/AgTable";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 
 const VirtualOfficeClientDesks = () => {
@@ -46,12 +45,17 @@ const VirtualOfficeClientDesks = () => {
 
     return (
         <div className="w-full">
-            <PageFrame>
+                <>
                 <AgTable
+                    containerClassName="visitor-team-members-table"
                     loading={isLoading}
                     search
                     tableTitle={`${selectedClient?.clientName || "Client"} Desk Details`}
                     data={tableData}
+                    exportData
+                    exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+                    rowHeight={46}
+                    hideHeaderDivider
                     columns={[
                         { field: "srNo", headerName: "SR No", flex:2 },
                         { field: "openDesks", headerName: "Open Desks", flex: 2 },
@@ -61,7 +65,7 @@ const VirtualOfficeClientDesks = () => {
                         // { field: "channel", headerName: "Channel", flex: 1 },
                     ]}
                 />
-            </PageFrame>
+                </>
         </div>
     );
 };

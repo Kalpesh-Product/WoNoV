@@ -12,10 +12,10 @@ const TicketAttachments = ({ attachments = [], legacyImage = "" }) => {
 
   return (
     <div>
-      <div className="text-content flex w-full items-start">
-        <span className="w-[50%]">Attachments</span>
+      <div className="ticket-attachments-row">
+        <span>Attachments</span>
         <span>:</span>
-        <span className="text-content flex w-full flex-wrap items-start gap-2 pl-4">
+        <span className="ticket-attachments-list">
           {files.map((attachment, index) => {
             const name = attachment?.name || `Attachment ${index + 1}`;
             return (
@@ -33,7 +33,7 @@ const TicketAttachments = ({ attachments = [], legacyImage = "" }) => {
                 size="small"
                 variant="outlined"
                 color="primary"
-                sx={{ maxWidth: "100%" }}
+                sx={{ maxWidth: "100%", margin: 0 }}
               />
             );
           })}

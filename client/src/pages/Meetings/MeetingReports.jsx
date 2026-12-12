@@ -6,7 +6,14 @@ import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { toast } from "sonner";
 import MuiModal from "../../components/MuiModal";
 import ThreeDotMenu from "../../components/ThreeDotMenu";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { IoMdClose } from "react-icons/io";
+import {
+  MdOutlineBusinessCenter,
+  MdOutlineEventNote,
+  MdOutlineGroups,
+  MdOutlinePayments,
+  MdOutlineRemoveRedEye,
+} from "react-icons/md";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DetalisFormatted from "../../components/DetalisFormatted";
 import MeetingTimeDetails from "../../components/MeetingTimeDetails";
@@ -25,6 +32,18 @@ import {
   DEFAULT_PAGE_SIZE,
   PAGE_SIZE_OPTIONS,
 } from "../../constants/pagination";
+import { FormSection } from "../../components/Forms/FormLayout";
+
+const reportDetailRowsClass =
+  "[&>div>span>span:first-child]:!w-[48%] [&>div>span>span:first-child]:shrink-0 [&>div>span>span:last-child]:!pl-5";
+
+const MEETING_STATUS_TABS = [
+  { label: "All", value: "all" },
+  { label: "Upcoming", value: "upcoming" },
+  { label: "Ongoing", value: "ongoing" },
+  { label: "Completed", value: "completed" },
+  { label: "Cancel", value: "cancel" },
+];
 
 const MeetingReports = () => {
   const axios = useAxiosPrivate();
@@ -45,6 +64,7 @@ const MeetingReports = () => {
   });
   const [meetingSearch, setMeetingSearch] = useState("");
   const [debouncedMeetingSearch, setDebouncedMeetingSearch] = useState("");
+  const [activeStatusTab, setActiveStatusTab] = useState("all");
 
   useEffect(() => {
     const timeoutId = setTimeout(
@@ -57,6 +77,10 @@ const MeetingReports = () => {
 
   const handleMeetingSearchChange = useCallback((value) => {
     setMeetingSearch(value);
+    setPagination((current) => ({ ...current, page: 1 }));
+  }, []);
+  const handleMeetingStatusTabChange = useCallback((value) => {
+    setActiveStatusTab(value);
     setPagination((current) => ({ ...current, page: 1 }));
   }, []);
   const initialMeetingDateRange = useMemo(
@@ -121,6 +145,7 @@ const MeetingReports = () => {
       pagination.page,
       pagination.limit,
       debouncedMeetingSearch,
+      activeStatusTab,
     ],
     queryFn: async () => {
       try {
@@ -145,6 +170,8 @@ const MeetingReports = () => {
             page: pagination.page,
             limit: pagination.limit,
             search: debouncedMeetingSearch || undefined,
+            meetingStatusFilter:
+              activeStatusTab === "all" ? undefined : activeStatusTab,
           },
         });
         const responsePagination = response.data.pagination || response.data;
@@ -408,13 +435,13 @@ const MeetingReports = () => {
 
   return (
     <div className="flex flex-col gap-8 p-4">
-      <PageFrame>
+      <PageFrame className="!border-0 !p-0">
         <div>
           <YearWiseTable
               search={true}
-              exportData
               exportAllColumns
               taskExportDateTimeFormatting
+              showMeetingUtilityActions
               dateColumn={"date"}
               initialDateRange={meetingDateRange}
               onDateFilterChange={handleMeetingDateFilterChange}
@@ -530,6 +557,11 @@ const MeetingReports = () => {
                 }),
               ]}
               loading={isMeetingsPending && meetings.length === 0}
+              rowHeight={46}
+              toolbarTabs={MEETING_STATUS_TABS}
+              activeToolbarTab={activeStatusTab}
+              onToolbarTabChange={handleMeetingStatusTabChange}
+              containerClassName="meeting-reports-table"
               columns={meetingReportsColumn}
               serverPagination
               pageSizeOptions={PAGE_SIZE_OPTIONS}
@@ -556,193 +588,226 @@ const MeetingReports = () => {
       <MuiModal
         open={openModal}
         onClose={() => setOpenModal(false)}
-        title={"Meeting Details"}
+        hideHeader
+        widthClass="w-[min(94vw,650px)]"
+        contentClassName="flex min-h-0 flex-auto flex-col overflow-hidden p-0"
       >
         {!isMeetingsPending && selectedMeeting ? (
-          <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-1 gap-4 w-full">
-            {/* Section 1: Basic Info */}
-            <div className="font-bold">Basic Info</div>
-            <DetalisFormatted
-              title="Title"
-              detail={selectedMeeting?.subject || "N/A"}
-            />
-            <DetalisFormatted
-              title="Agenda"
-              detail={selectedMeeting?.agenda || "N/A"}
-            />
-            <DetalisFormatted
-              title="Date"
-              detail={formatMeetingDateRange(selectedMeeting)}
-            />
-            <MeetingTimeDetails
-              startTime={selectedMeeting?.startTime}
-              endTime={
-                selectedMeeting?.scheduledEndTime || selectedMeeting?.endTime
-              }
-              extendTime={selectedMeeting?.extendTime}
-              duration={getDisplayDuration(selectedMeeting)}
-              bookingSlots={selectedMeeting?.bookingSlots}
-            />
-            <DetalisFormatted
-              title="Status"
-              detail={selectedMeeting?.displayMeetingStatus || "N/A"}
-            />
-            <DetalisFormatted
-              title="Type"
-              detail={selectedMeeting?.meetingType || "N/A"}
-            />
-            <DetalisFormatted
-              title="Company"
-              detail={
-                selectedMeeting?.companyName ||
-                selectedMeeting?.company?.companyName ||
-                selectedMeeting?.client ||
-                selectedMeeting?.externalClient ||
-                "N/A"
-              }
-            />
-            <DetalisFormatted
-              title="Booking Period"
-              detail={selectedMeeting?.bookingPeriod || "Day"}
-            />
-            {selectedMeeting?.bookingSlotsDisplay && (
-              <DetalisFormatted
-                title="Booking Slots"
-                detail={selectedMeeting.bookingSlotsDisplay}
-              />
-            )}
-            {selectedMeeting?.meetingType === "Internal" && (
-              <DetalisFormatted
-                title="Credits Used"
-                detail={selectedMeeting.creditsUsed ?? 0}
-              />
-            )}
-            {selectedMeeting?.completedAt && (
-              <>
+          <div className="flex min-h-0 flex-auto flex-col border-t-4 border-[#1E3D73]">
+            <header className="flex shrink-0 items-center gap-3 border-b-2 border-[#c4c9d1] bg-white px-4 py-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
+                <MdOutlineEventNote aria-hidden="true" size={20} />
+              </div>
+              <h2 className="text-[1.5rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]">
+                Meeting Details
+              </h2>
+              <button
+                type="button"
+                aria-label="Close meeting details"
+                onClick={() => setOpenModal(false)}
+                className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
+              >
+                <IoMdClose size={19} />
+              </button>
+            </header>
+            <div className="grid min-h-0 w-full flex-auto auto-rows-max grid-cols-1 content-start gap-3 overflow-y-auto p-4">
+              <FormSection
+                title="Basic Information"
+                icon={MdOutlineEventNote}
+                bodyClassName={reportDetailRowsClass}
+                fullWidth
+              >
                 <DetalisFormatted
-                  title="Completed At"
-                  detail={dayjs(selectedMeeting.completedAt).format("DD-MM-YYYY hh:mm A")}
+                  title="Title"
+                  detail={selectedMeeting?.subject || "N/A"}
                 />
                 <DetalisFormatted
-                  title="Completed By"
-                  detail={selectedMeeting.completedBy || "N/A"}
-                />
-              </>
-            )}
-            {selectedMeeting?.reason && (
-              <DetalisFormatted
-                title="Cancellation Reason"
-                detail={selectedMeeting.reason}
-              />
-            )}
-
-            {/* Section 2: People Involved */}
-            <br />
-            <div className="font-bold">People Involved</div>
-            <DetalisFormatted
-              title="Participants"
-              detail={selectedMeeting?.participants || "N/A"}
-            />
-            <DetalisFormatted
-              title="Booked By"
-              detail={selectedMeeting?.bookedBy || "Unknown"}
-            />
-            <DetalisFormatted
-              title="Receptionist"
-              detail={selectedMeeting?.receptionist || "Unknown"}
-            />
-            <DetalisFormatted
-              title="Department"
-              detail={
-                Array.isArray(selectedMeeting?.department)
-                  ? selectedMeeting.department
-                      .map((item) => item.name)
-                      .filter(Boolean)
-                      .join(", ") || ""
-                  : selectedMeeting?.department || ""
-              }
-            />
-
-            {/* Section 3: Venue Details */}
-            <br />
-            <div className="font-bold">Venue Details</div>
-            <DetalisFormatted
-              title="Room"
-              detail={selectedMeeting?.roomName || "N/A"}
-            />
-            <DetalisFormatted
-              title="Location"
-              detail={selectedMeeting?.location || "N/A"}
-            />
-            <DetalisFormatted
-              title="Building"
-              detail={selectedMeeting?.buildingName || "N/A"}
-            />
-            <DetalisFormatted
-              title="Housekeeping Status"
-              detail={selectedMeeting?.housekeepingStatus || "N/A"}
-            />
-            {selectedMeeting?.housekeepingChecklistDisplay && (
-              <DetalisFormatted
-                title="Housekeeping Checklist"
-                detail={selectedMeeting.housekeepingChecklistDisplay}
-              />
-            )}
-
-            {/* Section 2: Payment Details */}
-            {selectedMeeting?.meetingType
-              ?.toLowerCase()
-              ?.includes("external") && (
-              <>
-                <br />
-                <div className="font-bold">Payment Details</div>
-                <DetalisFormatted
-                  title="Discount"
-                  detail={`INR ${inrFormat(
-                    selectedMeeting?.paymnetDiscountAmount,
-                  )}`}
+                  title="Agenda"
+                  detail={selectedMeeting?.agenda || "N/A"}
                 />
                 <DetalisFormatted
-                  title="Taxable Amount"
-                  detail={`INR ${inrFormat(selectedMeeting?.paymentBaseAmount)}`}
+                  title="Date"
+                  detail={formatMeetingDateRange(selectedMeeting)}
                 />
-                <DetalisFormatted
-                  title="GST Amount"
-                  detail={`INR ${inrFormat(selectedMeeting?.paymentGstAmount)}`}
-                />
-                <DetalisFormatted
-                  title="Total Amount"
-                  detail={`INR ${inrFormat(selectedMeeting?.paymentAmount)}`}
+                <MeetingTimeDetails
+                  startTime={selectedMeeting?.startTime}
+                  endTime={
+                    selectedMeeting?.scheduledEndTime ||
+                    selectedMeeting?.endTime
+                  }
+                  extendTime={selectedMeeting?.extendTime}
+                  duration={getDisplayDuration(selectedMeeting)}
+                  bookingSlots={selectedMeeting?.bookingSlots}
                 />
                 <DetalisFormatted
                   title="Status"
-                  detail={selectedMeeting?.paymentStatus === "Paid" || selectedMeeting?.paymentStatus === true ? "Paid" : "Unpaid"}
+                  detail={selectedMeeting?.displayMeetingStatus || "N/A"}
                 />
                 <DetalisFormatted
-                  title="Payment Mode"
-                  detail={selectedMeeting?.paymentMode || "N/A"}
+                  title="Type"
+                  detail={selectedMeeting?.meetingType || "N/A"}
                 />
                 <DetalisFormatted
-                  title="Payment Verification"
-                  detail={selectedMeeting?.paymentVerification || "N/A"}
+                  title="Company"
+                  detail={
+                    selectedMeeting?.companyName ||
+                    selectedMeeting?.company?.companyName ||
+                    selectedMeeting?.client ||
+                    selectedMeeting?.externalClient ||
+                    "N/A"
+                  }
                 />
-                {selectedMeeting?.paymentProofUrl && (
+                <DetalisFormatted
+                  title="Booking Period"
+                  detail={selectedMeeting?.bookingPeriod || "Day"}
+                />
+                {selectedMeeting?.bookingSlotsDisplay && (
                   <DetalisFormatted
-                    title="Payment Proof"
-                    detail={
-                      <a
-                        href={selectedMeeting.paymentProofUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-blue-600 underline"
-                      >
-                        View File
-                      </a>
-                    }
+                    title="Booking Slots"
+                    detail={selectedMeeting.bookingSlotsDisplay}
                   />
                 )}
-              </>
-            )}
+                {selectedMeeting?.meetingType === "Internal" && (
+                  <DetalisFormatted
+                    title="Credits Used"
+                    detail={selectedMeeting.creditsUsed ?? 0}
+                  />
+                )}
+                {selectedMeeting?.reason && (
+                  <DetalisFormatted
+                    title="Cancellation Reason"
+                    detail={selectedMeeting.reason}
+                  />
+                )}
+              </FormSection>
+
+              <FormSection
+                title="People Involved"
+                icon={MdOutlineGroups}
+                bodyClassName={reportDetailRowsClass}
+                fullWidth
+              >
+                <DetalisFormatted
+                  title="Participants"
+                  detail={selectedMeeting?.participants || "N/A"}
+                />
+                <DetalisFormatted
+                  title="Booked By"
+                  detail={selectedMeeting?.bookedBy || "Unknown"}
+                />
+                <DetalisFormatted
+                  title="Receptionist"
+                  detail={selectedMeeting?.receptionist || "Unknown"}
+                />
+                <DetalisFormatted
+                  title="Department"
+                  detail={
+                    Array.isArray(selectedMeeting?.department)
+                      ? selectedMeeting.department
+                          .map((item) => item.name)
+                          .filter(Boolean)
+                          .join(", ") || ""
+                      : selectedMeeting?.department || ""
+                  }
+                />
+              </FormSection>
+
+              <FormSection
+                title="Venue Details"
+                icon={MdOutlineBusinessCenter}
+                bodyClassName={reportDetailRowsClass}
+                fullWidth
+              >
+                <DetalisFormatted
+                  title="Room"
+                  detail={selectedMeeting?.roomName || "N/A"}
+                />
+                <DetalisFormatted
+                  title="Location"
+                  detail={selectedMeeting?.location || "N/A"}
+                />
+                <DetalisFormatted
+                  title="Building"
+                  detail={selectedMeeting?.buildingName || "N/A"}
+                />
+                <DetalisFormatted
+                  title="Housekeeping Status"
+                  detail={selectedMeeting?.housekeepingStatus || "N/A"}
+                />
+                <DetalisFormatted
+                  title="Housekeeping Checklist"
+                  detail={
+                    selectedMeeting?.housekeepingChecklistDisplay || "N/A"
+                  }
+                />
+              </FormSection>
+
+              {selectedMeeting?.meetingType
+                ?.toLowerCase()
+                ?.includes("external") && (
+                <FormSection
+                  title="Payment Details"
+                  icon={MdOutlinePayments}
+                  bodyClassName={reportDetailRowsClass}
+                  fullWidth
+                >
+                  <DetalisFormatted
+                    title="Discount"
+                    detail={`INR ${inrFormat(
+                      selectedMeeting?.paymnetDiscountAmount,
+                    )}`}
+                  />
+                  <DetalisFormatted
+                    title="Taxable Amount"
+                    detail={`INR ${inrFormat(
+                      selectedMeeting?.paymentBaseAmount,
+                    )}`}
+                  />
+                  <DetalisFormatted
+                    title="GST Amount"
+                    detail={`INR ${inrFormat(
+                      selectedMeeting?.paymentGstAmount,
+                    )}`}
+                  />
+                  <DetalisFormatted
+                    title="Total Amount"
+                    detail={`INR ${inrFormat(selectedMeeting?.paymentAmount)}`}
+                  />
+                  <DetalisFormatted
+                    title="Status"
+                    detail={
+                      selectedMeeting?.paymentStatus === "Paid" ||
+                      selectedMeeting?.paymentStatus === true
+                        ? "Paid"
+                        : "Unpaid"
+                    }
+                  />
+                  <DetalisFormatted
+                    title="Payment Mode"
+                    detail={selectedMeeting?.paymentMode || "N/A"}
+                  />
+                  <DetalisFormatted
+                    title="Payment Verification"
+                    detail={selectedMeeting?.paymentVerification || "N/A"}
+                  />
+                  {selectedMeeting?.paymentProofUrl && (
+                    <DetalisFormatted
+                      title="Payment Proof"
+                      detail={
+                        <a
+                          href={selectedMeeting.paymentProofUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-600 underline"
+                        >
+                          View File
+                        </a>
+                      }
+                    />
+                  )}
+                </FormSection>
+              )}
+            </div>
           </div>
         ) : (
           <CircularProgress />

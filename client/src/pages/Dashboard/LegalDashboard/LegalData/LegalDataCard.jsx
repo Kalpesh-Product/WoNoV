@@ -29,6 +29,7 @@ const LegalDataCard = () => {
     <TabLayout
       basePath="/app/dashboard/legal-dashboard/data"
       defaultTabPath="asset-list"
+      contentClassName="pt-8 pb-4"
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("vendor/")}
     />

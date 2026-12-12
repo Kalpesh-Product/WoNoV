@@ -25,6 +25,9 @@ import {
   getMeetingDisplayStatus,
   getNormalizedMeetingDisplayStatus,
 } from "../utils/meetingStatus";
+import { FormSection } from "../components/Forms/FormLayout";
+import PageFrame from "../components/Pages/PageFrame";
+import { MdCalendarMonth, MdFilterList, MdToday } from "react-icons/md";
 
 const MAIN_FILTERS = ["holiday", "event", "meeting"];
 const MEETING_STATUS_FILTERS = [
@@ -337,20 +340,18 @@ const Calender = () => {
     });
   };
 
- console.log("selected : ", visibleEvents);
   return (
-    <div className="flex w-[70%] md:w-full">
-      {!isMeetingsLoading && !isEventsPending ? (
-        <div className="flex-1 p-4 bg-white">
-          <div className="flex gap-4 relative w-full">
-            <div className="flex flex-col gap-4 w-[25%]">
-              <div className="border-2 border-gray-300  rounded-md">
-                <div className="w-full flex justify-start border-b-default border-borderGray p-2">
-                  <span className="text-content font-bold uppercase">
-                    Event Filters
-                  </span>
-                </div>
-                <div className="text-content">
+    <div className="p-4">
+      <PageFrame className="bg-white !border-0 !p-0 !shadow-none">
+        {!isMeetingsLoading && !isEventsPending ? (
+          <>
+          <div className="relative grid w-full grid-cols-1 items-start gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
+            <div className="flex min-w-0 flex-col gap-4">
+              <FormSection
+                title="Event Filters"
+                icon={MdFilterList}
+                bodyClassName="!gap-0 !p-2 text-content"
+              >
                   {MAIN_FILTERS.map((type, sectionIndex) => (
                     <div
                       key={type}
@@ -466,15 +467,14 @@ const Calender = () => {
                       )}
                     </div>
                   ))}
-                </div>
-              </div>
+              </FormSection>
 
-              <div className="border-2 border-gray-300  rounded-md">
-                <div className="mb-2 text-content font-bold uppercase border-b-default border-borderGray p-2">
-                  <span>Today's Schedule</span>
-                </div>
-
-                <div className="px-2">
+              <FormSection
+                title="Today's Schedule"
+                icon={MdToday}
+                bodyClassName="!block !p-3"
+              >
+                <div>
                   {todaysEvents.length > 0 ? (
                     todaysEvents.map((event, index) => {
                       const type = normalize(event.extendedProps.type);
@@ -513,33 +513,40 @@ const Calender = () => {
                     <span>No events today.</span>
                   )}
                 </div>
+              </FormSection>
+            </div>
+            <FormSection
+              title="Calendar"
+              icon={MdCalendarMonth}
+              className="meeting-calendar-card"
+              bodyClassName="relative !block !p-3"
+            >
+              <div className="meeting-calendar">
+                <FullCalendar
+                  allDayText="All Day"
+                  headerToolbar={{
+                    left: "today",
+                    center: "prev title next",
+                    right: "dayGridMonth,timeGridWeek,timeGridDay",
+                  }}
+                  dayMaxEvents={2}
+                  eventDisplay="block"
+                  eventContent={(meeting) => (
+                    <span className="text-content">{meeting.event.title}</span>
+                  )}
+                  eventClick={handleEventClick}
+                  contentHeight={520}
+                  plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+                  initialView="dayGridMonth"
+                  datesSet={(dateInfo) =>
+                    setCalendarRange(
+                      getMonthRange(dayjs(dateInfo.view.calendar.getDate())),
+                    )
+                  }
+                  events={visibleEvents}
+                />
               </div>
-            </div>
-            <div className="w-full h-full overflow-y-auto">
-              <FullCalendar
-                allDayText="All Day"
-                headerToolbar={{
-                  left: "today",
-                  center: "prev title next",
-                  right: "dayGridMonth,timeGridWeek,timeGridDay",
-                }}
-                dayMaxEvents={2}
-                eventDisplay="block"
-                eventContent={(meeting) => (
-                  <span className="text-content">{meeting.event.title}</span>
-                )}
-                eventClick={handleEventClick}
-                contentHeight={520}
-                plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-                initialView="dayGridMonth"
-                datesSet={(dateInfo) =>
-                  setCalendarRange(
-                    getMonthRange(dayjs(dateInfo.view.calendar.getDate())),
-                  )
-                }
-                events={visibleEvents}
-              />
-            </div>
+            </FormSection>
           </div>
 
           <MuiModal
@@ -771,10 +778,13 @@ const Calender = () => {
               </div>
             )}
           </MuiModal>
-        </div>
+          </>
       ) : (
-        <CircularProgress color="#1E3D73" size={15} />
+          <div className="flex min-h-[560px] items-center justify-center">
+            <CircularProgress color="#1E3D73" size={36} />
+          </div>
       )}
+      </PageFrame>
     </div>
   );
 };

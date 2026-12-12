@@ -210,6 +210,7 @@ async function fetchVisitors(req, res, next) {
       search: req.query?.search,
       searchContext: req.query?.searchContext,
       visitScope: req.query?.visitScope,
+      visitStatus: req.query?.visitStatus,
       multipleVisits: req.query?.multipleVisits === "true",
       includeVisitCounts: req.query?.includeVisitCounts === "true",
       uniqueByVisitor: req.query?.uniqueByVisitor === "true",

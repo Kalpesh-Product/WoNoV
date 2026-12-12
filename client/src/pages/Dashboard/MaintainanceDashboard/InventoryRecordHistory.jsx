@@ -4,8 +4,8 @@ import { useLocation, useParams } from "react-router-dom";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import usePageDepartment from "../../../hooks/usePageDepartment";
 import AgTable from "../../../components/AgTable";
-import PageFrame from "../../../components/Pages/PageFrame";
-import MuiModal from "../../../components/MuiModal";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../components/Forms/FormLayout";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import ConfirmationModal from "../../../components/ConfirmationModal";
 import { inrFormat } from "../../../utils/currencyFormat";
@@ -13,7 +13,10 @@ import formatDateTime from "../../../utils/formatDateTime";
 import { queryClient } from "../../../main";
 import { toast } from "sonner";
 import {
+  MdClose,
   MdDeleteForever,
+  MdInventory2,
+  MdOutlineCategory,
   MdOutlineRemoveRedEye,
   MdOutlineRestore,
 } from "react-icons/md";
@@ -786,8 +789,10 @@ const InventoryRecordHistory = () => {
 
   return (
     <>
-      <PageFrame>
         <AgTable
+          containerClassName="meeting-reports-table book-meetings-table -mt-6"
+          searchAlignment="left"
+          titleDivider
           loading={isInventoryLoading}
           data={paginatedHistoryRows}
           columns={columns}
@@ -824,20 +829,24 @@ const InventoryRecordHistory = () => {
           }
           // hideFilter
           exportData
+          exportButtonVariant="light"
         />
-      </PageFrame>
 
-      <MuiModal
+      <CommonManageModal
         open={isViewModalOpen}
         onClose={() => setIsViewModalOpen(false)}
+        mode="view"
+        headerIcon={MdOutlineRemoveRedEye}
+        sectionIcon={MdOutlineRemoveRedEye}
+        viewHeightClass="h-auto max-h-[88vh]"
+        viewWidthClass="w-[min(94vw,620px)]"
+        viewContentClassName="!p-3"
         title="View Details"
       >
         {selectedAsset &&
           (isOverallInventoryHistoryRoute ? (
-            <div className="px-2 py-4 space-y-8">
-              <div>
-                <div className="font-bold mb-4">Item Information</div>
-                <div className="space-y-4">
+            <div className="space-y-3">
+              <FormSection title="Item Information" icon={MdInventory2} fullWidth bodyClassName="!block !p-4 !space-y-1">
                   <DetalisFormatted
                     title="Item Name"
                     detail={selectedAsset.itemName || "N/A"}
@@ -863,12 +872,9 @@ const InventoryRecordHistory = () => {
                     title="Date"
                     detail={formatDateTime(selectedAsset.rawDateTime)}
                   />
-                </div>
-              </div>
+              </FormSection>
 
-              <div>
-                <div className="font-bold mb-4">Inventory Units</div>
-                <div className="space-y-4">
+              <FormSection title="Inventory Units" icon={MdOutlineCategory} fullWidth bodyClassName="!block !p-4 !space-y-1">
                   <DetalisFormatted
                     title="Opening Units"
                     detail={
@@ -912,12 +918,9 @@ const InventoryRecordHistory = () => {
                       "0"
                     }
                   />
-                </div>
-              </div>
+              </FormSection>
 
-              <div>
-                <div className="font-bold mb-4">Inventory Value</div>
-                <div className="space-y-4">
+              <FormSection title="Inventory Value" icon={MdInventory2} fullWidth bodyClassName="!block !p-4 !space-y-1">
                   <DetalisFormatted
                     title="Opening Value"
                     detail={`INR ${
@@ -930,14 +933,9 @@ const InventoryRecordHistory = () => {
                       inrFormat(selectedAsset.newPurchaseInventoryValue) ?? "N/A"
                     }`}
                   />
-                </div>
-              </div>
+              </FormSection>
 
-              <div>
-                <div className="font-bold mb-4">
-                  Consumption &amp; Added Value
-                </div>
-                <div className="space-y-4">
+              <FormSection title="Consumption & Added Value" icon={MdOutlineCategory} fullWidth bodyClassName="!block !p-4 !space-y-1">
                   <DetalisFormatted
                     title="Consumed Value"
                     detail={inrFormat(
@@ -948,12 +946,9 @@ const InventoryRecordHistory = () => {
                     title="Added Value"
                     detail={inrFormat(getHistoryAddedValue(selectedAsset))}
                   />
-                </div>
-              </div>
+              </FormSection>
 
-              <div>
-                <div className="font-bold mb-4">Inventory Assigned By</div>
-                <div className="space-y-4">
+              <FormSection title="Inventory Assigned By" icon={MdInventory2} fullWidth bodyClassName="!block !p-4 !space-y-1">
                   <DetalisFormatted
                     title="Assign Unit"
                     detail={selectedAsset.unitNo || "N/A"}
@@ -962,25 +957,22 @@ const InventoryRecordHistory = () => {
                     title="Name"
                     detail={selectedAsset.addedByName || "N/A"}
                   />
-                </div>
-              </div>
+              </FormSection>
 
               {selectedAsset.isDeleted && (
-                <div>
-                  <div className="font-bold mb-4">Inventory Deleted By</div>
-                  <div className="space-y-4">
+                <FormSection title="Inventory Deleted By" icon={MdOutlineCategory} fullWidth bodyClassName="!block !p-4 !space-y-1">
                     <DetalisFormatted
                       title="Name"
                       detail={selectedAsset.deletedByName || "N/A"}
                     />
-                  </div>
-                </div>
+                </FormSection>
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-1 gap-3 px-2 py-4">
+            <div className="space-y-3">
+              <FormSection title="Item Information" icon={MdInventory2} fullWidth bodyClassName="!block !p-4 !space-y-1">
               {selectedAsset.image && (
-                <div className="col-span-2 flex justify-center">
+                <div className="mb-4 flex justify-center">
                   <img
                     src={selectedAsset.image}
                     alt="Asset"
@@ -988,7 +980,6 @@ const InventoryRecordHistory = () => {
                   />
                 </div>
               )}
-              <div className="font-bold">Item Information</div>
               <DetalisFormatted
                 title="Item Name"
                 detail={selectedAsset.itemName || "N/A"}
@@ -1017,9 +1008,8 @@ const InventoryRecordHistory = () => {
                 title="Unit"
                 detail={selectedAsset.unitNo || "N/A"}
               />
-              <br />
-
-              <div className="font-bold">Inventory Units</div>
+              </FormSection>
+              <FormSection title="Inventory Units" icon={MdOutlineCategory} fullWidth bodyClassName="!block !p-4 !space-y-1">
               <DetalisFormatted
                 title="New Assigned Unit"
                 detail={getUnitAssignedDisplayValue(selectedAsset)}
@@ -1050,25 +1040,24 @@ const InventoryRecordHistory = () => {
                   "0"
                 }
               />
-              <br />
-              <div className="font-bold">Inventory Consumed By</div>
+              </FormSection>
+              <FormSection title="Inventory Consumed By" icon={MdInventory2} fullWidth bodyClassName="!block !p-4 !space-y-1">
               <DetalisFormatted
                 title="Name"
                 detail={selectedAsset.addedByName || "N/A"}
               />
+              </FormSection>
               {selectedAsset.isDeleted && (
-                <>
-                  <br />
-                  <div className="font-bold">Inventory Deleted By</div>
+                <FormSection title="Inventory Deleted By" icon={MdOutlineCategory} fullWidth bodyClassName="!block !p-4 !space-y-1">
                   <DetalisFormatted
                     title="Name"
                     detail={selectedAsset.deletedByName || "N/A"}
                   />
-                </>
+                </FormSection>
               )}
             </div>
           ))}
-      </MuiModal>
+      </CommonManageModal>
 
       <ConfirmationModal
         open={Boolean(inventoryAction)}
@@ -1092,6 +1081,9 @@ const InventoryRecordHistory = () => {
               ? "Are you sure you want to permanently delete this inventory record?"
               : "Are you sure you want to delete this inventory record?"
         }
+        confirmText={inventoryAction?.type === "restore" ? "Restore" : "Delete"}
+        confirmIcon={inventoryAction?.type === "restore" ? MdOutlineRestore : MdDeleteForever}
+        cancelIcon={MdClose}
         isLoading={isDeletingInventory || isRestoringInventory}
       />
     </>

@@ -59,6 +59,7 @@ const AdminData = () => {
    <TabLayout
       basePath="/app/dashboard/admin-dashboard/data"
       defaultTabPath="electricity-expenses"
+      contentClassName="pt-8 pb-4"
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("electricity-expenses/")}
       hideTabsOnPaths={["vendor/"]}

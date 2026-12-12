@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Chip } from "@mui/material";
+import { Chip, MenuItem, TextField } from "@mui/material";
+import { CancelOutlined, CheckCircleOutline, DescriptionOutlined } from "@mui/icons-material";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
 import dayjs from "dayjs";
-import PageFrame from "./PageFrame";
 import YearWiseTable from "../Tables/YearWiseTable";
+import SummaryCards from "../SummaryCards";
+import CommonManageModal from "../Forms/CommonManageModal";
 import DetalisFormatted from "../DetalisFormatted";
-import MuiModal from "../MuiModal";
 import PaidAmountHistory from "../PaidAmountHistory";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import usePageDepartment from "../../hooks/usePageDepartment";
@@ -15,6 +16,8 @@ import humanDate from "../../utils/humanDateForamt";
 
 const DepartmentBudgetHistory = () => {
   const [viewDetails, setViewDetails] = useState(null);
+  const [selectedStatus, setSelectedStatus] = useState("All");
+  const [selectedDateRange, setSelectedDateRange] = useState(null);
   const axios = useAxiosPrivate();
   const department = usePageDepartment();
   const departmentTitle = department?.name || "Department";
@@ -108,7 +111,7 @@ const DepartmentBudgetHistory = () => {
     },
   ];
 
-  const tableData = budgetHistory
+  const allTableData = budgetHistory
     .filter((item) => {
       const hasBudgetShape =
         item?.expanseName || item?.expanseType || item?.projectedAmount;
@@ -149,8 +152,85 @@ const DepartmentBudgetHistory = () => {
       };
     });
 
+  const tableData = allTableData.filter(
+    (item) => {
+      if (selectedStatus === "All") return true;
+      if (selectedStatus === "Paid") return item.financeAmountRaw > 0;
+      if (selectedStatus === "Unpaid") return item.financeAmountRaw <= 0;
+      return String(item.status || "").toLowerCase() === selectedStatus.toLowerCase();
+    },
+  );
+
+  const handleDateFilterChange = useCallback(({ selectedRange }) => {
+    setSelectedDateRange((currentRange) => {
+      if (!selectedRange) return currentRange;
+      const currentStart = dayjs(currentRange?.startDate).valueOf();
+      const currentEnd = dayjs(currentRange?.endDate).valueOf();
+      const nextStart = dayjs(selectedRange.startDate).valueOf();
+      const nextEnd = dayjs(selectedRange.endDate).valueOf();
+      return currentStart === nextStart && currentEnd === nextEnd
+        ? currentRange
+        : selectedRange;
+    });
+  }, []);
+
+  const budgetSummaryCards = useMemo(() => {
+    const start = dayjs(selectedDateRange?.startDate).startOf("day");
+    const end = dayjs(selectedDateRange?.endDate).endOf("day");
+    const monthRows = selectedDateRange
+      ? tableData.filter((item) => {
+          const dueDate = dayjs(item?.dueDateRaw);
+          return (
+            dueDate.isValid() &&
+            !dueDate.isBefore(start) &&
+            !dueDate.isAfter(end)
+          );
+        })
+      : tableData;
+    const approvedCount = monthRows.filter(
+      (item) => String(item.status || "").toLowerCase() === "approved",
+    ).length;
+    const rejectedCount = monthRows.filter(
+      (item) => String(item.status || "").toLowerCase() === "rejected",
+    ).length;
+    const monthLabel = selectedDateRange
+      ? start.format("MMMM YYYY")
+      : "Selected Month";
+
+    return [
+      {
+        id: "budget-history-total-items",
+        label: "Total Item",
+        value: monthRows.length,
+        subtitle: `Budget Items In ${monthLabel}`,
+        icon: DescriptionOutlined,
+        color: "#1E3D73",
+        iconBackground: "#eaf0ff",
+      },
+      {
+        id: "budget-history-approved-items",
+        label: "Total Approved Item",
+        value: approvedCount,
+        subtitle: `Approved In ${monthLabel}`,
+        icon: CheckCircleOutline,
+        color: "#1E3D73",
+        iconBackground: "#eaf0ff",
+      },
+      {
+        id: "budget-history-rejected-items",
+        label: "Total Rejected Item",
+        value: rejectedCount,
+        subtitle: `Rejected In ${monthLabel}`,
+        icon: CancelOutlined,
+        color: "#1E3D73",
+        iconBackground: "#eaf0ff",
+      },
+    ];
+  }, [tableData, selectedDateRange]);
+
   return (
-    <PageFrame>
+    <div className="flex w-full flex-col gap-8">
+      <SummaryCards cards={budgetSummaryCards} columns={3} className="mt-6" />
       <YearWiseTable
         data={tableData}
         columns={columns}
@@ -160,16 +240,39 @@ const DepartmentBudgetHistory = () => {
         tableHeight={450}
         loading={isBudgetLoading}
         exportData
+        exportButtonVariant="light"
+        searchAlignment="left"
+        titleDivider
+        containerClassName="meeting-reports-table book-meetings-table"
+        onDateFilterChange={handleDateFilterChange}
+        toolbarActions={
+          <TextField
+            select
+            size="small"
+            label="Select Filter"
+            value={selectedStatus}
+            onChange={(event) => setSelectedStatus(event.target.value)}
+            className="table-toolbar-filter-select shrink-0"
+            sx={{ width: 170, backgroundColor: "#fff" }}
+          >
+            {["All", "Approved", "Rejected", "Paid", "Unpaid"].map((status) => (
+              <MenuItem key={status} value={status}>
+                {status}
+              </MenuItem>
+            ))}
+          </TextField>
+        }
       />
       {viewDetails && (
-        <MuiModal
+        <CommonManageModal
           open={Boolean(viewDetails)}
           onClose={() => setViewDetails(null)}
-          title={
-            <span className="text-subtitle font-pmedium text-primary my-4 uppercase">
-              Budget Details
-            </span>
-          }
+          title="Budget Details"
+          mode="view"
+          headerIcon={MdOutlineRemoveRedEye}
+          viewSectionTitle="Budget Information"
+          viewWidthClass="w-[min(94vw,768px)]"
+          viewHeightClass="h-auto max-h-[86vh]"
         >
           <div className="space-y-3">
             <DetalisFormatted title="Sr No" detail={viewDetails.srNo} />
@@ -192,9 +295,9 @@ const DepartmentBudgetHistory = () => {
             <DetalisFormatted title="Due Date" detail={viewDetails.dueDate || "-"} />
             <DetalisFormatted title="Approval Status" detail={viewDetails.status || "-"} />
           </div>
-        </MuiModal>
+        </CommonManageModal>
       )}
-    </PageFrame>
+    </div>
   );
 };
 

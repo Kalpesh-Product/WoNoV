@@ -54,6 +54,7 @@ const tabs = [
      <TabLayout
       basePath="/app/dashboard/admin-dashboard/mix-bag/housekeeping-members"
       defaultTabPath="internal-visitors"
+      contentClassName="pt-8 pb-4"
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("internal-visitors/")}
     />

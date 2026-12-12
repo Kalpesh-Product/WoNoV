@@ -39,10 +39,13 @@ const tabs = [
   const activeTab = tabs.findIndex((tab) =>
     location.pathname.includes(tab.path)
   );
+  const isNestedClientRoute = location.pathname.includes("client-members-data/");
   return (
      <TabLayout
       basePath="/app/dashboard/admin-dashboard/mix-bag/client-members"
       defaultTabPath="client-members-data"
+      containerClassName={isNestedClientRoute ? "px-4 py-0" : "p-4"}
+      contentClassName={isNestedClientRoute ? "pt-4" : "pt-8 pb-4"}
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("client-members-data/")}
     />

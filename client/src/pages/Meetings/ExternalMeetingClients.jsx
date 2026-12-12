@@ -5,16 +5,13 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Delete } from "@mui/icons-material";
+import { Check, Delete, Replay } from "@mui/icons-material";
 import {
   Button,
-  Chip,
-  Box,
-  TextField,
   Checkbox,
-  List,
-  ListItem,
+  Chip,
   IconButton,
+  TextField,
   AvatarGroup,
   Avatar,
   MenuItem,
@@ -25,10 +22,18 @@ import { queryClient } from "../../main";
 import MuiModal from "../../components/MuiModal";
 import PrimaryButton from "../../components/PrimaryButton";
 import ThreeDotMenu from "../../components/ThreeDotMenu";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { IoMdClose } from "react-icons/io";
+import {
+  MdOutlineBusinessCenter,
+  MdOutlineEventNote,
+  MdOutlineGroups,
+  MdOutlinePayments,
+  MdOutlineRemoveRedEye,
+} from "react-icons/md";
 import DetalisFormatted from "../../components/DetalisFormatted";
 import MeetingTimeDetails from "../../components/MeetingTimeDetails";
 import { formatMeetingDateRange } from "../../utils/formatMeetingDateRange";
+import { FormSection } from "../../components/Forms/FormLayout";
 import { Controller, useForm } from "react-hook-form";
 import humanDate from "../../utils/humanDateForamt";
 import humanTime from "../../utils/humanTime";
@@ -38,7 +43,6 @@ import MeetingPaymentChip from "./MeetingPaymentChip";
 import MeetingPaymentModal from "./MeetingPaymentModal";
 import { inrFormat } from "../../utils/currencyFormat";
 import { getMeetingDisplayStatus } from "../../utils/meetingStatus";
-import PageFrame from "../../components/Pages/PageFrame";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
 import usePageDepartment from "../../hooks/usePageDepartment";
 import useAuth from "../../hooks/useAuth";
@@ -48,6 +52,18 @@ import {
   DEFAULT_PAGE_SIZE,
   PAGE_SIZE_OPTIONS,
 } from "../../constants/pagination";
+import SummaryCards, { BOOKING_SUMMARY_ICONS } from "../../components/SummaryCards";
+
+const externalDetailRowsClass =
+  "[&>div>span>span:first-child]:!w-[48%] [&>div>span>span:first-child]:shrink-0 [&>div>span>span:last-child]:!pl-5";
+
+const MEETING_STATUS_TABS = [
+  { label: "All", value: "all" },
+  { label: "Upcoming", value: "upcoming" },
+  { label: "Ongoing", value: "ongoing" },
+  { label: "Completed", value: "completed" },
+  { label: "Cancel", value: "cancel" },
+];
 
 const refreshMeetingQueries = () => {
   queryClient.invalidateQueries({
@@ -58,6 +74,7 @@ const refreshMeetingQueries = () => {
     queryKey: ["meetings", "external-meetings"],
     exact: false,
   });
+  queryClient.invalidateQueries({ queryKey: ["meetings-revenue"] });
 };
 
 const ExternalMeetingCLients = ({ financeView = false }) => {
@@ -78,6 +95,7 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
     limit: DEFAULT_PAGE_SIZE,
     total: 0,
   });
+  const [activeStatusTab, setActiveStatusTab] = useState("all");
   const [meetingSearch, setMeetingSearch] = useState("");
   const [debouncedMeetingSearch, setDebouncedMeetingSearch] = useState("");
 
@@ -93,6 +111,20 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
     setMeetingSearch(value);
     setPagination((current) => ({ ...current, page: 1 }));
   }, []);
+  const handleMeetingStatusTabChange = useCallback((value) => {
+    setActiveStatusTab(value);
+    setPagination((current) => ({ ...current, page: 1 }));
+  }, []);
+  const handleBookRoom = useCallback(() => {
+    const isSalesMeetingRoom = window.location.pathname.includes(
+      "/dashboard/sales-dashboard/meeting-room/",
+    );
+    navigate(
+      isSalesMeetingRoom
+        ? "/app/dashboard/sales-dashboard/meeting-room/book-meeting"
+        : "/app/meetings/book-meeting",
+    );
+  }, [navigate]);
   const initialMeetingDateRange = useMemo(
     () => ({
       startDate: dayjs().startOf("month").toDate(),
@@ -140,11 +172,6 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
   const isFinanceDepartmentUser = departmentNames.some(
     (deptName) => deptName?.toLowerCase() === "finance",
   );
-  const meetingCompletionFilter = isFinance || isFinanceDepartmentUser
-    ? isTechDepartment
-      ? "true"
-      : "false"
-    : "include-unpaid-completed";
   const [currentTime, setCurrentTime] = useState(() =>
     dayjs().second(0).millisecond(0),
   );
@@ -172,10 +199,6 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
   );
   const hasSpecialEditWindowAccess = isAdminTimingUser || canEditMeetingDate;
   const isAdminTimingRestrictedUser = isAdminTimingUser;
-  const shouldShowExportButton = location.pathname.includes(
-    "/app/dashboard/finance-dashboard/mix-bag/manage-meetings/external-clients",
-  );
-
   const statusColors = {
     Upcoming: { bg: "#E3F2FD", text: "#1565C0" }, // Light Blue
     Ongoing: { bg: "#FFF3E0", text: "#E65100" }, // Light Orange
@@ -265,16 +288,17 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
           pagination.page,
           pagination.limit,
           debouncedMeetingSearch,
+          activeStatusTab,
         ]
       : [
           "meetings",
           "external-meetings",
           meetingFilters.startDate,
           meetingFilters.endDate,
-          meetingCompletionFilter,
           pagination.page,
           pagination.limit,
           debouncedMeetingSearch,
+          activeStatusTab,
         ],
     placeholderData: keepPreviousData,
     queryFn: async () => {
@@ -288,12 +312,13 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
               limit: pagination.limit,
               search: debouncedMeetingSearch || undefined,
               searchContext: "external-table",
+              meetingStatusFilter: activeStatusTab === "all" ? undefined : activeStatusTab,
             }
           : {
               startDate: meetingFilters.startDate,
               endDate: meetingFilters.endDate,
               type: "External",
-              completed: meetingCompletionFilter,
+              meetingStatusFilter: activeStatusTab === "all" ? undefined : activeStatusTab,
               page: pagination.page,
               limit: pagination.limit,
               search: debouncedMeetingSearch || undefined,
@@ -313,6 +338,31 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
       : response.data.data || [];
     },
   });
+  const { data: allExternalMeetings = [], isLoading: isSummaryLoading } = useQuery({
+    queryKey: ["meetings", "external-meeting-summary", meetingFilters.startDate, meetingFilters.endDate],
+    queryFn: async () => {
+      const response = await axios.get("/api/meetings/get-meetings", {
+        params: {
+          startDate: meetingFilters.startDate,
+          endDate: meetingFilters.endDate,
+          type: "external",
+          calendar: true,
+          searchContext: "external-table",
+        },
+      });
+      return Array.isArray(response.data) ? response.data : response.data?.data || [];
+    },
+  });
+  const summaryCounts = useMemo(() => {
+    const external = allExternalMeetings.filter((meeting) => meeting.meetingType === "External");
+    return {
+      total: external.length,
+      upcoming: external.filter((meeting) => meeting.meetingStatus === "Upcoming").length,
+      outgoing: external.filter((meeting) => ["Ongoing", "Extended"].includes(meeting.meetingStatus)).length,
+      cancelled: external.filter((meeting) => meeting.meetingStatus === "Cancelled").length,
+      completed: external.filter((meeting) => meeting.meetingStatus === "Completed").length,
+    };
+  }, [allExternalMeetings]);
   const transformedMeetings = meetings
     .filter((m) => m.meetingType === "External")
     .map((meeting, index) => {
@@ -554,6 +604,15 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
     });
   };
 
+  const handleResetEditMeeting = () => {
+    if (!selectedMeeting) return;
+    resetEditMeeting({
+      date: dayjs(selectedMeeting.startTime),
+      startTime: dayjs(selectedMeeting.startTime),
+      endTime: dayjs(selectedMeeting.endTime),
+    });
+  };
+
   const canEditMeeting = (meeting) => {
     if (!meeting) return false;
     if (
@@ -682,6 +741,28 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
     });
   };
 
+  const handleToggleAllChecklistItems = (type) => {
+    if (!selectedMeetingId) return;
+    setChecklists((previous) => {
+      const checklist = previous[selectedMeetingId];
+      if (!checklist) return previous;
+
+      const items = checklist[type] || [];
+      const shouldSelectAll = !items.every((item) => item.checked);
+
+      return {
+        ...previous,
+        [selectedMeetingId]: {
+          ...checklist,
+          [type]: items.map((item) => ({
+            ...item,
+            checked: shouldSelectAll,
+          })),
+        },
+      };
+    });
+  };
+
   const handleRemoveChecklistItem = (index) => {
     if (!selectedMeetingId) return;
     setChecklists((prev) => {
@@ -700,11 +781,31 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
 
   const isSubmitDisabled = () => {
     if (!selectedMeetingId) return true;
-    const { defaultItems, customItems } = checklists[selectedMeetingId] || {
-      defaultItems: [],
-      customItems: [],
-    };
+    const { defaultItems = [], customItems = [] } =
+      checklists[selectedMeetingId] || {};
     return [...defaultItems, ...customItems].some((item) => !item.checked);
+  };
+
+  const handleResetChecklist = () => {
+    if (!selectedMeetingId) return;
+    setChecklists((previous) => {
+      const checklist = previous[selectedMeetingId];
+      if (!checklist) return previous;
+      return {
+        ...previous,
+        [selectedMeetingId]: {
+          ...checklist,
+          defaultItems: (checklist.defaultItems || []).map((item) => ({
+            ...item,
+            checked: false,
+          })),
+          customItems: (checklist.customItems || []).map((item) => ({
+            ...item,
+            checked: false,
+          })),
+        },
+      };
+    });
   };
 
   const handleSubmitChecklist = async () => {
@@ -786,26 +887,22 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
           },
         ]
       : []),
-    ...(financeView || isTechDepartment
-      ? [
-          {
-            field: "displayMeetingStatus",
-            headerName: financeView ? "Meeting Status" : "Status",
-            sort: "desc",
-            cellRenderer: (params) => (
-              <Chip
-                label={params.value || ""}
-                sx={{
-                  backgroundColor:
-                    statusColors[params.value]?.bg || "#F5F5F5",
-                  color: statusColors[params.value]?.text || "#000",
-                  fontWeight: "bold",
-                }}
-              />
-            ),
-          },
-        ]
-      : []),
+    {
+      field: "displayMeetingStatus",
+      headerName: "Meeting Status",
+      sort: "desc",
+      cellRenderer: (params) => (
+        <Chip
+          label={params.value || ""}
+          sx={{
+            backgroundColor:
+              statusColors[params.value]?.bg || "#F5F5F5",
+            color: statusColors[params.value]?.text || "#000",
+            fontWeight: "bold",
+          }}
+        />
+      ),
+    },
     {
       field: "housekeepingStatus",
       headerName: "Housekeeping Status",
@@ -993,19 +1090,51 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
     },
   ];
 
+  const checklistForModal = checklists[selectedMeetingId] || {
+    defaultItems: [],
+    customItems: [],
+  };
+  const checklistItems = [
+    ...(checklistForModal.defaultItems || []),
+    ...(checklistForModal.customItems || []),
+  ];
+  const allDefaultTasksSelected =
+    checklistForModal.defaultItems.length > 0 &&
+    checklistForModal.defaultItems.every((item) => item.checked);
+  const someDefaultTasksSelected =
+    checklistForModal.defaultItems.some((item) => item.checked);
+  const allCustomTasksSelected =
+    checklistForModal.customItems.length > 0 &&
+    checklistForModal.customItems.every((item) => item.checked);
+  const someCustomTasksSelected =
+    checklistForModal.customItems.some((item) => item.checked);
+  const completedChecklistItems = checklistItems.filter(
+    (item) => item.checked,
+  ).length;
+  const checklistProgress = checklistItems.length
+    ? (completedChecklistItems / checklistItems.length) * 100
+    : 0;
+
   return (
-    <div className="flex-col gap-4">
-      <PageFrame>
+    <div className="flex min-w-0 w-full flex-col gap-8">
+      <SummaryCards
+        cards={[
+          { label: "Total Booking", value: summaryCounts.total, color: "#0A2472", iconBackground: "#EFF6FF", icon: BOOKING_SUMMARY_ICONS.CalendarMonthOutlined },
+          { label: "Upcoming", value: summaryCounts.upcoming, color: "#0A2472", iconBackground: "#EFF6FF", icon: BOOKING_SUMMARY_ICONS.CalendarMonthOutlined, iconOverlay: BOOKING_SUMMARY_ICONS.AccessTimeOutlined },
+          { label: "OnGoing", value: summaryCounts.outgoing, color: "#0A2472", iconBackground: "#EFF6FF", icon: BOOKING_SUMMARY_ICONS.AccessTimeOutlined },
+          { label: "Cancel", value: summaryCounts.cancelled, color: "#0A2472", iconBackground: "#EFF6FF", icon: BOOKING_SUMMARY_ICONS.EventBusyOutlined },
+          { label: "Completed", value: summaryCounts.completed, color: "#0A2472", iconBackground: "#EFF6FF", icon: BOOKING_SUMMARY_ICONS.CheckCircleOutline },
+        ].map((card) => ({ ...card, value: isSummaryLoading ? "…" : card.value }))}
+      />
         <YearWiseTable
+            tableTitle="External Meeting"
             search
             dateColumn={"date"}
             initialDateRange={initialMeetingDateRange}
             onDateFilterChange={handleMeetingDateFilterChange}
-            tableTitle={"Manage Meetings"}
             data={transformedMeetings || []}
             loading={isMeetingsLoading && meetings.length === 0}
             columns={columns}
-            exportData={shouldShowExportButton}
             serverPagination
             pageSizeOptions={PAGE_SIZE_OPTIONS}
             paginationPageSize={pagination.limit}
@@ -1024,118 +1153,154 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
             serverSearch
             searchValue={meetingSearch}
             onSearchChange={handleMeetingSearchChange}
+            toolbarTabs={MEETING_STATUS_TABS}
+            activeToolbarTab={activeStatusTab}
+            onToolbarTabChange={handleMeetingStatusTabChange}
+            showMeetingUtilityActions
+            onBookRoom={handleBookRoom}
+            rowHeight={46}
+            containerClassName="meeting-reports-table book-meetings-table"
           />
-      </PageFrame>
 
-      {/* Checklist Modal */}
       <MuiModal
         open={checklistModalOpen}
         onClose={handleCloseChecklistModal}
-        title={"Checklist"}
+        hideHeader
+        widthClass="w-[min(94vw,800px)]"
+        contentClassName="flex min-h-0 flex-auto flex-col overflow-hidden p-0"
       >
-        <Box
-          sx={{
-            maxHeight: "80vh",
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
-            justifyContent: "start",
-            alignItems: "start",
-          }}
-        >
-          {/* Scrollable Checklist Section */}
-          <div className="h-[60vh] overflow-y-auto w-full">
-            <span className="text-subtitle text-primary font-pmedium">
-              Default Tasks
-            </span>
-            <List>
-              {checklists[selectedMeetingId]?.defaultItems.map(
-                (item, index) => (
-                  <ListItem key={index}>
+        <div className="flex min-h-0 flex-auto flex-col border-t-4 border-[#1E3D73]">
+          <header className="flex shrink-0 items-center gap-3 border-b border-[#c4c9d1] bg-white px-5 py-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-sm">
+              <MdOutlineEventNote aria-hidden="true" size={20} />
+            </div>
+            <div>
+              <h2 className="text-lg font-pmedium uppercase text-[#1E3D73]">Checklist</h2>
+            </div>
+            <button
+              type="button"
+              aria-label="Close checklist"
+              onClick={handleCloseChecklistModal}
+              className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors hover:bg-[#fee2e2] hover:text-[#dc2626]"
+            >
+              <IoMdClose size={19} />
+            </button>
+          </header>
+
+          <div className="min-h-0 flex-auto space-y-4 overflow-y-auto bg-white p-5">
+            <section className="overflow-hidden rounded-xl border border-[#d1d7e0]">
+              <div className="flex items-center justify-between gap-3 bg-[#e7ebf0] px-4 py-3">
+                <h3 className="flex items-center gap-2 font-pmedium text-black">
+                  <MdOutlineEventNote size={19} /> Default Tasks
+                </h3>
+                <div className="flex items-center gap-3">
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-pmedium text-black">
+                    {checklistForModal.defaultItems.filter((item) => item.checked).length} of {checklistForModal.defaultItems.length} completed
+                  </span>
+                  <Checkbox
+                    size="small"
+                    aria-label="Select all default tasks"
+                    disabled={modalMode === "view"}
+                    checked={allDefaultTasksSelected}
+                    indeterminate={someDefaultTasksSelected && !allDefaultTasksSelected}
+                    onChange={() => handleToggleAllChecklistItems("defaultItems")}
+                    sx={{ p: 0, color: "#1E3D73", "&.Mui-checked": { color: "#1E3D73" } }}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2 p-3">
+                {checklistForModal.defaultItems.map((item, index) => (
+                  <div key={`default-${index}`} className="flex min-h-11 items-center gap-2 rounded-lg border border-[#d5dce6] px-3">
                     <Checkbox
                       disabled={modalMode === "view"}
                       checked={item.checked}
-                      onChange={() =>
-                        handleToggleChecklistItem(index, "defaultItems")
-                      }
+                      onChange={() => handleToggleChecklistItem(index, "defaultItems")}
+                      sx={{ color: "#1E3D73", "&.Mui-checked": { color: "#1E3D73" } }}
                     />
-                    {item.name}
-                  </ListItem>
-                ),
-              )}
-            </List>
+                    <span className="text-sm text-slate-800">{item.name}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
 
-            {checklists[selectedMeetingId]?.customItems?.length > 0 && (
-              <>
-                <span className="text-subtitle text-primary font-pmedium">
-                  Custom Tasks
-                </span>
-                <List sx={{ width: "100%" }}>
-                  {checklists[selectedMeetingId]?.customItems.map(
-                    (item, index) => (
-                      <ListItem key={index} sx={{ width: "100%" }}>
-                        <div className="flex items-center justify-between w-full">
-                          <div>
-                            <Checkbox
-                              disabled={modalMode === "view"}
-                              checked={item.checked}
-                              onChange={() =>
-                                handleToggleChecklistItem(index, "customItems")
-                              }
-                            />
-                            {item.name}
-                          </div>
-                          <div>
-                            {modalMode === "update" && (
-                              <IconButton
-                                onClick={() => handleRemoveChecklistItem(index)}
-                                color="error"
-                              >
-                                <Delete />
-                              </IconButton>
-                            )}
-                          </div>
-                        </div>
-                      </ListItem>
-                    ),
-                  )}
-                </List>
-              </>
+            {checklistForModal.customItems.length > 0 && (
+              <section className="overflow-hidden rounded-xl border border-[#d1d7e0]">
+                <div className="flex items-center justify-between bg-[#e7ebf0] px-4 py-3">
+                  <h3 className="flex items-center gap-2 font-pmedium text-black">
+                    <MdOutlineEventNote size={19} /> Custom Tasks
+                  </h3>
+                  <div className="flex items-center gap-3">
+                    <span className="rounded-full bg-white px-3 py-1 text-xs font-pmedium text-black">
+                      {checklistForModal.customItems.filter((item) => item.checked).length} of {checklistForModal.customItems.length} completed
+                    </span>
+                    <Checkbox
+                      size="small"
+                      aria-label="Select all custom tasks"
+                      disabled={modalMode === "view"}
+                      checked={allCustomTasksSelected}
+                      indeterminate={someCustomTasksSelected && !allCustomTasksSelected}
+                      onChange={() => handleToggleAllChecklistItems("customItems")}
+                      sx={{ p: 0, color: "#1E3D73", "&.Mui-checked": { color: "#1E3D73" } }}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2 p-3">
+                  {checklistForModal.customItems.map((item, index) => (
+                    <div key={`custom-${index}`} className="flex min-h-11 items-center gap-2 rounded-lg border border-[#d5dce6] px-3">
+                      <Checkbox
+                        disabled={modalMode === "view"}
+                        checked={item.checked}
+                        onChange={() => handleToggleChecklistItem(index, "customItems")}
+                        sx={{ color: "#1E3D73", "&.Mui-checked": { color: "#1E3D73" } }}
+                      />
+                      <span className="flex-1 text-sm text-slate-800">{item.name}</span>
+                      {modalMode === "update" && (
+                        <IconButton aria-label={`Remove ${item.name}`} onClick={() => handleRemoveChecklistItem(index)} size="small" color="error">
+                          <Delete fontSize="small" />
+                        </IconButton>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
             )}
 
-            {/* Add New Checklist Item Section */}
             {modalMode === "update" && (
-              <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+              <div className="flex items-center gap-3">
                 <TextField
                   fullWidth
                   label="Add Checklist Task"
                   value={newItem}
                   size="small"
-                  onChange={(e) => setNewItem(e.target.value)}
+                  onChange={(event) => setNewItem(event.target.value)}
                 />
-                <PrimaryButton
-                  title={"Add"}
-                  handleSubmit={handleAddChecklistItem}
-                  externalStyles={{ whiteSpace: "nowrap" }} // Prevents text from wrapping
-                />
-              </Box>
+                <PrimaryButton title="Add" handleSubmit={handleAddChecklistItem} externalStyles={{ whiteSpace: "nowrap" }} />
+              </div>
             )}
           </div>
 
-          {/* Sticky Footer Section */}
           {modalMode === "update" && (
-            <div className="p-4 bg-white flex justify-center items-center w-full">
-              {/* todo - PrimaryButton needs a disabled look */}
-              <Button
-                variant="contained"
-                disabled={isSubmitDisabled()}
-                onClick={handleSubmitChecklist}
-              >
-                Submit
-              </Button>
-            </div>
+            <footer className="flex shrink-0 flex-wrap items-center gap-4 border-t border-[#d1d7e0] bg-white px-5 py-4">
+              <div className="min-w-[220px] flex-1">
+                <div className="mb-2 flex justify-between text-sm text-[#1E3D73]">
+                  <span>Completed: {completedChecklistItems} / {checklistItems.length}</span>
+                  <span>{Math.round(checklistProgress)}%</span>
+                </div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-[#d7deea]">
+                  <div className="h-full rounded-full bg-[#1E3D73] transition-all" style={{ width: `${checklistProgress}%` }} />
+                </div>
+              </div>
+              <div className="ml-auto flex items-center gap-2">
+                <Button variant="outlined" startIcon={<Replay />} onClick={handleResetChecklist} sx={{ color: "#1E3D73", borderColor: "#1E3D73", textTransform: "none" }}>
+                  Reset
+                </Button>
+                <Button variant="contained" startIcon={<Check />} disabled={isSubmitDisabled() || housekeepingMutation.isPending} onClick={handleSubmitChecklist} sx={{ backgroundColor: "#1E3D73", textTransform: "none", "&:hover": { backgroundColor: "#0A2472" } }}>
+                  Submit
+                </Button>
+              </div>
+            </footer>
           )}
-        </Box>
+        </div>
       </MuiModal>
       <MuiModal
         // title={"Meeting Details"}
@@ -1152,230 +1317,210 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
         }
         open={detailsModal}
         onClose={() => setDetailsModal(false)}
+        hideHeader={modalMode === "viewDetails" || modalMode === "edit"}
+        widthClass={
+          modalMode === "viewDetails"
+            ? "w-[min(94vw,650px)]"
+            : modalMode === "edit"
+              ? "w-[min(94vw,800px)]"
+              : "w-2/5"
+        }
+        contentClassName={
+          modalMode === "viewDetails" || modalMode === "edit"
+            ? "flex min-h-0 flex-auto flex-col overflow-hidden p-0"
+            : "p-4 overflow-y-auto"
+        }
       >
         {modalMode === "viewDetails" && (
-          <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-1 gap-4 w-full">
-            <div className="font-bold">Basic Info</div>
-            <DetalisFormatted
-              title="Title"
-              detail={selectedMeeting?.title || "Title"}
-            />
-            <DetalisFormatted
-              title="Agenda"
-              detail={selectedMeeting.agenda || "N/A"}
-            />
-            <DetalisFormatted title="Date" detail={formatMeetingDateRange(selectedMeeting)} />
-            <MeetingTimeDetails
-              startTime={selectedMeeting.startTime}
-              endTime={
-                selectedMeeting.scheduledEndTime || selectedMeeting.endTime
-              }
-              extendTime={selectedMeeting.extendTime}
-              duration={selectedMeeting.duration || "N/A"}
-            />
-            <DetalisFormatted
-              title="Status"
-              detail={selectedMeeting.displayMeetingStatus || "N/A"}
-            />
-            <DetalisFormatted
-              title="Type"
-              detail={selectedMeeting.meetingType || "N/A"}
-            />
-            <DetalisFormatted
-              title="Company"
-              detail={selectedMeeting.client || "N/A"}
-            />
-            {/* fffff */}
+          <div className="flex min-h-0 flex-auto flex-col border-t-4 border-[#1E3D73]">
+            <header className="flex shrink-0 items-center gap-3 border-b-2 border-[#c4c9d1] bg-white px-4 py-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
+                <MdOutlineEventNote aria-hidden="true" size={20} />
+              </div>
+              <h2 className="text-[1.5rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]">
+                Meeting Details
+              </h2>
+              <button
+                type="button"
+                aria-label="Close meeting details"
+                onClick={() => setDetailsModal(false)}
+                className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
+              >
+                <IoMdClose size={19} />
+              </button>
+            </header>
+            <div className="min-h-0 flex-auto overflow-y-auto p-4">
+              <div className="grid w-full auto-rows-max grid-cols-1 content-start gap-3">
+                <FormSection
+                  title="Basic Information"
+                  icon={MdOutlineEventNote}
+                  bodyClassName={externalDetailRowsClass}
+                  fullWidth
+                >
+                  <DetalisFormatted
+                    title="Title"
+                    detail={selectedMeeting?.title || "Title"}
+                  />
+                  <DetalisFormatted
+                    title="Agenda"
+                    detail={selectedMeeting?.agenda || "N/A"}
+                  />
+                  <DetalisFormatted
+                    title="Date"
+                    detail={formatMeetingDateRange(selectedMeeting)}
+                  />
+                  <MeetingTimeDetails
+                    startTime={selectedMeeting?.startTime}
+                    endTime={
+                      selectedMeeting?.scheduledEndTime ||
+                      selectedMeeting?.endTime
+                    }
+                    extendTime={selectedMeeting?.extendTime}
+                    duration={selectedMeeting?.duration || "N/A"}
+                  />
+                  <DetalisFormatted
+                    title="Status"
+                    detail={selectedMeeting?.displayMeetingStatus || "N/A"}
+                  />
+                  <DetalisFormatted
+                    title="Type"
+                    detail={selectedMeeting?.meetingType || "N/A"}
+                  />
+                  <DetalisFormatted
+                    title="Company"
+                    detail={selectedMeeting?.client || "N/A"}
+                  />
+                </FormSection>
 
-            {/* <DetalisFormatted
-              title={"Booked By"}
-              detail={
-                selectedMeeting?.bookedBy ||
-                selectedMeeting?.clientBookedBy ||
-                "N/A"
-              }
-            />
-            <DetalisFormatted
-              title={"Client Name"}
-              detail={selectedMeeting?.client}
-            />
-            <DetalisFormatted
-              title={"Date"}
-              detail={humanDate(selectedMeeting?.date)}
-            />
-            <DetalisFormatted
-              title={"Start Time"}
-              detail={humanTime(selectedMeeting?.startTime)}
-            />
-            <DetalisFormatted
-              title={"End Time"}
-              detail={humanTime(selectedMeeting?.endTime)}
-            />
-            {selectedMeeting.extendTime && (
-              <DetalisFormatted
-                title={"Extended Time"}
-                detail={humanTime(selectedMeeting?.extendTime)}
-              />
-            )} */}
-            {/* <br />
-            <div className="font-bold">People Involved</div> */}
-            {/* <div className="col-span-1 ">
-              <DetalisFormatted
-                title={"Participants"}
-                detail={selectedMeeting?.participants.map((item) => (
-                  <span>{`${item.firstName || item.employeeName || "unknown"} ${
-                    item.lastName || ""
-                  }`}</span>
-                ))}
-              />
+                <FormSection
+                  title="People Involved"
+                  icon={MdOutlineGroups}
+                  bodyClassName={externalDetailRowsClass}
+                  fullWidth
+                >
+                  <DetalisFormatted
+                    title="Participants"
+                    detail={
+                      selectedMeeting?.participants?.length
+                        ? selectedMeeting.participants
+                            .map(
+                              (participant) =>
+                                participant?.employeeName ||
+                                [
+                                  participant?.firstName,
+                                  participant?.lastName,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" ") ||
+                                participant?.name ||
+                                "N/A",
+                            )
+                            .join(", ")
+                        : "N/A"
+                    }
+                  />
+                  <DetalisFormatted
+                    title="Booked By"
+                    detail={selectedMeeting?.bookedBy}
+                  />
+                  <DetalisFormatted
+                    title="Receptionist"
+                    detail={selectedMeeting?.receptionist}
+                  />
+                  <DetalisFormatted
+                    title="Client"
+                    detail={selectedMeeting?.client || "Unknown"}
+                  />
+                </FormSection>
+
+                <FormSection
+                  title="Venue Details"
+                  icon={MdOutlineBusinessCenter}
+                  bodyClassName={externalDetailRowsClass}
+                  fullWidth
+                >
+                  <DetalisFormatted
+                    title="Room"
+                    detail={selectedMeeting?.roomName}
+                  />
+                  <DetalisFormatted
+                    title="Location"
+                    detail={`${selectedMeeting?.location?.unitNo} (${selectedMeeting?.location?.unitName})`}
+                  />
+                  <DetalisFormatted
+                    title="Building"
+                    detail={
+                      selectedMeeting?.location?.building?.buildingName
+                    }
+                  />
+                  <DetalisFormatted
+                    title="Housekeeping Status"
+                    detail={selectedMeeting?.housekeepingStatus}
+                  />
+                </FormSection>
+
+                <FormSection
+                  title="Payment Details"
+                  icon={MdOutlinePayments}
+                  bodyClassName={externalDetailRowsClass}
+                  fullWidth
+                >
+                  <DetalisFormatted
+                    title="Discount"
+                    detail={`INR ${inrFormat(
+                      selectedMeeting?.paymnetDiscountAmount,
+                    )}`}
+                  />
+                  <DetalisFormatted
+                    title="Taxable Amount"
+                    detail={`INR ${inrFormat(
+                      selectedMeeting?.paymentBaseAmount,
+                    )}`}
+                  />
+                  <DetalisFormatted
+                    title="GST Amount"
+                    detail={`INR ${inrFormat(
+                      selectedMeeting?.paymentGstAmount,
+                    )}`}
+                  />
+                  <DetalisFormatted
+                    title="Total Amount"
+                    detail={`INR ${inrFormat(selectedMeeting?.paymentAmount)}`}
+                  />
+                  <DetalisFormatted
+                    title="Status"
+                    detail={
+                      isMeetingPaid(selectedMeeting?.paymentStatus)
+                        ? "Paid"
+                        : "Unpaid"
+                    }
+                  />
+                  <DetalisFormatted
+                    title="Payment Mode"
+                    detail={selectedMeeting?.paymentMode || "N/A"}
+                  />
+                  <DetalisFormatted
+                    title="Payment Verification"
+                    detail={selectedMeeting?.paymentVerification}
+                  />
+                  {selectedMeeting?.paymentProofUrl && (
+                    <DetalisFormatted
+                      title="Payment Proof"
+                      detail={
+                        <a
+                          href={selectedMeeting.paymentProofUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-600 underline"
+                        >
+                          View File
+                        </a>
+                      }
+                    />
+                  )}
+                </FormSection>
+              </div>
             </div>
-            <DetalisFormatted
-              title={"House Keeping Status"}
-              detail={selectedMeeting?.housekeepingStatus}
-            /> */}
-
-            {/* dddd */}
-
-            {/* {selectedMeeting.participants?.length > 0 && (
-              <DetalisFormatted
-                title="Participants"
-                detail={selectedMeeting.participants
-                  .map((p) => {
-                    return p.firstName
-                      ? `${p.firstName} ${p.lastName}`
-                      : p.employeeName
-                      ? p.employeeName
-                      : null;
-                  })
-                  .join(", ")}
-              />
-            )} */}
-
-            <br />
-            <div className="font-bold">People Involved</div>
-            <DetalisFormatted
-              title="Participants"
-              detail={
-                selectedMeeting?.participants?.length
-                  ? selectedMeeting.participants
-                      .map((participant) =>
-                        participant?.employeeName ||
-                        [participant?.firstName, participant?.lastName]
-                          .filter(Boolean)
-                          .join(" ") ||
-                        participant?.name ||
-                        "N/A",
-                      )
-                      .join(", ")
-                  : "N/A"
-              }
-            />
-            <DetalisFormatted
-              title="Booked By"
-              detail={selectedMeeting.bookedBy}
-            />
-            <DetalisFormatted
-              title="Receptionist"
-              detail={selectedMeeting.receptionist}
-              // detail={`N/A`}
-            />
-            {/* <DetalisFormatted
-              title="Department"
-              detail={
-                selectedMeeting.departmentLabel ||
-                (Array.isArray(selectedMeeting.department)
-                  ? selectedMeeting.department
-                      .map((item) => item?.name)
-                      .filter(Boolean)
-                      .join(", ")
-                  : selectedMeeting.department?.name ||
-                    selectedMeeting.department ||
-                    "N/A")
-              }
-            /> */}
-            <DetalisFormatted
-              title="Client"
-              detail={selectedMeeting.client || "Unknown"}
-            />
-
-            <br />
-            <div className="font-bold">Venue Details</div>
-            {/* <DetalisFormatted
-              title={"Room Name"}
-              detail={selectedMeeting?.roomName}
-              upperCase
-            /> */}
-
-            {/* vvvv */}
-            <DetalisFormatted title="Room" detail={selectedMeeting.roomName} />
-            <DetalisFormatted
-              title="Location"
-              detail={`${selectedMeeting.location?.unitNo} (${selectedMeeting.location?.unitName})`}
-            />
-            <DetalisFormatted
-              title="Building"
-              detail={selectedMeeting.location?.building?.buildingName}
-            />
-            <DetalisFormatted
-              title="Housekeeping Status"
-              detail={selectedMeeting.housekeepingStatus}
-            />
-
-            {/* <DetalisFormatted
-              title={"Department"}
-              detail={selectedMeeting?.department}
-            /> */}
-
-            <br />
-            <div className="font-bold">Payment Details</div>
-            <DetalisFormatted
-              title="Discount"
-              detail={`INR ${inrFormat(
-                selectedMeeting?.paymnetDiscountAmount,
-              )}`}
-            />
-            <DetalisFormatted
-              title="Taxable Amount"
-              detail={`INR ${inrFormat(selectedMeeting?.paymentBaseAmount)}`}
-            />
-            <DetalisFormatted
-              title="GST Amount"
-              detail={`INR ${inrFormat(selectedMeeting?.paymentGstAmount)}`}
-            />
-            <DetalisFormatted
-              title="Total Amount"
-              detail={`INR ${inrFormat(selectedMeeting?.paymentAmount)}`}
-            />
-            <DetalisFormatted
-              title="Status"
-              detail={
-                isMeetingPaid(selectedMeeting?.paymentStatus) ? "Paid" : "Unpaid"
-              }
-            />
-            <DetalisFormatted
-              title="Payment Mode"
-              detail={selectedMeeting?.paymentMode || "N/A"}
-            />
-
-            <DetalisFormatted
-              title="Payment Verification"
-              detail={selectedMeeting?.paymentVerification}
-            />
-            {selectedMeeting?.paymentProofUrl && (
-              <DetalisFormatted
-                title="Payment Proof"
-                detail={
-                  <a
-                    href={selectedMeeting.paymentProofUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-600 underline"
-                  >
-                    View File
-                  </a>
-                }
-              />
-            )}
           </div>
         )}
         {modalMode === "cancel" && (
@@ -1492,11 +1637,28 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
         )}
 
         {modalMode === "edit" && (
-          <div>
+          <div className="flex min-h-0 flex-auto flex-col border-t-4 border-[#1E3D73]">
+            <header className="flex shrink-0 items-center gap-3 border-b-2 border-[#c4c9d1] bg-white px-4 py-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
+                <MdOutlineEventNote aria-hidden="true" size={20} />
+              </div>
+              <h2 className="text-[1.5rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]">Edit Meeting</h2>
+              <button type="button" aria-label="Close edit meeting" onClick={() => setDetailsModal(false)} className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors hover:bg-[#fee2e2] hover:text-[#dc2626]">
+                <IoMdClose size={19} />
+              </button>
+            </header>
             <form
               onSubmit={handleEditMeetingSubmit(onEditSubmit)}
-              className="grid grid-cols-2 gap-4"
+              className="flex min-h-0 flex-auto flex-col overflow-hidden"
             >
+              <section className="min-h-0 flex-auto overflow-y-auto p-5">
+                <div className="overflow-hidden rounded-xl border border-[#d1d7e0]">
+                  <div className="bg-[#e7ebf0] px-4 py-3">
+                    <h3 className="flex items-center gap-2 font-pmedium text-black">
+                      <MdOutlineEventNote size={19} /> Meeting Details
+                    </h3>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 p-4">
               {canEditMeetingDate && (
                 <div className="col-span-2">
                   <Controller
@@ -1665,13 +1827,20 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
                 </div>
               )}
 
-              <PrimaryButton
-                title={"Update Meeting"}
-                type={"submit"}
-                externalStyles={"col-span-2"}
-                disabled={isEditPending}
-                isLoading={isEditPending}
-              />
+                  </div>
+                </div>
+              </section>
+              <footer className="flex shrink-0 justify-between gap-3 border-t border-[#d1d7e0] bg-white px-5 py-4">
+                <Button type="button" variant="outlined" startIcon={<Replay />} onClick={handleResetEditMeeting} sx={{ color: "#1E3D73", borderColor: "#1E3D73", textTransform: "none" }}>
+                  Reset
+                </Button>
+                <PrimaryButton
+                  title={"Update Meeting"}
+                  type={"submit"}
+                  disabled={isEditPending}
+                  isLoading={isEditPending}
+                />
+              </footer>
             </form>
           </div>
         )}

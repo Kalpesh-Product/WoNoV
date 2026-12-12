@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import AgTable from "../../components/AgTable";
-import WidgetSection from "../../components/WidgetSection";
+import YearWiseTable from "../../components/Tables/YearWiseTable";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useDispatch } from "react-redux";
@@ -126,7 +125,9 @@ const AssetsHome = () => {
   });
 
   const { data: departmentAssets = [], isLoading } = useQuery({
-    queryKey: ["all-assets"],
+    queryKey: ["all-assets", "department-wise"],
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       try {
         const response = await axios.get(
@@ -149,11 +150,12 @@ const AssetsHome = () => {
   );
   console.log("flat : ", totalAssetValue);
   const departmentColumns = [
-    { headerName: "Sr No", field: "srNo", width: 100 },
+    { headerName: "Sr No", field: "srNo", width: 80, flex: 0 },
     {
       headerName: "Department",
       field: "department",
-      width: 300,
+      minWidth: 180,
+      flex: 2,
       cellRenderer: (params) => {
         return (
           <span
@@ -189,16 +191,18 @@ const AssetsHome = () => {
         );
       },
     },
-    { headerName: "No. Of Assets", field: "noOfAssets" },
+    { headerName: "No. Of Assets", field: "noOfAssets", minWidth: 120, flex: 1 },
     {
       headerName: "Value (INR)",
       field: "value",
+      minWidth: 130,
+      flex: 1,
       cellRenderer: (params) => inrFormat(params.value),
     },
-    { headerName: "In Use", field: "inUse" },
-    { headerName: "Damaged", field: "damaged" },
-    { headerName: "Under Maintenance", field: "underMaintenance" },
-    {headerName: "Extra", field: "extra"}
+    { headerName: "In Use", field: "inUse", minWidth: 90, flex: 1 },
+    { headerName: "Damaged", field: "damaged", minWidth: 90, flex: 1 },
+    { headerName: "Under Maintenance", field: "underMaintenance", minWidth: 150, flex: 1 },
+    { headerName: "Extra", field: "extra", minWidth: 90, flex: 1 }
   ];
 
   const tableData = isLoading || !Array.isArray(departmentAssets)
@@ -225,18 +229,25 @@ const AssetsHome = () => {
       });
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <WidgetSection
-        layout={1}
-        border
-        // title={"DEPARTMENT WISE ASSETS"}
-           title={tableTitle}
-        TitleAmount={`TOTAL ASSET VALUE : INR ${
-          inrFormat(totalAssetValue) || 0
-        }`}
-      >
-        <AgTable loading={isLoading} data={tableData} columns={departmentColumns} hideFilter search={false} exportData />
-      </WidgetSection>
+    <div className="min-w-0 w-full max-w-full p-4">
+      <YearWiseTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        tableTitle={tableTitle}
+        searchAlignment="left"
+        titleRightContent={
+          <span className="inline-flex items-center rounded-lg border border-blue-200 bg-blue-100 px-4 py-2 text-base font-pmedium uppercase text-blue-800">
+            Total Asset Value : INR {inrFormat(totalAssetValue) || 0}
+          </span>
+        }
+        loading={isLoading}
+        data={tableData}
+        columns={departmentColumns}
+        search
+        showMeetingUtilityActions
+        exportAllColumns
+        taskExportDateTimeFormatting
+        rowHeight={50}
+      />
     </div>
   );
 };

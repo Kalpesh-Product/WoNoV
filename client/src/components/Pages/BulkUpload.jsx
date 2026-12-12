@@ -4,19 +4,22 @@ import useAuth from "../../hooks/useAuth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 //import YearWiseTable from "../Tables/YearWiseTable";
 import AgTable from "../AgTable";
-import PrimaryButton from "../PrimaryButton";
-//import { MdUpload } from "react-icons/md";
+import { MdUpload } from "react-icons/md";
 import { IoMdDownload } from "react-icons/io";
 import { useEffect, useMemo, useState } from "react";
 import { Chip, MenuItem, TextField } from "@mui/material";
-import PageFrame from "./PageFrame";
-import MuiModal from "../MuiModal";
+import { Add } from "@mui/icons-material";
+import CommonManageModal from "../Forms/CommonManageModal";
+import SummaryCards from "../SummaryCards";
+import { ArticleOutlined, CheckCircleOutline, HighlightOff } from "@mui/icons-material";
 import { Controller, useForm } from "react-hook-form";
 import UploadFileInput from "../UploadFileInput";
 import { toast } from "sonner";
 //import humanDate from "../../utils/humanDateForamt";
 import bulkInsertRoutes from "../../constants/bulkInsertRoutes";
 import formatDateTime from "../../utils/formatDateTime";
+import { parseTableDate } from "../../utils/tableFilters";
+import TableDateFilter from "../TableDateFilter";
 import AdminLoadingSkeleton from "../../pages/Dashboard/AdminDashboard/AdminLoadingSkeleton";
 const normalizeTemplateName = (value) =>
   String(value || "")
@@ -339,6 +342,10 @@ export default function BulkUpload() {
   const { auth } = useAuth();
   const [openModal, setOpenModal] = useState(false);
   const [modalMode, setModalMode] = useState("");
+  const [activeTemplateStatus, setActiveTemplateStatus] = useState("all");
+  const [selectedTemplateFilter, setSelectedTemplateFilter] = useState("all");
+  const [templateDateField, setTemplateDateField] = useState("updatedAt");
+  const [templateDateRange, setTemplateDateRange] = useState(null);
   const [downloadedAtByTemplate, setDownloadedAtByTemplate] = useState({});
   const [uploadedAtByTemplate, setUploadedAtByTemplate] = useState({});
 
@@ -541,6 +548,7 @@ export default function BulkUpload() {
           uploadedAt: resolvedTemplate.uploadedAt,
           templateDepartmentId: sourceDepartmentId,
           source: sourceTemplate ? "source-document" : "document",
+          isActive: resolvedTemplate.isActive !== false,
         };
       });
   }, [
@@ -579,6 +587,7 @@ export default function BulkUpload() {
         uploadedAt: template.uploadedAt,
         templateDepartmentId: template.__departmentId || deptDetails?._id,
         source: "source-document",
+        isActive: template.isActive !== false,
       };
     });
   }, [sourceDepartmentTemplates, departmentDrop, deptDetails?._id]);
@@ -616,6 +625,7 @@ export default function BulkUpload() {
         uploadedAt: null,
         templateDepartmentId: item.sourceDepartmentId || deptDetails?._id,
         source: "config",
+        isActive: true,
       }));
   }, [
     departmentDrop,
@@ -834,16 +844,51 @@ export default function BulkUpload() {
   });
 
   const formattedTemplates = useMemo(() => {
-    if (!templateOptions?.length) return [];
+    const inactiveTemplates = [
+      ...(departmentDocuments?.templates || [])
+        .filter((template) => template.isActive === false)
+        .map((template) => ({
+          ...template,
+          id: template._id || template.documentId || template.name,
+          templateId: template._id || template.documentId || template.name,
+          displayName: getTemplateDisplayName(
+            template.name,
+            deptDetails?._id,
+            deptDetails?._id,
+          ),
+          source: "document",
+        })),
+      ...sourceDepartmentTemplates
+        .filter((template) => template.isActive === false)
+        .map((template) => ({
+          ...template,
+          id: template._id || template.documentId || template.name,
+          templateId: template._id || template.documentId || template.name,
+          displayName: getTemplateDisplayName(
+            template.name,
+            deptDetails?._id,
+            template.__departmentId,
+          ),
+          source: "source-document",
+        })),
+    ];
+    const allTemplates = [
+      ...templateOptions,
+      ...inactiveTemplates.filter(
+        (template, index, templates) =>
+          templates.findIndex((candidate) => candidate.id === template.id) === index &&
+          !templateOptions.some((activeTemplate) => activeTemplate.id === template.id),
+      ),
+    ];
 
-    return templateOptions.map((template, index) => ({
+    return allTemplates.map((template, index) => ({
       srNo: index + 1,
       id: template.id,
       templateId: template.templateId,
       name: template.name,
       displayName: template.displayName,
       documentLink: template.documentLink,
-      isActive: "Active",
+      isActive: template.isActive === false ? "Inactive" : "Active",
       dateRaw: downloadedAtByTemplate[getTemplateTimestampKey(template)] || template.downloadedAt || null,
       updatedAtRaw: uploadedAtByTemplate[getTemplateRowId(template)] || template.uploadedAt || null,
       date: formatTemplateTimestamp(
@@ -857,9 +902,66 @@ export default function BulkUpload() {
     }));
   }, [
     templateOptions,
+    departmentDocuments,
+    sourceDepartmentTemplates,
+    deptDetails?._id,
+    activeTemplateStatus,
     downloadedAtByTemplate,
     uploadedAtByTemplate,
   ]);
+
+  const filteredTemplates = useMemo(() => {
+    const statusFilteredTemplates = formattedTemplates.filter((template) =>
+      activeTemplateStatus === "all" ||
+      (activeTemplateStatus === "active"
+        ? template.isActive === "Active"
+        : template.isActive === "Inactive"),
+    );
+    if (!templateDateRange?.startDate || !templateDateRange?.endDate) {
+      return statusFilteredTemplates;
+    }
+
+    const startDate = new Date(templateDateRange.startDate);
+    const endDate = new Date(templateDateRange.endDate);
+    startDate.setHours(0, 0, 0, 0);
+    endDate.setHours(23, 59, 59, 999);
+
+    return statusFilteredTemplates.filter((template) => {
+      const timestamp = parseTableDate(
+        template[`${templateDateField}Raw`] ?? template[templateDateField],
+      );
+      if (!timestamp) return false;
+      const date = new Date(timestamp);
+      return date >= startDate && date <= endDate;
+    });
+  }, [formattedTemplates, activeTemplateStatus, templateDateField, templateDateRange]);
+
+  const templateSummaryCards = [
+    {
+      label: "Total Template",
+      value: formattedTemplates.length,
+      subtitle: "All Templates",
+      icon: ArticleOutlined,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Active Template",
+      value: formattedTemplates.filter((template) => template.isActive === "Active").length,
+      subtitle: "Currently Active",
+      icon: CheckCircleOutline,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+    {
+      label: "Inactive Template",
+      value: formattedTemplates.filter((template) => template.isActive === "Inactive").length,
+      subtitle: "Currently Inactive",
+      icon: HighlightOff,
+      color: "#1E3D73",
+      iconBackground: "#EAF1FF",
+    },
+  ];
 
   const templateColumns = [
     {
@@ -877,20 +979,21 @@ export default function BulkUpload() {
       field: "isActive",
       flex: 1,
       sort: "desc",
-      cellRenderer: () => {
+      cellRenderer: (params) => {
+        const status = params.value || "Active";
         const statusColorMap = {
           Inactive: { backgroundColor: "#FFECC5", color: "#CC8400" }, // Light orange bg, dark orange font
           Active: { backgroundColor: "#90EE90", color: "#006400" }, // Light green bg, dark green font
         };
 
-        const { backgroundColor, color } = statusColorMap["Active"] || {
+        const { backgroundColor, color } = statusColorMap[status] || {
           backgroundColor: "gray",
           color: "white",
         };
         return (
           <>
             <Chip
-              label={"Active"}
+              label={status}
               style={{
                 backgroundColor,
                 color,
@@ -935,18 +1038,61 @@ export default function BulkUpload() {
   ];
 
   return (
-    <div className=" flex flex-col gap-4">
-      <PageFrame>
+    <div className="flex flex-col gap-8 px-2">
+      <SummaryCards cards={templateSummaryCards} columns={3} />
         <AgTable
+          containerClassName="meeting-reports-table book-meetings-table"
+          searchAlignment="left"
+          titleDivider
           loading={isTemplatesPending}
-          data={formattedTemplates}
+          data={filteredTemplates}
+          toolbarDateControls={
+            <TableDateFilter
+              fields={[
+                { field: "updatedAt", label: "Uploaded Date" },
+                { field: "date", label: "Downloaded Date" },
+              ]}
+              field={templateDateField}
+              onFieldChange={setTemplateDateField}
+              range={templateDateRange}
+              onChange={setTemplateDateRange}
+              showPlaceholders
+            />
+          }
+          toolbarActions={
+            <TextField
+              select
+              size="small"
+              label="Select Filter"
+              value={selectedTemplateFilter}
+              onChange={(event) => {
+                const value = event.target.value;
+                setSelectedTemplateFilter(value);
+                if (["all", "active", "inactive"].includes(value)) {
+                  setActiveTemplateStatus(value);
+                } else {
+                  setTemplateDateField(value);
+                }
+              }}
+              className="table-toolbar-filter-select shrink-0"
+              sx={{ width: 190, backgroundColor: "#fff" }}
+              SelectProps={{ MenuProps: { PaperProps: { sx: { maxHeight: 280 } } } }}
+            >
+              <MenuItem value="all">All</MenuItem>
+              <MenuItem value="active">Active</MenuItem>
+              <MenuItem value="inactive">Inactive</MenuItem>
+              <MenuItem value="updatedAt">Uploaded Date</MenuItem>
+              <MenuItem value="date">Downloaded Date</MenuItem>
+            </TextField>
+          }
           search
-          dateColumn="updatedAt"
-          dateRangePlaceholders
           columns={templateColumns}
           formatDate={true}
           tableTitle={"Bulk Upload Data templates"}
           buttonTitle={"Upload Document"}
+          buttonIcon={Add}
+          exportData
+          exportButtonVariant="light"
           handleClick={() => {
             setModalMode("add");
             setOpenModal(true);
@@ -954,44 +1100,46 @@ export default function BulkUpload() {
           disabled={!canUploadDocuments}
           // disabled
         />
-      </PageFrame>
-      <MuiModal
+      <CommonManageModal
         open={openModal}
         onClose={() => setOpenModal(false)}
-        title={"Bulk Upload Document"}
+        title="Bulk Upload Document"
+        mode="edit"
+        formId="bulk-upload-document-form"
+        formSectionTitle="Document Details"
+        headerIcon={MdUpload}
+        sectionIcon={MdUpload}
+        submitLabel="Upload"
+        submitIcon={MdUpload}
+        submitDisabled={isUploading}
+        onReset={() => reset()}
       >
         {modalMode === "add" && (
-          <div>
-            <form
-              onSubmit={handleSubmit((data) => uploadDocument(data))}
-              className="grid grid-cols-1 gap-4"
-            >
-              <Controller
-                name="documentName"
-                control={control}
-                rules={{ required: "Document type is required" }}
-                render={({ field }) => (
-                  <TextField
-                    {...field}
-                    select
-                    fullWidth
-                    size="small"
-                    label="Document Type"
-                    error={!!errors.documentName}
-                    helperText={
-                      errors.documentName ? errors.documentName.message : null
-                    }
-                  >
-                    <MenuItem value="" disabled>
-                      Select A Document Type
-                    </MenuItem>
-                    {
-                      // : departmentDrop?.map((item) => (
-                        //   <MenuItem key={item.name} value={item.route}>
-                        //     {item.name}
-                        //   </MenuItem>
-                        // ))}
-                      !!deptDetails?._id &&
+          <form
+            id="bulk-upload-document-form"
+            onSubmit={handleSubmit((data) => uploadDocument(data))}
+            className="grid grid-cols-1 gap-4"
+          >
+                <Controller
+                  name="documentName"
+                  control={control}
+                  rules={{ required: "Document type is required" }}
+                  render={({ field }) => (
+                    <TextField
+                      {...field}
+                      select
+                      fullWidth
+                      size="small"
+                      label="Document Type"
+                      error={!!errors.documentName}
+                      helperText={
+                        errors.documentName ? errors.documentName.message : null
+                      }
+                    >
+                      <MenuItem value="" disabled>
+                        Select A Document Type
+                      </MenuItem>
+                      {!!deptDetails?._id &&
                       (isTemplatesPending ||
                         (sourceDepartmentIds.length > 0 &&
                           isSourceTemplatesPending)) ? (
@@ -1002,70 +1150,62 @@ export default function BulkUpload() {
                             {item.displayName}
                           </MenuItem>
                         ))
-                      )
-                    }
-                  </TextField>
-                )}
-              />
-              <Controller
-                name="file"
-                control={control}
-                rules={{ required: "File is required" }}
-                render={({ field }) => (
-                  <UploadFileInput
-                    onChange={field.onChange}
-                    value={field.value}
-                    allowedExtensions={["csv"]}
-                    previewType="none"
-                    onInvalidFile={() =>
-                      toast.error("Only CSV files are allowed.")
-                    }
-                  />
-                )}
-              />
-              {requiresBuildingSelection && (
-                <Controller
-                  name="buildingId"
-                  control={control}
-                  rules={{ required: "Building is required" }}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      select
-                      fullWidth
-                      size="small"
-                      label="Building"
-                      error={!!errors.buildingId}
-                      helperText={
-                        errors.buildingId ? errors.buildingId.message : null
-                      }
-                    >
-                      <MenuItem value="" disabled>
-                        Select a Building
-                      </MenuItem>
-                      {!deptDetails?._id || !isBuildingsPending ? (
-                        buildings.map((building) => (
-                          <MenuItem key={building._id} value={building._id}>
-                            {building.buildingName}
-                          </MenuItem>
-                        ))
-                      ) : (
-                        <AdminLoadingSkeleton variant="option" />
                       )}
                     </TextField>
                   )}
                 />
-              )}
-              <PrimaryButton
-                title="Upload"
-                type="submit"
-                isLoading={isUploading}
-                disabled={isUploading}
-              />
-            </form>
-          </div>
+                <Controller
+                  name="file"
+                  control={control}
+                  rules={{ required: "File is required" }}
+                  render={({ field }) => (
+                    <UploadFileInput
+                      onChange={field.onChange}
+                      value={field.value}
+                      allowedExtensions={["csv"]}
+                      previewType="none"
+                      onInvalidFile={() =>
+                        toast.error("Only CSV files are allowed.")
+                      }
+                    />
+                  )}
+                />
+                {requiresBuildingSelection && (
+                  <Controller
+                    name="buildingId"
+                    control={control}
+                    rules={{ required: "Building is required" }}
+                    render={({ field }) => (
+                      <TextField
+                        {...field}
+                        select
+                        fullWidth
+                        size="small"
+                        label="Building"
+                        error={!!errors.buildingId}
+                        helperText={
+                          errors.buildingId ? errors.buildingId.message : null
+                        }
+                      >
+                        <MenuItem value="" disabled>
+                          Select a Building
+                        </MenuItem>
+                        {!deptDetails?._id || !isBuildingsPending ? (
+                          buildings.map((building) => (
+                            <MenuItem key={building._id} value={building._id}>
+                              {building.buildingName}
+                            </MenuItem>
+                          ))
+                        ) : (
+                          <AdminLoadingSkeleton variant="option" />
+                        )}
+                      </TextField>
+                    )}
+                  />
+                )}
+          </form>
         )}
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 }

@@ -98,8 +98,8 @@ const VirtualOfficeForm = () => {
       deskRate: "",
       monthlyFee: "",
       ratePerCabinDesk: "10000",
-      openDesks: "",
-      ratePerOpenDesk: "8000",
+      openDesks: "1",
+      ratePerOpenDesk: "0",
       brokerage: "",
       internalLead: "",
       annualIncrement: "",
@@ -141,10 +141,11 @@ const VirtualOfficeForm = () => {
     (parseFloat(cabinDesks) || 0) * (parseFloat(cabinDeskRate) || 0);
 
   const openDesks = useWatch({ control, name: "openDesks" });
-  const openDesksRate = useWatch({ control, name: "ratePerOpenDesk" });
-  const selectedBuilding = useWatch({ control, name: "building" });
+  /* const openDesksRate = useWatch({ control, name: "ratePerOpenDesk" });
   const totalOpenDeskCost =
-    (parseFloat(openDesks) || 0) * (parseFloat(openDesksRate) || 0);
+    (parseFloat(openDesks) || 0) * (parseFloat(openDesksRate) || 0); */
+  const totalOpenDeskCost = 0;
+  const selectedBuilding = useWatch({ control, name: "building" });
 
   const perDeskCredit = useWatch({ control, name: "perDeskMeetingCredits" });
   const totalMeetingCredits =
@@ -918,6 +919,7 @@ const VirtualOfficeForm = () => {
                         render={({ field }) => (
                           <TextField
                             {...field}
+                            value={0}
                             size="small"
                             type="number"
                             label="Open Desk Rate"

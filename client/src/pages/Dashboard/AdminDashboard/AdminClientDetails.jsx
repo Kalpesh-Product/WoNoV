@@ -4,12 +4,13 @@ import { useForm } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import humanDate from "../../../utils/humanDateForamt";
-import PrimaryButton from "../../../components/PrimaryButton";
 import { useDispatch } from "react-redux";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { setSelectedClient } from "../../../redux/slices/clientSlice";
 import { useParams } from "react-router-dom";
 import AdminLoadingSkeleton from "./AdminLoadingSkeleton";
+import { DetailLayout, DetailRow, DetailSection } from "../../../components/Forms/FormLayout";
+import { MdBusiness, MdEdit } from "react-icons/md";
 
 const calculateCurrentRate = (
   cabinRate,
@@ -304,135 +305,82 @@ const AdminClientDetails = () => {
   }
 
   const displayField = (label, value, isDate = false) => (
-    <div className="py-2 flex justify-between items-start gap-2">
-      <div className="w-[100%] justify-start flex">
-        <span className="font-pmedium text-gray-600 text-content">{label}</span>
-      </div>
-      <div className="">
-        <span>:</span>
-      </div>
-      <div className="w-full">
-        <span className="text-gray-500">
-          {isDate ? humanDate(value) : value || "N/A"}
-        </span>
-      </div>
-    </div>
+    <DetailRow
+      label={label}
+      value={isDate ? humanDate(value) : value || "N/A"}
+    />
   );
 
   const { _defaultValues } = control;
 
   return (
-    <div className="border-2 border-gray-200 p-4 rounded-md flex flex-col gap-4">
-      <div className="flex justify-between items-center">
-        <span className="text-subtitle font-pmedium text-primary">
-          Client Details
-        </span>
-        <div>
-          <PrimaryButton title={"Edit"} disabled={true} />
+    <div className="min-w-0 w-full max-w-full">
+      <DetailLayout embedded hideHeader>
+        <section className="shared-form-section vendor-details-heading-section">
+          <div className="shared-form-section-heading vendor-details-section-heading">
+            <span className="vendor-details-heading-icon">
+              <MdBusiness size={18} aria-hidden="true" />
+            </span>
+            <h2>Client Details</h2>
+            <button
+              type="button"
+              className="ml-auto inline-flex h-9 w-[89px] items-center justify-center gap-2 rounded-md bg-[#9ca3af] text-sm font-medium text-white"
+              disabled
+              title="Client details editing is unavailable"
+            >
+              <MdEdit aria-hidden="true" style={{ color: "#fff", fill: "#fff" }} />
+              <span>Edit</span>
+            </button>
+          </div>
+        </section>
+
+        <div className="shared-form-section-grid">
+          <DetailSection title="Customer Details" icon={MdBusiness}>
+            {displayField("Client Name", _defaultValues.clientName)}
+            {displayField("Sector", _defaultValues.sector)}
+            {displayField("HO City", _defaultValues.hoCity)}
+            {displayField("HO State", _defaultValues.hoState)}
+            {displayField("Booking Type", _defaultValues.bookingType)}
+            {displayField("Revenue", formatExactNumber(computedRevenue))}
+          </DetailSection>
+
+          <DetailSection title="Company Details" icon={MdBusiness}>
+            {displayField("Unit No", _defaultValues.unitNo)}
+            {displayField("Cabin Desks", _defaultValues.cabinDesks)}
+            {displayField("Rate Per Cabin Desk", _defaultValues.ratePerCabinDesk)}
+            {displayField("Open Desks", _defaultValues.openDesks)}
+            {displayField("Rate Per Open Desk", _defaultValues.ratePerOpenDesk)}
+            {displayField(
+              "No of Desk",
+              Number(_defaultValues.cabinDesks || 0) + Number(_defaultValues.openDesks || 0),
+            )}
+            {displayField("Invoice Rate", formatExactNumber(computedCurrentRate))}
+          </DetailSection>
+
+          <DetailSection title="Agreement Details" icon={MdBusiness}>
+            {displayField("Annual Increment", _defaultValues.annualIncrement)}
+            {displayField("Per Desk Meeting Credits", _defaultValues.perDeskMeetingCredits)}
+            {displayField("Total Meeting Credits", _defaultValues.totalMeetingCredits)}
+            {displayField("Meeting Credit Balance", _defaultValues.meetingCreditBalance)}
+            {displayField("Start Date", _defaultValues.startDate, true)}
+            {displayField("End Date", _defaultValues.endDate, true)}
+            {displayField("Lock-in Period", computedLockinPeriod)}
+            {displayField("Total Term", computedTotalTerm)}
+            {displayField("Agreement Expiry", computedAgreementExpiry)}
+            {displayField("Rent Date", computedRentDate, true)}
+            {displayField("Next Increment", _defaultValues.nextIncrement, true)}
+          </DetailSection>
+
+          <DetailSection title="POC Details" icon={MdBusiness}>
+            {displayField("Local POC Name", _defaultValues.localPocName)}
+            {displayField("Local POC Email", _defaultValues.localPocEmail)}
+            {displayField("Local POC Phone", _defaultValues.localPocPhone)}
+            {displayField("HO POC Name", _defaultValues.hoPocName)}
+            {displayField("HO POC Email", _defaultValues.hoPocEmail)}
+            {displayField("HO POC Phone", _defaultValues.hoPocPhone)}
+          </DetailSection>
         </div>
-      </div>
-
-      <div className="h-[51vh] overflow-y-auto">
-        <div className="grid grid-cols-2 sm:grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Customer Details */}
-          <div>
-            <div className="py-4 border-b border-borderGray">
-              <span className="text-subtitle font-pmedium">
-                Customer Details
-              </span>
-            </div>
-            <div className="p-4 flex flex-col gap-2">
-              {displayField("Client Name", _defaultValues.clientName)}
-              {displayField("Sector", _defaultValues.sector)}
-              {displayField("HO City", _defaultValues.hoCity)}
-              {displayField("HO State", _defaultValues.hoState)}
-              {displayField("Booking Type", _defaultValues.bookingType)}
-              {displayField("Revenue", formatExactNumber(computedRevenue))}
-            </div>
-          </div>
-
-          {/* Company Details */}
-          <div>
-            <div className="py-4 border-b border-borderGray">
-              <span className="text-subtitle font-pmedium">
-                Company Details
-              </span>
-            </div>
-            <div className="p-4 flex flex-col gap-2">
-              {displayField("Unit No", _defaultValues.unitNo)}
-              {displayField("Cabin Desks", _defaultValues.cabinDesks)}
-              {displayField(
-                "Rate Per Cabin Desk",
-                _defaultValues.ratePerCabinDesk,
-              )}
-              {displayField("Open Desks", _defaultValues.openDesks)}
-              {displayField(
-                "Rate Per Open Desk",
-                _defaultValues.ratePerOpenDesk,
-              )}
-              {displayField(
-                "No of Desk",
-                Number(_defaultValues.cabinDesks || 0) +
-                  Number(_defaultValues.openDesks || 0),
-              )}
-              {displayField(
-                "Invoice Rate",
-                formatExactNumber(computedCurrentRate),
-              )}
-            </div>
-          </div>
-
-          {/* Agreement Details */}
-          <div>
-            <div className="py-4 border-b border-borderGray">
-              <span className="text-subtitle font-pmedium">
-                Agreement Details
-              </span>
-            </div>
-            <div className="p-4 flex flex-col gap-2">
-              {displayField("Annual Increment", _defaultValues.annualIncrement)}
-              {displayField(
-                "Per Desk Meeting Credits",
-                _defaultValues.perDeskMeetingCredits,
-              )}
-              {displayField(
-                "Total Meeting Credits",
-                _defaultValues.totalMeetingCredits,
-              )}
-              {displayField(
-                "Meeting Credit Balance",
-                _defaultValues.meetingCreditBalance,
-              )}
-              {displayField("Start Date", _defaultValues.startDate, true)}
-              {displayField("End Date", _defaultValues.endDate, true)}
-              {displayField("Lock-in Period", computedLockinPeriod)}
-              {displayField("Total Term", computedTotalTerm)}
-              {displayField("Agreement Expiry", computedAgreementExpiry)}
-              {displayField("Rent Date", computedRentDate, true)}
-              {displayField(
-                "Next Increment",
-                _defaultValues.nextIncrement,
-                true,
-              )}
-            </div>
-          </div>
-
-          {/* POC Details */}
-          <div>
-            <div className="py-4 border-b border-borderGray">
-              <span className="text-subtitle font-pmedium">POC Details</span>
-            </div>
-            <div className="p-4 flex flex-col gap-2">
-              {displayField("Local POC Name", _defaultValues.localPocName)}
-              {displayField("Local POC Email", _defaultValues.localPocEmail)}
-              {displayField("Local POC Phone", _defaultValues.localPocPhone)}
-              {displayField("HO POC Name", _defaultValues.hoPocName)}
-              {displayField("HO POC Email", _defaultValues.hoPocEmail)}
-              {displayField("HO POC Phone", _defaultValues.hoPocPhone)}
-            </div>
-          </div>
-        </div>
-      </div>
+      </DetailLayout>
     </div>
   );
 };

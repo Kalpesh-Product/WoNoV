@@ -6,19 +6,21 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import dayjs from "dayjs";
 import { useLocation } from "react-router-dom";
-import MuiModal from "../../../components/MuiModal";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../components/Forms/FormLayout";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import usePageDepartment from "../../../hooks/usePageDepartment";
 import { MenuItem, TextField } from "@mui/material";
 import AdminLoadingSkeleton from "./AdminLoadingSkeleton";
 import DetalisFormatted from "../../../components/DetalisFormatted";
-import PageFrame from "../../../components/Pages/PageFrame";
 import { Controller, useForm } from "react-hook-form";
 import PrimaryButton from "../../../components/PrimaryButton";
 import { toast } from "sonner";
 import { DatePicker } from "@mui/x-date-pickers";
 import { queryClient } from "../../../main";
+import { MdCalendarMonth, MdOutlineSend } from "react-icons/md";
+import "../../../components/Pages/TeamMemberDetailsCalendar.css";
 
 const HousekeepingTeamMembersCalendar = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -232,21 +234,27 @@ const HousekeepingTeamMembersCalendar = () => {
 
   return (
     <div className="flex flex-col gap-4 bg-white">
-      <PageFrame>
-        <div className="mb-4">
-          <span className="text-title font-pmedium text-primary ">
+      <FormSection
+        title="Calendar"
+        icon={MdCalendarMonth}
+        className="meeting-calendar-card"
+        bodyClassName="relative !block !p-3"
+        titleRightContent={(
+          <span className="text-title font-pmedium uppercase text-primary">
             {`${passedData?.name || "USER"} SCHEDULE`}
           </span>
-        </div>
-
+        )}
+      >
         {isLoading || isFetching ? (
           <AdminLoadingSkeleton variant="calendar" />
         ) : (
-          <div className="w-full h-full overflow-y-auto">
+          <div className="admin-team-member-calendar meeting-calendar w-full h-full overflow-y-auto">
             <FullCalendar
+              className="admin-team-member-calendar__fullcalendar"
               allDayText="All Day"
               headerToolbar={{
-                left: "prev title next",
+                left: "today",
+                center: "prev title next",
                 right: "dayGridMonth,timeGridWeek,timeGridDay",
               }}
               plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
@@ -259,34 +267,59 @@ const HousekeepingTeamMembersCalendar = () => {
             />
           </div>
         )}
-      </PageFrame>
+      </FormSection>
 
-      <MuiModal
+      <CommonManageModal
         open={isDrawerOpen}
         onClose={closeDrawer}
-        title="Schedule Details"
+        title={modalType === "view" ? "Schedule Details" : "Assign Substitute"}
+        mode={modalType}
+        headerIcon={MdCalendarMonth}
+        sectionIcon={MdCalendarMonth}
+        formSectionTitle="Substitute Details"
+        formId="housekeeping-substitute-form"
+        submitLabel="Assign"
+        submitIcon={MdOutlineSend}
+        submitDisabled={isPending}
+        onReset={reset}
+        viewWidthClass="w-[min(94vw,700px)]"
+        viewHeightClass="h-auto max-h-[90vh]"
       >
         {modalType === "view" && selectedEvent && (
-          <div className="flex flex-col gap-2">
-            <DetalisFormatted
-              title="Employee"
-              detail={`${selectedEvent.extendedProps.employeeName}${selectedEvent.extendedProps.isSubstitute ? " (Substitute)" : ""
-                }`}
-            />
-            <DetalisFormatted
-              title="Date"
-              detail={dayjs(selectedEvent.start).format("DD-MM-YYYY")}
-            />
-            <DetalisFormatted
-              title="Unit"
-              detail={selectedEvent.extendedProps.unit || "N/A"}
-            />
-            {/* <DetalisFormatted
-              title="Manager"
-              detail={selectedEvent.extendedProps.manager || "N/A"}
-            /> */}
+          <div className="flex flex-col gap-4">
+            <FormSection
+              title="Schedule Information"
+              icon={MdCalendarMonth}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
+                <DetalisFormatted
+                  title="Employee"
+                  detail={`${selectedEvent.extendedProps.employeeName}${selectedEvent.extendedProps.isSubstitute ? " (Substitute)" : ""}`}
+                />
+                <DetalisFormatted
+                  title="Date"
+                  detail={dayjs(selectedEvent.start).format("DD-MM-YYYY")}
+                />
+                <DetalisFormatted
+                  title="Unit"
+                  detail={selectedEvent.extendedProps.unit || "N/A"}
+                />
+              </div>
+            </FormSection>
             <PrimaryButton
               title="Assign Substitute"
+              externalStyles="w-full !justify-center"
+              className="text-center"
+              style={{ position: "relative", width: "100%", minHeight: "36px" }}
+              titleStyle={{
+                position: "absolute",
+                left: "50%",
+                top: "50%",
+                transform: "translate(-50%, -50%)",
+                textAlign: "center",
+              }}
               handleSubmit={() => {
                 setModalType("edit");
               }}
@@ -296,6 +329,7 @@ const HousekeepingTeamMembersCalendar = () => {
 
         {modalType === "edit" && (
           <form
+            id="housekeeping-substitute-form"
             onSubmit={handleSubmit(onSubmit)}
             className="flex flex-col gap-4"
           >
@@ -370,15 +404,9 @@ const HousekeepingTeamMembersCalendar = () => {
                 />
               )}
             />
-            <PrimaryButton
-              title="Assign"
-              type="submit"
-              isLoading={isPending}
-              disabled={isPending}
-            />
           </form>
         )}
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

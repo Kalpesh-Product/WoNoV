@@ -4,11 +4,17 @@ import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
 import dayjs from "dayjs";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
-import MuiModal from "../../../../components/MuiModal";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
+import { FormSection } from "../../../../components/Forms/FormLayout";
 import { inrFormat } from "../../../../utils/currencyFormat";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import {
+    LuCalendarDays,
+    LuCircleDollarSign,
+    LuFileText,
+    LuUserRound,
+} from "react-icons/lu";
 
 const getUserDisplayName = (user) => {
     if (!user) return "";
@@ -86,14 +92,19 @@ const VirtualOfficeClientRevenue = () => {
 
     return (
         <div className="w-full">
-            <PageFrame>
+            <>
                 <YearWiseTable
+                    containerClassName="visitor-team-members-table virtual-office-client-revenue-table"
                     loading={isLoading}
                     search
                     searchColumn="clientName"
                     dateColumn="rentDate"
-                    tableTitle={`${selectedClient?.clientName || "Client"} Revenue Details`}
+                    tableTitle={`Client Revenue Details (${selectedClient?.clientName || "Client"})`}
                     data={tableData}
+                    exportData
+                    exportButtonVariant="light"
+                    rowHeight={46}
+                    hideHeaderDivider
                     columns={[
                         { field: "srNo", headerName: "SR No", width: 90 },
                         {
@@ -174,18 +185,23 @@ const VirtualOfficeClientRevenue = () => {
                         },
                     ]}
                 />
-            </PageFrame>
+            </>
 
             {viewRow && (
-                <MuiModal
+                <CommonManageModal
                     open
                     title="View Invoice Details"
                     onClose={() => setViewRow(null)}
+                    mode="view"
+                    headerIcon={LuFileText}
                 >
                     <div className="grid grid-cols-1 gap-6">
-                        <div>
-                            <div className="text-subtitle font-pmedium mb-4">Client Info</div>
-                            <div className="grid grid-cols-1 gap-2 mt-2">
+                        <FormSection
+                            title="Client Info"
+                            icon={LuUserRound}
+                            fullWidth
+                            bodyClassName="!grid !grid-cols-1 !gap-3 !p-4"
+                        >
                                 <DetalisFormatted
                                     title="Client Name"
                                     detail={viewRow.clientName || "-"}
@@ -198,12 +214,14 @@ const VirtualOfficeClientRevenue = () => {
                                     title="Channel"
                                     detail={viewRow.channel || viewRow.client?.bookingType || "-"}
                                 />
-                            </div>
-                        </div>
+                        </FormSection>
 
-                        <div>
-                            <div className="text-subtitle font-pmedium mb-4">Financials</div>
-                            <div className="grid grid-cols-1 gap-2 mt-2">
+                        <FormSection
+                            title="Financials"
+                            icon={LuCircleDollarSign}
+                            fullWidth
+                            bodyClassName="!grid !grid-cols-1 !gap-3 !p-4"
+                        >
                                 <DetalisFormatted
                                     title="No. of Desks"
                                     detail={viewRow.noOfDesks ?? viewRow.client?.totalDesks ?? "-"}
@@ -251,12 +269,14 @@ const VirtualOfficeClientRevenue = () => {
                                             : "-"
                                     }
                                 />
-                            </div>
-                        </div>
+                        </FormSection>
 
-                        <div>
-                            <div className="text-subtitle font-pmedium mb-4">Rental Terms</div>
-                            <div className="grid grid-cols-1 gap-2 mt-2">
+                        <FormSection
+                            title="Rental Terms"
+                            icon={LuCalendarDays}
+                            fullWidth
+                            bodyClassName="!grid !grid-cols-1 !gap-3 !p-4"
+                        >
                                 <DetalisFormatted
                                     title="Rent Date"
                                     detail={
@@ -289,14 +309,14 @@ const VirtualOfficeClientRevenue = () => {
                                             : "-"
                                     }
                                 />
-                            </div>
-                        </div>
+                        </FormSection>
 
-                        <div>
-                            <div className="text-subtitle font-pmedium mb-4">
-                                Finance Invoice Details
-                            </div>
-                            <div className="grid grid-cols-1 gap-2 mt-2">
+                        <FormSection
+                            title="Finance Invoice Details"
+                            icon={LuFileText}
+                            fullWidth
+                            bodyClassName="!grid !grid-cols-1 !gap-3 !p-4"
+                        >
                                 <DetalisFormatted
                                     title="Invoice Link"
                                     detail={
@@ -330,10 +350,9 @@ const VirtualOfficeClientRevenue = () => {
                                         "-"
                                     }
                                 />
-                            </div>
-                        </div>
+                        </FormSection>
                     </div>
-                </MuiModal>
+                </CommonManageModal>
             )}
         </div>
     );

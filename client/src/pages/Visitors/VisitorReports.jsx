@@ -2,25 +2,64 @@ import MeetingPaymentDetails from "../../components/MeetingPaymentDetails";
 import { isMeetingVisit } from "../../utils/isMeetingVisit";
 import DayPassPaymentDetails from "../../components/DayPassPaymentDetails";
 import { getDayPassPaymentDetails } from "../../utils/dayPassPaymentDetails";
-import { Tab, Tabs } from "@mui/material";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { useQuery } from "@tanstack/react-query";
 import humanTime from "../../utils/humanTime";
 import humanDate from "../../utils/humanDateForamt";
 import { formatMeetingDateRange } from "../../utils/formatMeetingDateRange";
-import MuiModal from "../../components/MuiModal";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import DetalisFormatted from "../../components/DetalisFormatted";
 import MeetingTimeDetails from "../../components/MeetingTimeDetails";
-import PageFrame from "../../components/Pages/PageFrame";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
+import SummaryCards from "../../components/SummaryCards";
+import { FormSection } from "../../components/Forms/FormLayout";
 import { formatDateTimeFields } from "../../utils/formatDateTime";
 import { State } from "country-state-city";
 import dayjs from "dayjs";
 import {
+  MdOutlineAccessTime,
+  MdOutlineBusinessCenter,
+  MdOutlineEventNote,
+  MdOutlinePayments,
+  MdOutlinePerson,
+  MdOutlineRemoveRedEye,
+  MdOutlineVerifiedUser,
+} from "react-icons/md";
+import {
   DEFAULT_PAGE_SIZE,
   PAGE_SIZE_OPTIONS,
 } from "../../constants/pagination";
+import {
+  DirectionsWalkOutlined,
+  EventAvailableOutlined,
+  GroupsOutlined,
+  LoginOutlined,
+  LogoutOutlined,
+  MeetingRoomOutlined,
+  WbSunnyOutlined,
+} from "@mui/icons-material";
+
+const ALL_VISIT_STATUS_TABS = [
+  { label: "All", value: "all" },
+  { label: "Walk-In", value: "walk-in" },
+  { label: "Scheduled", value: "scheduled" },
+  { label: "Half Day Pass", value: "half-day" },
+  { label: "Full Day Pass", value: "full-day" },
+  { label: "Meeting Room", value: "meeting-room" },
+  { label: "Checked-In", value: "check-in" },
+  { label: "Checked-Out", value: "check-out" },
+];
+
+const MEETING_VISIT_STATUS_TABS = [
+  { label: "All", value: "all" },
+  { label: "Half Day Pass", value: "half-day" },
+  { label: "Full Day Pass", value: "full-day" },
+  { label: "Meeting Room", value: "meeting-room" },
+  { label: "Checked-In", value: "check-in" },
+  { label: "Checked-Out", value: "check-out" },
+];
 
 const getStateName = (stateValue) => {
   if (!stateValue) return "-";
@@ -70,6 +109,7 @@ const VisitorReports = ({ dayPassOnly = false }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedVisitor, setSelectedVisitor] = useState(null);
   const [activeTab, setActiveTab] = useState(0);
+  const [activeVisitStatus, setActiveVisitStatus] = useState("all");
   const [pagination, setPagination] = useState({
     page: 1,
     limit: DEFAULT_PAGE_SIZE,
@@ -160,6 +200,7 @@ const VisitorReports = ({ dayPassOnly = false }) => {
       pagination.limit,
       debouncedVisitorSearch,
       activeTab,
+      activeVisitStatus,
       dayPassOnly,
     ],
     queryFn: async () => {
@@ -182,6 +223,7 @@ const VisitorReports = ({ dayPassOnly = false }) => {
   const visitorsData = Array.isArray(visitorReportResponse)
     ? visitorReportResponse
     : visitorReportResponse?.data || [];
+  const visitorSummary = visitorReportResponse?.summary || {};
 
   useEffect(() => {
     const responsePagination = visitorReportResponse?.pagination;
@@ -207,6 +249,32 @@ const VisitorReports = ({ dayPassOnly = false }) => {
     setIsModalOpen(true);
   };
 
+  const viewActionColumn = {
+    field: "action",
+    headerName: "Action",
+    pinned: "right",
+    lockPinned: true,
+    lockPosition: "right",
+    sortable: false,
+    filter: false,
+    width: 100,
+    minWidth: 100,
+    maxWidth: 100,
+    cellRenderer: (params) => (
+      <div className="flex h-full items-center justify-center">
+        <button
+          type="button"
+          aria-label={`View details for ${params.data?.name || "visitor"}`}
+          title="View Details"
+          onClick={() => handleDetailsClick(params.data)}
+          className="rounded-full p-2 text-[#1E3D73] transition-colors hover:bg-gray-200"
+        >
+          <MdOutlineRemoveRedEye size={18} />
+        </button>
+      </div>
+    ),
+  };
+
   const meetingReportsColumn = [
     { field: "srNo", headerName: "Sr No" },
     //{ field: "firstName", headerName: "First Name", hide: true },
@@ -214,13 +282,6 @@ const VisitorReports = ({ dayPassOnly = false }) => {
     {
       field: "name",
       headerName: "Name",
-      cellRenderer: (params) => (
-        <div role="button" onClick={() => handleDetailsClick(params.data)}>
-          <span className="underline text-primary cursor-pointer">
-            {params.value}
-          </span>
-        </div>
-      ),
     },
     { field: "visitorType", headerName: "Type" },
     { field: "registeredClientCompany", headerName: "Client Company" },
@@ -303,6 +364,7 @@ const VisitorReports = ({ dayPassOnly = false }) => {
       headerName: "Payment Proof - Url",
       hide: true,
     },
+    viewActionColumn,
 
     // {
     //   field: "actions",
@@ -324,15 +386,6 @@ const VisitorReports = ({ dayPassOnly = false }) => {
       field: "name",
       headerName: "Visitor Name",
       minWidth: 180,
-      cellRenderer: (params) => (
-        <button
-          type="button"
-          className="cursor-pointer text-primary underline"
-          onClick={() => handleDetailsClick(params.data)}
-        >
-          {params.value}
-        </button>
-      ),
     },
     {
       field: "registeredClientCompany",
@@ -376,6 +429,7 @@ const VisitorReports = ({ dayPassOnly = false }) => {
     },
     { field: "paymentMode", headerName: "Payment Mode", minWidth: 140 },
     { field: "totalAmount", headerName: "Total Amount", minWidth: 140 },
+    viewActionColumn,
   ];
 
   // Format table rows for AgTable
@@ -587,63 +641,169 @@ const VisitorReports = ({ dayPassOnly = false }) => {
     };
   });
 
+  const allVisitSummaryCards = [
+    {
+      label: "Total Visitors",
+      value: visitorSummary.all,
+      icon: GroupsOutlined,
+    },
+    {
+      label: "Walk-In",
+      value: visitorSummary.walkIn,
+      subtitle: "Manage Walk-In",
+      icon: DirectionsWalkOutlined,
+    },
+    {
+      label: "Scheduled",
+      value: visitorSummary.scheduled,
+      subtitle: "Manage Scheduled",
+      icon: EventAvailableOutlined,
+    },
+    {
+      label: "Half Day Pass",
+      value: visitorSummary.halfDay,
+      icon: WbSunnyOutlined,
+    },
+    {
+      label: "Full Day Pass",
+      value: visitorSummary.fullDay,
+      icon: WbSunnyOutlined,
+    },
+    {
+      label: "Meeting Room",
+      value: visitorSummary.meetingRoom,
+      icon: MeetingRoomOutlined,
+    },
+    {
+      label: "Checked-In",
+      value: visitorSummary.checkedIn,
+      icon: LoginOutlined,
+    },
+    {
+      label: "Checked-Out",
+      value: visitorSummary.checkedOut,
+      icon: LogoutOutlined,
+    },
+  ].map((card) => ({
+    ...card,
+    color: "#1E3D73",
+    iconBackground: "#EAF1FF",
+  }));
+
+  const meetingVisitSummaryCards = [
+    { label: "Total Meeting", value: visitorSummary.all, icon: GroupsOutlined },
+    {
+      label: "Half Day Pass",
+      value: visitorSummary.halfDay,
+      icon: WbSunnyOutlined,
+    },
+    {
+      label: "Full Day Pass",
+      value: visitorSummary.fullDay,
+      icon: WbSunnyOutlined,
+    },
+    {
+      label: "Meeting Room",
+      value: visitorSummary.meetingRoom,
+      icon: MeetingRoomOutlined,
+    },
+    {
+      label: "Checked-In",
+      value: visitorSummary.checkedIn,
+      icon: LoginOutlined,
+    },
+    {
+      label: "Checked-Out",
+      value: visitorSummary.checkedOut,
+      icon: LogoutOutlined,
+    },
+  ].map((card) => ({
+    ...card,
+    color: "#1E3D73",
+    iconBackground: "#EAF1FF",
+  }));
+
   return (
     <div className="flex flex-col gap-4 p-4">
-      {!dayPassOnly && (
-        <Tabs
-          value={activeTab}
-          onChange={(_, value) => {
-            setActiveTab(value);
-            setPagination((current) => ({ ...current, page: 1, total: 0 }));
-          }}
-          variant="fullWidth"
-          TabIndicatorProps={{ style: { display: "none" } }}
-          sx={{
-            backgroundColor: "white",
-            borderRadius: 2,
-            border: "1px solid #d1d5db",
-            overflow: "hidden",
-            "& .MuiTab-root": {
-              textTransform: "none",
-              fontWeight: 500,
-              padding: "12px 16px",
-              color: "#1E3D73",
-              borderRight: "1px solid #d1d5db",
-            },
-            "& .MuiTab-root:last-of-type": {
-              borderRight: "none",
-            },
-            "& .Mui-selected": {
-              backgroundColor: "#1E3D73",
-              color: "white !important",
-            },
-          }}
-        >
-          <Tab label="All Visits" />
-          <Tab label="Meeting Visits" />
-        </Tabs>
-      )}
+      <div className="flex flex-col gap-8">
+        {!dayPassOnly && (
+          <div className="flex items-center gap-0 rounded-[18px] border border-[#edf0f5] bg-white px-1 py-[7px] shadow-[0_2px_8px_rgba(16,24,40,0.06)]">
+            {["All Visits", "Meeting Visits"].map((label, index) => {
+              const isActive = activeTab === index;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(index);
+                    setActiveVisitStatus("all");
+                    setPagination((current) => ({
+                      ...current,
+                      page: 1,
+                      total: 0,
+                    }));
+                  }}
+                  className={`relative flex min-h-11 flex-1 items-center justify-center rounded-2xl border border-transparent px-[18px] py-[11px] text-sm font-medium transition-colors ${isActive ? "text-white" : "border-l-[5px] border-l-[#0A2472] text-[#0A2472] hover:bg-[#f1f4fa] hover:text-black"}`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="visitorReportsActiveTab"
+                      transition={{
+                        type: "spring",
+                        stiffness: 380,
+                        damping: 32,
+                      }}
+                      className="absolute inset-0 rounded-2xl bg-[#0A2472]"
+                    />
+                  )}
+                  <span className="relative z-10">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-      <PageFrame>
+        {!dayPassOnly && (
+          <SummaryCards
+            columns={activeTab === 0 ? 4 : 6}
+            cards={
+              activeTab === 0 ? allVisitSummaryCards : meetingVisitSummaryCards
+            }
+          />
+        )}
+
         <div>
           <YearWiseTable
             key={activeTab}
-            exportData
+            containerClassName={`meeting-reports-table book-meetings-table visitor-reports-table ${
+              dayPassOnly ? "day-pass-reports-table" : ""
+            }`}
+            showMeetingUtilityActions
+            exportAllColumns
+            taskExportDateTimeFormatting
             dateColumn={"checkIn"}
             initialDateRange={initialVisitorDateRange}
             onDateFilterChange={handleVisitorDateFilterChange}
             search={true}
             searchColumn={"name"}
-            tableTitle={
-              activeTab === 0
-                  ? "All Visits"
-                  : "Meeting Visits"
-            }
+            tableTitle={activeTab === 0 ? "All Visits" : "Meeting Visits"}
             data={rows}
             columns={
               activeTab === 0 ? meetingReportsColumn : meetingVisitsColumns
             }
             loading={isVisitorsData}
+            toolbarTabs={
+              !dayPassOnly
+                ? activeTab === 0
+                  ? ALL_VISIT_STATUS_TABS
+                  : MEETING_VISIT_STATUS_TABS
+                : undefined
+            }
+            activeToolbarTab={!dayPassOnly ? activeVisitStatus : undefined}
+            onToolbarTabChange={(status) => {
+              setActiveVisitStatus(status);
+              setPagination((current) => ({ ...current, page: 1, total: 0 }));
+            }}
             serverPagination
             pageSizeOptions={PAGE_SIZE_OPTIONS}
             paginationPageSize={pagination.limit}
@@ -664,90 +824,112 @@ const VisitorReports = ({ dayPassOnly = false }) => {
             onSearchChange={handleVisitorSearchChange}
           />
         </div>
-      </PageFrame>
+      </div>
 
-      <MuiModal
+      <CommonManageModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title="Visitor Details"
+        mode="view"
       >
         {selectedVisitor && (
-          <div className="grid grid-cols-1 lg:grid-cols-1 gap-4">
-            <div className="font-bold">Personal Information</div>
-            <DetalisFormatted title="Name" detail={selectedVisitor.name} />
-            <DetalisFormatted
-              title="Visitor Type"
-              detail={selectedVisitor.visitorType}
-            />
-            <DetalisFormatted title="Gender" detail={selectedVisitor.gender} />
-            <DetalisFormatted title="Phone" detail={selectedVisitor.phone} />
-            <DetalisFormatted title="Email" detail={selectedVisitor.email} />
-            <DetalisFormatted
-              title="Building"
-              detail={
-                selectedVisitor?.building?.buildingName ||
-                selectedVisitor?.building ||
-                "-"
-              }
-            />
-            <DetalisFormatted
-              title="Unit"
-              detail={
-                selectedVisitor?.unit?.unitNo ||
-                selectedVisitor?.unit?.unitName ||
-                selectedVisitor?.unit ||
-                "-"
-              }
-            />
-            {selectedVisitor.visitorFlag !== "Client" && (
+          <div className="flex flex-col gap-3">
+            <FormSection
+              title="Visitor Information"
+              icon={MdOutlinePerson}
+              fullWidth
+            >
+              <DetalisFormatted title="Name" detail={selectedVisitor.name} />
               <DetalisFormatted
-                title="Visitor Company"
-                detail={selectedVisitor.visitorCompany}
+                title="Visitor Type"
+                detail={selectedVisitor.visitorType}
               />
-            )}
-            <br />
-            <div className="font-bold">Visit Details</div>
+              <DetalisFormatted
+                title="Gender"
+                detail={selectedVisitor.gender}
+              />
+              <DetalisFormatted title="Phone" detail={selectedVisitor.phone} />
+              <DetalisFormatted title="Email" detail={selectedVisitor.email} />
+              <DetalisFormatted
+                title="Building"
+                detail={
+                  selectedVisitor?.building?.buildingName ||
+                  selectedVisitor?.building ||
+                  "-"
+                }
+              />
+              <DetalisFormatted
+                title="Unit"
+                detail={
+                  selectedVisitor?.unit?.unitNo ||
+                  selectedVisitor?.unit?.unitName ||
+                  selectedVisitor?.unit ||
+                  "-"
+                }
+              />
+              {selectedVisitor.visitorFlag !== "Client" && (
+                <DetalisFormatted
+                  title="Visitor Company"
+                  detail={selectedVisitor.visitorCompany}
+                />
+              )}
+            </FormSection>
 
-            {selectedVisitor.visitorFlag !== "Client" && (
-              <>
-                <DetalisFormatted
-                  title="To Meet"
-                  detail={selectedVisitor.toMeet}
-                />
-                <DetalisFormatted
-                  title="Company To Meet"
-                  detail={selectedVisitor.toMeetCompany}
-                />
-                {selectedVisitor.toMeetCompany === "BIZNest" && (
+            <FormSection
+              title="Visit Details"
+              icon={MdOutlineEventNote}
+              fullWidth
+            >
+              {selectedVisitor.visitorFlag !== "Client" && (
+                <>
                   <DetalisFormatted
-                    title="Department"
-                    detail={selectedVisitor.department}
+                    title="To Meet"
+                    detail={selectedVisitor.toMeet}
                   />
-                )}
-              </>
-            )}
+                  <DetalisFormatted
+                    title="Company To Meet"
+                    detail={selectedVisitor.toMeetCompany}
+                  />
+                  {selectedVisitor.toMeetCompany === "BIZNest" && (
+                    <DetalisFormatted
+                      title="Department"
+                      detail={selectedVisitor.department}
+                    />
+                  )}
+                </>
+              )}
+              <DetalisFormatted
+                title="Purpose"
+                detail={selectedVisitor.purpose}
+              />
+              <DetalisFormatted
+                title="Date of Visit"
+                detail={selectedVisitor.dateOfVisit}
+              />
+              <DetalisFormatted
+                title="Scheduled Date"
+                detail={selectedVisitor.scheduledDate}
+              />
+            </FormSection>
 
-            <DetalisFormatted
-              title="Purpose"
-              detail={selectedVisitor.purpose}
-            />
             {selectedVisitor.visitorFlag === "Client" && (
-              <>
+              <FormSection
+                title="Verification"
+                icon={MdOutlineVerifiedUser}
+                fullWidth
+              >
                 <DetalisFormatted
                   title="ID Type"
                   detail={selectedVisitor.idProofType}
                 />
-
                 <DetalisFormatted
                   title="ID Number"
                   detail={selectedVisitor.idProofNumber}
                 />
-
                 <DetalisFormatted
                   title="GST Number"
                   detail={selectedVisitor.gstNumber}
                 />
-
                 <DetalisFormatted
                   title="GST File"
                   detail={
@@ -758,7 +940,7 @@ const VisitorReports = ({ dayPassOnly = false }) => {
                         rel="noopener noreferrer"
                         className="text-primary underline"
                       >
-                        File
+                        View File
                       </a>
                     ) : (
                       "-"
@@ -769,7 +951,6 @@ const VisitorReports = ({ dayPassOnly = false }) => {
                   title="PAN Number"
                   detail={selectedVisitor.panNumber}
                 />
-
                 <DetalisFormatted
                   title="PAN File"
                   detail={
@@ -780,14 +961,13 @@ const VisitorReports = ({ dayPassOnly = false }) => {
                         rel="noopener noreferrer"
                         className="text-primary underline"
                       >
-                        File
+                        View File
                       </a>
                     ) : (
                       "-"
                     )
                   }
                 />
-
                 <DetalisFormatted
                   title="Other File"
                   detail={
@@ -798,52 +978,54 @@ const VisitorReports = ({ dayPassOnly = false }) => {
                         rel="noopener noreferrer"
                         className="text-primary underline"
                       >
-                        File
+                        View File
                       </a>
                     ) : (
                       "-"
                     )
                   }
                 />
-              </>
+              </FormSection>
             )}
-            <DetalisFormatted
-              title="Check In"
-              detail={selectedVisitor.checkInTime}
-            />
-            <DetalisFormatted
-              title="Checked In By"
-              detail={selectedVisitor.checkInBy}
-            />
-            <DetalisFormatted
-              title="Check Out"
-              detail={
-                selectedVisitor.checkOutTime ||
-                selectedVisitor.rawData?.checkOut ||
-                "-"
-              }
-            />
-            <DetalisFormatted
-              title="Checked Out By"
-              detail={
-                selectedVisitor.checkOutBy ||
-                (selectedVisitor.rawData?.checkedOutBy
-                  ? `${selectedVisitor.rawData.checkedOutBy.firstName || ""} ${selectedVisitor.rawData.checkedOutBy.lastName || ""}`.trim()
-                  : "-")
-              }
-            />
-            <DetalisFormatted
-              title="Date of Visit"
-              detail={selectedVisitor.dateOfVisit}
-            />
-            <DetalisFormatted
-              title="Scheduled Date"
-              detail={selectedVisitor.scheduledDate}
-            />
+
+            <FormSection
+              title="Attendance"
+              icon={MdOutlineAccessTime}
+              fullWidth
+            >
+              <DetalisFormatted
+                title="Check In"
+                detail={selectedVisitor.checkInTime}
+              />
+              <DetalisFormatted
+                title="Checked In By"
+                detail={selectedVisitor.checkInBy}
+              />
+              <DetalisFormatted
+                title="Check Out"
+                detail={
+                  selectedVisitor.checkOutTime ||
+                  selectedVisitor.rawData?.checkOut ||
+                  "-"
+                }
+              />
+              <DetalisFormatted
+                title="Checked Out By"
+                detail={
+                  selectedVisitor.checkOutBy ||
+                  (selectedVisitor.rawData?.checkedOutBy
+                    ? `${selectedVisitor.rawData.checkedOutBy.firstName || ""} ${selectedVisitor.rawData.checkedOutBy.lastName || ""}`.trim()
+                    : "-")
+                }
+              />
+            </FormSection>
+
             {selectedVisitor.isMeeting && selectedVisitor.meeting && (
-              <>
-                <br />
-                <div className="font-bold">Meeting Details</div>
+              <FormSection
+                title="Meeting Details"
+                icon={MdOutlineBusinessCenter}
+                fullWidth
+              >
                 <DetalisFormatted
                   title="Subject"
                   detail={selectedVisitor.meetingSubject}
@@ -885,34 +1067,51 @@ const VisitorReports = ({ dayPassOnly = false }) => {
                   title="External Participants"
                   detail={selectedVisitor.meetingParticipants}
                 />
-              </>
+              </FormSection>
             )}
+
             {(selectedVisitor.isMeeting ||
               selectedVisitor.visitorFlag === "Client" ||
               ["Full-Day Pass", "Half-Day Pass", "Meeting"].includes(
                 selectedVisitor.visitorType,
-              )) &&
-              (selectedVisitor.isMeeting ? (
-                <MeetingPaymentDetails
-                  revenue={selectedVisitor.meetingPaymentDetails}
-                />
-              ) : (
-                <DayPassPaymentDetails
-                  revenue={selectedVisitor.paymentDetails}
-                />
-              ))}
+              )) && (
+              <FormSection
+                title="Payment Details"
+                icon={MdOutlinePayments}
+                fullWidth
+                bodyClassName="!grid !grid-cols-1 !gap-3 !p-4"
+              >
+                {selectedVisitor.isMeeting ? (
+                  <MeetingPaymentDetails
+                    revenue={selectedVisitor.meetingPaymentDetails}
+                    showFinanceDetails={false}
+                  />
+                ) : (
+                  <DayPassPaymentDetails
+                    revenue={selectedVisitor.paymentDetails}
+                    showFinanceDetails={false}
+                  />
+                )}
+              </FormSection>
+            )}
+
             {selectedVisitor.rawData?.image?.url && (
-              <div className="lg:col-span-2">
+              <FormSection
+                title="Attachment"
+                icon={MdOutlineEventNote}
+                fullWidth
+                bodyClassName="!block !p-4"
+              >
                 <img
                   src={selectedVisitor.rawData.image.url}
                   alt="Visitor Attachment"
-                  className="max-w-full max-h-96 rounded border"
+                  className="max-h-96 max-w-full rounded border"
                 />
-              </div>
+              </FormSection>
             )}
           </div>
         )}
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

@@ -31,6 +31,21 @@ import {
   getMeetingDisplayStatus,
   getNormalizedMeetingDisplayStatus,
 } from "../../utils/meetingStatus";
+import { IoMdClose } from "react-icons/io";
+import {
+  MdCalendarMonth,
+  MdFilterList,
+  MdOutlineBusinessCenter,
+  MdOutlineEventNote,
+  MdOutlineGroups,
+  MdToday,
+} from "react-icons/md";
+import { FormSection } from "../../components/Forms/FormLayout";
+import PageFrame from "../../components/Pages/PageFrame";
+
+const calendarDetailRowsClass =
+  "[&>div>span>span:first-child]:!w-[48%] [&>div>span>span:first-child]:shrink-0 [&>div>span>span:last-child]:!pl-5";
+
 const getMonthRange = (value = dayjs()) => ({
   startDate: value.startOf("month").toDate(),
   endDate: value.endOf("month").toDate(),
@@ -352,19 +367,17 @@ const Calender = () => {
   };
 
   return (
-    <div className="flex w-[70%] md:w-full">
-      <div className="flex-1 p-4 bg-white">
+    <div className="p-4">
+      <PageFrame className="bg-white !border-0 !p-0 !shadow-none">
         {!isMeetingsLoading || isPlaceholderData ? (
           <>
-            <div className="flex gap-4 relative w-full">
-              <div className="flex flex-col gap-4 w-[25%]">
-                <div className="border-2 border-gray-300  rounded-md">
-                  <div className="w-full flex justify-start border-b-default border-borderGray p-2">
-                    <span className="text-content font-bold uppercase">
-                      Meeting Filters
-                    </span>
-                  </div>
-                  <div className="text-content">
+            <div className="relative grid w-full grid-cols-1 items-start gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
+              <div className="flex min-w-0 flex-col gap-4">
+                <FormSection
+                  title="Meeting Filters"
+                  icon={MdFilterList}
+                  bodyClassName="!gap-0 !p-2 text-content"
+                >
                     {[
                       { title: "Meeting Status", filters: STATUS_FILTERS },
                     ].map((section, sectionIndex) => (
@@ -427,15 +440,14 @@ const Calender = () => {
                         </FormGroup>
                       </div>
                     ))}
-                  </div>
-                </div>
+                </FormSection>
 
-                <div className="border-2 border-gray-300  rounded-md">
-                  <div className="mb-2 text-content font-bold uppercase border-b-default border-borderGray p-2">
-                    <span>Today's Schedule</span>
-                  </div>
-
-                  <div className="px-2">
+                <FormSection
+                  title="Today's Schedule"
+                  icon={MdToday}
+                  bodyClassName="!block !p-3"
+                >
+                  <div>
                     {todaysEvents.length > 0 ? (
                       todaysEvents.map((event, index) => {
                         const statusColors = getStatusColors(
@@ -474,183 +486,235 @@ const Calender = () => {
                       <span>No meetings today.</span>
                     )}
                   </div>
-                </div>
+                </FormSection>
               </div>
-              <div className="relative w-full h-full overflow-y-auto">
+              <FormSection
+                title="Meeting Calendar"
+                icon={MdCalendarMonth}
+                className="meeting-calendar-card"
+                bodyClassName="relative !block !p-3"
+              >
                 {isPlaceholderData && (
                   <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/70">
                     <CircularProgress size={36} />
                   </div>
                 )}
-                <FullCalendar
-                  allDayText="All Day"
-                  headerToolbar={{
-                    left: "today",
-                    center: "prev title next",
-                    right: "dayGridMonth,timeGridWeek,timeGridDay",
-                  }}
-                  dayMaxEvents={2}
-                  eventDisplay="block"
-                  eventContent={(meeting) => (
-                    <span className="text-content">{meeting.event.title}</span>
-                  )}
-                  eventClick={handleEventClick}
-                  contentHeight={520}
-                  plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-                  initialView="dayGridMonth"
-                  datesSet={(dateInfo) =>
-                    setCalendarRange({
-                      startDate: dayjs(dateInfo.view.calendar.getDate())
-                        .startOf("month")
-                        .toDate(),
-                      endDate: dayjs(dateInfo.view.calendar.getDate())
-                        .endOf("month")
-                        .toDate(),
-                    })
-                  }
-                  events={filteredEvents}
-                />
-              </div>
+                <div className="meeting-calendar">
+                  <FullCalendar
+                    allDayText="All Day"
+                    headerToolbar={{
+                      left: "today",
+                      center: "prev title next",
+                      right: "dayGridMonth,timeGridWeek,timeGridDay",
+                    }}
+                    dayMaxEvents={2}
+                    eventDisplay="block"
+                    eventContent={(meeting) => (
+                      <span className="text-content">{meeting.event.title}</span>
+                    )}
+                    eventClick={handleEventClick}
+                    contentHeight={520}
+                    plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+                    initialView="dayGridMonth"
+                    datesSet={(dateInfo) =>
+                      setCalendarRange({
+                        startDate: dayjs(dateInfo.view.calendar.getDate())
+                          .startOf("month")
+                          .toDate(),
+                        endDate: dayjs(dateInfo.view.calendar.getDate())
+                          .endOf("month")
+                          .toDate(),
+                      })
+                    }
+                    events={filteredEvents}
+                  />
+                </div>
+              </FormSection>
             </div>
           </>
         ) : (
-          <div className="flex w-full gap-4">
-            <div className="w-1/4 space-y-4">
+          <div className="grid w-full grid-cols-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
+            <div className="space-y-4">
               <Skeleton variant="rounded" height={240} />
               <Skeleton variant="rounded" height={110} />
             </div>
-            <Skeleton className="flex-1" variant="rounded" height={560} />
+            <Skeleton variant="rounded" height={560} />
           </div>
         )}
+      </PageFrame>
 
-        <MuiModal
+      <MuiModal
           open={isDrawerOpen}
           onClose={closeDrawer}
           headerBackground={headerBackground}
           title="Meeting Details"
+          hideHeader={drawerMode === "view"}
+          widthClass={
+            drawerMode === "view" ? "w-[min(94vw,650px)]" : "w-2/5"
+          }
+          contentClassName={
+            drawerMode === "view"
+              ? "flex min-h-0 flex-auto flex-col overflow-hidden p-0"
+              : "p-4 overflow-y-auto"
+          }
         >
           {drawerMode === "view" && selectedEvent && (
-            <div className="space-y-2">
-              <div className="font-bold">Basic Info</div>
-              <DetalisFormatted title="Title" detail={selectedEvent.title} />
-              <DetalisFormatted
-                title="Agenda"
-                detail={selectedEvent.extendedProps.agenda}
-              />
-              <DetalisFormatted
-                title="Date"
-                detail={formatMeetingDateRange(selectedEvent.extendedProps)}
-              />
-              <MeetingTimeDetails
-                startTime={selectedEvent.start}
-                endTime={selectedEvent.extendedProps.endTime}
-                extendTime={selectedEvent.extendedProps.extendTime}
-                duration={selectedEvent.extendedProps.duration}
-                bookingSlots={selectedEvent.extendedProps.bookingSlots}
-              />
-              <DetalisFormatted
-                title="Status"
-                detail={getMeetingDisplayStatus(selectedEvent.extendedProps)}
-              />
-              <DetalisFormatted
-                title="Type"
-                detail={selectedEvent.extendedProps.meetingType}
-              />
-              {/* <DetalisFormatted
-                title="Company"
-                detail={selectedEvent.extendedProps.client}
-              /> */}
-              <DetalisFormatted
-                title="Company"
-                detail={
-                  selectedEvent.extendedProps.client?.companyName ||
-                  selectedEvent.extendedProps.externalClient ||
-                  selectedEvent.extendedProps.client ||
-                  "N/A"
-                }
-              />
-              <br />
-              <div className="font-bold">People Involved</div>
-              {selectedEvent.extendedProps.participants?.length > 0 && (
-                <DetalisFormatted
-                  title="Participants"
-                  detail={
-                    selectedEvent.extendedProps.participants
-                      .map((p) => {
-                        return p.employeeName
-                          ? p.employeeName
-                          : p.firstName
-                            ? `${p.firstName} ${p.lastName}`
-                            : p.name
-                              ? p.name
-                              : "N/A";
-                      })
-                      .join(", ") || "N/A"
-                  }
-                />
-              )}
-
-              <DetalisFormatted
-                title="Booked By"
-                detail={
-                  selectedEvent.extendedProps.bookedBy
-                    ? `${
-                        selectedEvent.extendedProps.bookedBy?.firstName || ""
-                      } ${selectedEvent.extendedProps.bookedBy?.lastName || ""}`
-                    : selectedEvent.extendedProps?.clientBookedBy?.employeeName
-                }
-              />
-              <DetalisFormatted
-                title="Receptionist"
-                detail={
-                  selectedEvent.extendedProps.receptionist
-                    ? selectedEvent.extendedProps.receptionist
-                    : "N/A"
-                }
-              />
-              <DetalisFormatted
-                title="Department"
-                detail={selectedEvent.extendedProps.department?.map(
-                  (item) => item.name,
-                )}
-              />
-
-              <br />
-              <div className="font-bold">Venue Details</div>
-              <DetalisFormatted
-                title="Room"
-                detail={selectedEvent.extendedProps.roomName}
-              />
-              <DetalisFormatted
-                title="Location"
-                detail={`${selectedEvent.extendedProps.location?.unitNo} (${selectedEvent.extendedProps.location?.unitName})`}
-              />
-              <DetalisFormatted
-                title="Building"
-                detail={
-                  selectedEvent.extendedProps.location?.building?.buildingName
-                }
-              />
-              <DetalisFormatted
-                title="Housekeeping Status"
-                detail={selectedEvent.extendedProps.housekeepingStatus}
-              />
-              {selectedEvent.extendedProps.mobileNumber && (
-                <>
+            <div className="flex min-h-0 flex-auto flex-col border-t-4 border-[#1E3D73]">
+              <header className="flex shrink-0 items-center gap-3 border-b-2 border-[#c4c9d1] bg-white px-4 py-4">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
+                  <MdOutlineEventNote aria-hidden="true" size={20} />
+                </div>
+                <h2 className="text-[1.5rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]">
+                  Meeting Details
+                </h2>
+                <button
+                  type="button"
+                  aria-label="Close meeting details"
+                  onClick={closeDrawer}
+                  className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
+                >
+                  <IoMdClose size={19} />
+                </button>
+              </header>
+              <div className="grid min-h-0 w-full flex-auto auto-rows-max grid-cols-1 content-start gap-3 overflow-y-auto p-4">
+                <FormSection
+                  title="Basic Information"
+                  icon={MdOutlineEventNote}
+                  bodyClassName={calendarDetailRowsClass}
+                  fullWidth
+                >
                   <DetalisFormatted
-                    title="Mobile Number"
-                    detail={selectedEvent.extendedProps.mobileNumber || "N/A"}
+                    title="Title"
+                    detail={selectedEvent.title}
                   />
                   <DetalisFormatted
-                    title="POC Name"
-                    detail={selectedEvent.extendedProps.pocName || "N/A"}
+                    title="Agenda"
+                    detail={selectedEvent.extendedProps.agenda}
                   />
-                </>
-              )}
+                  <DetalisFormatted
+                    title="Date"
+                    detail={formatMeetingDateRange(
+                      selectedEvent.extendedProps,
+                    )}
+                  />
+                  <MeetingTimeDetails
+                    startTime={selectedEvent.start}
+                    endTime={selectedEvent.extendedProps.endTime}
+                    extendTime={selectedEvent.extendedProps.extendTime}
+                    duration={selectedEvent.extendedProps.duration}
+                    bookingSlots={selectedEvent.extendedProps.bookingSlots}
+                  />
+                  <DetalisFormatted
+                    title="Status"
+                    detail={getMeetingDisplayStatus(
+                      selectedEvent.extendedProps,
+                    )}
+                  />
+                  <DetalisFormatted
+                    title="Type"
+                    detail={selectedEvent.extendedProps.meetingType}
+                  />
+                  <DetalisFormatted
+                    title="Company"
+                    detail={
+                      selectedEvent.extendedProps.client?.companyName ||
+                      selectedEvent.extendedProps.externalClient ||
+                      selectedEvent.extendedProps.client ||
+                      "N/A"
+                    }
+                  />
+                </FormSection>
+
+                <FormSection
+                  title="People Involved"
+                  icon={MdOutlineGroups}
+                  bodyClassName={calendarDetailRowsClass}
+                  fullWidth
+                >
+                  {selectedEvent.extendedProps.participants?.length > 0 && (
+                    <DetalisFormatted
+                      title="Participants"
+                      detail={
+                        selectedEvent.extendedProps.participants
+                          .map((participant) =>
+                            participant.employeeName
+                              ? participant.employeeName
+                              : participant.firstName
+                                ? `${participant.firstName} ${participant.lastName}`
+                                : participant.name || "N/A",
+                          )
+                          .join(", ") || "N/A"
+                      }
+                    />
+                  )}
+
+                  <DetalisFormatted
+                    title="Booked By"
+                    detail={
+                      selectedEvent.extendedProps.bookedBy
+                        ? `${selectedEvent.extendedProps.bookedBy?.firstName || ""} ${selectedEvent.extendedProps.bookedBy?.lastName || ""}`
+                        : selectedEvent.extendedProps?.clientBookedBy
+                            ?.employeeName
+                    }
+                  />
+                  <DetalisFormatted
+                    title="Receptionist"
+                    detail={
+                      selectedEvent.extendedProps.receptionist || "N/A"
+                    }
+                  />
+                  <DetalisFormatted
+                    title="Department"
+                    detail={selectedEvent.extendedProps.department
+                      ?.map((item) => item.name)
+                      .join(", ")}
+                  />
+                </FormSection>
+
+                <FormSection
+                  title="Venue Details"
+                  icon={MdOutlineBusinessCenter}
+                  bodyClassName={calendarDetailRowsClass}
+                  fullWidth
+                >
+                  <DetalisFormatted
+                    title="Room"
+                    detail={selectedEvent.extendedProps.roomName}
+                  />
+                  <DetalisFormatted
+                    title="Location"
+                    detail={`${selectedEvent.extendedProps.location?.unitNo} (${selectedEvent.extendedProps.location?.unitName})`}
+                  />
+                  <DetalisFormatted
+                    title="Building"
+                    detail={
+                      selectedEvent.extendedProps.location?.building
+                        ?.buildingName
+                    }
+                  />
+                  <DetalisFormatted
+                    title="Housekeeping Status"
+                    detail={selectedEvent.extendedProps.housekeepingStatus}
+                  />
+                  {selectedEvent.extendedProps.mobileNumber && (
+                    <>
+                      <DetalisFormatted
+                        title="Mobile Number"
+                        detail={
+                          selectedEvent.extendedProps.mobileNumber || "N/A"
+                        }
+                      />
+                      <DetalisFormatted
+                        title="POC Name"
+                        detail={selectedEvent.extendedProps.pocName || "N/A"}
+                      />
+                    </>
+                  )}
+                </FormSection>
+              </div>
             </div>
           )}
-        </MuiModal>
-      </div>
+      </MuiModal>
     </div>
   );
 };

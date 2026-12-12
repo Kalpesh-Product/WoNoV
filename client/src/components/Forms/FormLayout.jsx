@@ -4,18 +4,28 @@ import { LuRotateCcw, LuSave, LuSend } from "react-icons/lu";
 import PageFrame from "../Pages/PageFrame";
 import "./FormLayout.css";
 
-export const FormLayout = ({ title, icon: Icon, onSubmit, actions, children }) => (
-  <div className="shared-form-page">
+export const FormLayout = ({
+  title,
+  icon: Icon,
+  onSubmit,
+  actions,
+  children,
+  hideHeader = false,
+  className = "",
+}) => (
+  <div className={`shared-form-page ${className}`}>
     <PageFrame className="shared-form-frame">
       <div className="shared-form-shell">
-        <header className="shared-form-hero">
-          {Icon ? (
-            <div className="shared-form-hero-icon" aria-hidden="true">
-              <Icon />
-            </div>
-          ) : null}
-          <h1>{title}</h1>
-        </header>
+        {!hideHeader && (
+          <header className="shared-form-hero">
+            {Icon ? (
+              <div className="shared-form-hero-icon" aria-hidden="true">
+                <Icon />
+              </div>
+            ) : null}
+            <h1>{title}</h1>
+          </header>
+        )}
 
         <form onSubmit={onSubmit} className="shared-form">
           <div className="shared-form-section-grid">{children}</div>
@@ -29,10 +39,12 @@ export const FormLayout = ({ title, icon: Icon, onSubmit, actions, children }) =
 export const FormSection = ({
   title,
   icon: Icon,
+  className = "",
   bodyClassName = "",
   columns = 1,
   fullWidth = false,
   fullWidthLastChild = false,
+  titleRightContent,
   children,
 }) => {
   const bodyClasses = [
@@ -49,11 +61,12 @@ export const FormSection = ({
 
   return (
     <section
-      className={`shared-form-section${fullWidth ? " shared-form-section--full-width" : ""}`}
+      className={`shared-form-section${fullWidth ? " shared-form-section--full-width" : ""} ${className}`.trim()}
     >
       <div className="shared-form-section-heading">
         {Icon ? <Icon aria-hidden="true" /> : null}
         <h2>{title}</h2>
+        {titleRightContent ? <div className="ml-auto flex items-center">{titleRightContent}</div> : null}
       </div>
       <div className={bodyClasses}>{children}</div>
     </section>
@@ -65,11 +78,25 @@ export const DetailLayout = ({
   icon: Icon,
   actions,
   children,
+  embedded = false,
+  hideHeader = false,
 }) => (
-  <div className="shared-form-page shared-detail-page">
-    <PageFrame className="shared-form-frame">
-      <div className="shared-form-shell">
-        <header className="shared-form-hero">
+  <div className={embedded ? "shared-form-shell" : "shared-form-page shared-detail-page"}>
+    {embedded ? (
+      <>
+        {!hideHeader && (
+          <header className="shared-form-hero">
+            {Icon ? <div className="shared-form-hero-icon" aria-hidden="true"><Icon /></div> : null}
+            <h1>{title}</h1>
+            {actions ? <div className="shared-detail-hero-actions">{actions}</div> : null}
+          </header>
+        )}
+        {children}
+      </>
+    ) : (
+      <PageFrame className="shared-form-frame">
+        <div className="shared-form-shell">
+        {!hideHeader && <header className="shared-form-hero">
           {Icon ? (
             <div className="shared-form-hero-icon" aria-hidden="true">
               <Icon />
@@ -79,10 +106,11 @@ export const DetailLayout = ({
           {actions ? (
             <div className="shared-detail-hero-actions">{actions}</div>
           ) : null}
-        </header>
+        </header>}
         {children}
-      </div>
-    </PageFrame>
+        </div>
+      </PageFrame>
+    )}
   </div>
 );
 
@@ -126,8 +154,10 @@ export const FormActions = ({
   resetLabel = "Reset",
   draftLabel = "Save as Draft",
   submitLabel = "Submit",
+  align = "between",
+  className = "",
 }) => (
-  <div className="shared-form-actions">
+  <div className={`shared-form-actions${align === "right" ? " shared-form-actions--end" : align === "center" ? " shared-form-actions--center" : ""} ${className}`.trim()}>
     <button
       type="button"
       className="shared-form-action-button shared-form-reset-button"

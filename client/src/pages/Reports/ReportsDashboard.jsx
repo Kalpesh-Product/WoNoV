@@ -59,7 +59,7 @@ const ReportsDashboard = () => {
     //         <p className="text-content mt-3">{module.subtitle}</p>
     //       </button>
     //     ))}
-      <div className="bg-[#f5f5f5] p-4 min-h-full">
+      <div className="bg-white p-4 min-h-full">
       <div className="h-[50vh] uppercase">
         <WidgetSection layout={1} padding>
           <Card fullHeight title="REPORTS SECTION" route="reports-section" />

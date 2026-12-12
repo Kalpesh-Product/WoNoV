@@ -9,20 +9,16 @@ import {
   meetingPaymentVerification,
 } from "../../utils/meetingFinanceStatus";
 import InternalMeetingDetails from "./InternalMeetingDetails";
-import MeetingStatusChip from "./MeetingStatusChip";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Delete } from "@mui/icons-material";
+import { Check, Delete, Replay } from "@mui/icons-material";
 import {
   Button,
-  Chip,
-  Box,
-  TextField,
   Checkbox,
-  List,
-  ListItem,
+  Chip,
   IconButton,
+  TextField,
   AvatarGroup,
   Avatar,
   Autocomplete,
@@ -42,7 +38,6 @@ import { getMeetingDepartmentLabel } from "../../utils/meetingDepartment";
 import { getMeetingDisplayStatus } from "../../utils/meetingStatus";
 import { DatePicker, TimePicker } from "@mui/x-date-pickers";
 import dayjs from "dayjs";
-import PageFrame from "../../components/Pages/PageFrame";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
 import usePageDepartment from "../../hooks/usePageDepartment";
 import useAuth from "../../hooks/useAuth";
@@ -51,6 +46,9 @@ import {
   DEFAULT_PAGE_SIZE,
   PAGE_SIZE_OPTIONS,
 } from "../../constants/pagination";
+import { IoMdClose } from "react-icons/io";
+import { MdOutlineEventNote } from "react-icons/md";
+import SummaryCards, { BOOKING_SUMMARY_ICONS } from "../../components/SummaryCards";
 
 const defaultChecklist = [
   { name: "Desk is cleaned", checked: false },
@@ -64,6 +62,22 @@ const defaultChecklist = [
   { name: "Air freshener sprayed", checked: false },
   { name: "Water bottle & glass placed", checked: false },
   { name: "Tissue placed on the table", checked: false },
+];
+
+const meetingStatusChipColors = {
+  Upcoming: { backgroundColor: "#E3F2FD", color: "#1565C0" },
+  Ongoing: { backgroundColor: "#FFF3E0", color: "#E65100" },
+  Completed: { backgroundColor: "#E8F5E9", color: "#1B5E20" },
+  Extended: { backgroundColor: "#EDE9FE", color: "#6D28D9" },
+  Cancelled: { backgroundColor: "#FFEBEE", color: "#B71C1C" },
+};
+
+const MEETING_STATUS_TABS = [
+  { label: "All", value: "all" },
+  { label: "Upcoming", value: "upcoming" },
+  { label: "Ongoing", value: "ongoing" },
+  { label: "Completed", value: "completed" },
+  { label: "Cancel", value: "cancel" },
 ];
 
 const ManageMeetings = ({ financeView = false }) => {
@@ -91,6 +105,7 @@ const ManageMeetings = ({ financeView = false }) => {
     limit: DEFAULT_PAGE_SIZE,
     total: 0,
   });
+  const [activeStatusTab, setActiveStatusTab] = useState("all");
   const [meetingSearch, setMeetingSearch] = useState("");
   const [debouncedMeetingSearch, setDebouncedMeetingSearch] = useState("");
 
@@ -106,6 +121,20 @@ const ManageMeetings = ({ financeView = false }) => {
     setMeetingSearch(value);
     setPagination((current) => ({ ...current, page: 1 }));
   }, []);
+  const handleMeetingStatusTabChange = useCallback((value) => {
+    setActiveStatusTab(value);
+    setPagination((current) => ({ ...current, page: 1 }));
+  }, []);
+  const handleBookRoom = useCallback(() => {
+    const isSalesMeetingRoom = window.location.pathname.includes(
+      "/dashboard/sales-dashboard/meeting-room/",
+    );
+    navigate(
+      isSalesMeetingRoom
+        ? "/app/dashboard/sales-dashboard/meeting-room/book-meeting"
+        : "/app/meetings/book-meeting",
+    );
+  }, [navigate]);
   const initialMeetingDateRange = useMemo(
     () => ({
       startDate: dayjs().startOf("month").toDate(),
@@ -272,6 +301,7 @@ const ManageMeetings = ({ financeView = false }) => {
   const {
     handleSubmit: handleEditMeetingSubmit,
     control: editControl,
+    reset: resetEditMeeting,
     setValue: setEditValue,
     getValues,
     formState: { errors: editErrors },
@@ -325,6 +355,31 @@ const ManageMeetings = ({ financeView = false }) => {
     updateMeeting(payload);
     console.log("Final payload:", payload);
     // Send `payload` in your mutation or API call
+  };
+
+  const handleResetEditMeeting = () => {
+    if (!selectedMeeting) return;
+    const participants = selectedMeeting.participants || [];
+    resetEditMeeting({
+      date: dayjs(selectedMeeting.startTime),
+      startTime: dayjs(selectedMeeting.startTime),
+      endTime: dayjs(selectedMeeting.endTime),
+      internalParticipants: participants
+        .filter((participant) => participant?.firstName)
+        .map((participant) => ({
+          _id: participant._id,
+          firstName: participant.firstName,
+          lastName: participant.lastName,
+          email: participant.email,
+        })),
+      clientParticipants: participants
+        .filter((participant) => participant?.employeeName)
+        .map((participant) => ({
+          _id: participant._id,
+          employeeName: participant.employeeName,
+          email: participant.email,
+        })),
+    });
   };
 
   useEffect(() => {
@@ -383,6 +438,7 @@ const ManageMeetings = ({ financeView = false }) => {
           pagination.page,
           pagination.limit,
           debouncedMeetingSearch,
+          activeStatusTab,
         ]
       : [
           "meetings",
@@ -392,31 +448,22 @@ const ManageMeetings = ({ financeView = false }) => {
           pagination.page,
           pagination.limit,
           debouncedMeetingSearch,
+          activeStatusTab,
         ],
     placeholderData: keepPreviousData,
     queryFn: async () => {
       const response = await axios.get("/api/meetings/get-meetings", {
-        params: financeView
-          ? {
-              startDate: meetingFilters.startDate,
-              endDate: meetingFilters.endDate,
-              type: "internal",
-              includeInternalPaymentRevenue: true,
-              page: pagination.page,
-              limit: pagination.limit,
-              search: debouncedMeetingSearch || undefined,
-              searchContext: "internal-table",
-            }
-          : {
-              startDate: meetingFilters.startDate,
-              endDate: meetingFilters.endDate,
-              type: "internal",
-              completed: "false",
-              page: pagination.page,
-              limit: pagination.limit,
-              search: debouncedMeetingSearch || undefined,
-              searchContext: "internal-table",
-            },
+        params: {
+          startDate: meetingFilters.startDate,
+          endDate: meetingFilters.endDate,
+          type: "internal",
+          meetingStatusFilter: activeStatusTab === "all" ? undefined : activeStatusTab,
+          ...(financeView && { includeInternalPaymentRevenue: true }),
+          page: pagination.page,
+          limit: pagination.limit,
+          search: debouncedMeetingSearch || undefined,
+          searchContext: "internal-table",
+        },
       });
       const responsePagination = response.data.pagination || response.data;
 
@@ -431,6 +478,25 @@ const ManageMeetings = ({ financeView = false }) => {
         : response.data.data || [];
     },
   });
+  const { data: allInternalMeetings = [], isLoading: isSummaryLoading } = useQuery({
+    queryKey: ["meetings", "internal-meeting-summary", meetingFilters.startDate, meetingFilters.endDate],
+    queryFn: async () => {
+      const response = await axios.get("/api/meetings/get-meetings", {
+        params: { startDate: meetingFilters.startDate, endDate: meetingFilters.endDate, type: "internal", calendar: true },
+      });
+      return Array.isArray(response.data) ? response.data : response.data?.data || [];
+    },
+  });
+  const summaryCounts = useMemo(() => {
+    const internal = allInternalMeetings.filter((meeting) => meeting.meetingType === "Internal");
+    return {
+      total: internal.length,
+      upcoming: internal.filter((meeting) => meeting.meetingStatus === "Upcoming").length,
+      outgoing: internal.filter((meeting) => ["Ongoing", "Extended"].includes(meeting.meetingStatus)).length,
+      cancelled: internal.filter((meeting) => meeting.meetingStatus === "Cancelled").length,
+      completed: internal.filter((meeting) => meeting.meetingStatus === "Completed").length,
+    };
+  }, [allInternalMeetings]);
   const filteredMeetings = meetings.filter(
     (item) =>
       (financeView ||
@@ -702,6 +768,28 @@ const ManageMeetings = ({ financeView = false }) => {
     });
   };
 
+  const handleToggleAllChecklistItems = (type) => {
+    if (!selectedMeetingId) return;
+    setChecklists((previous) => {
+      const checklist = previous[selectedMeetingId];
+      if (!checklist) return previous;
+
+      const items = checklist[type] || [];
+      const shouldSelectAll = !items.every((item) => item.checked);
+
+      return {
+        ...previous,
+        [selectedMeetingId]: {
+          ...checklist,
+          [type]: items.map((item) => ({
+            ...item,
+            checked: shouldSelectAll,
+          })),
+        },
+      };
+    });
+  };
+
   const handleRemoveChecklistItem = (index) => {
     if (!selectedMeetingId) return;
     setChecklists((prev) => {
@@ -720,11 +808,31 @@ const ManageMeetings = ({ financeView = false }) => {
 
   const isSubmitDisabled = () => {
     if (!selectedMeetingId) return true;
-    const { defaultItems, customItems } = checklists[selectedMeetingId] || {
-      defaultItems: [],
-      customItems: [],
-    };
+    const { defaultItems = [], customItems = [] } =
+      checklists[selectedMeetingId] || {};
     return [...defaultItems, ...customItems].some((item) => !item.checked);
+  };
+
+  const handleResetChecklist = () => {
+    if (!selectedMeetingId) return;
+    setChecklists((previous) => {
+      const checklist = previous[selectedMeetingId];
+      if (!checklist) return previous;
+      return {
+        ...previous,
+        [selectedMeetingId]: {
+          ...checklist,
+          defaultItems: (checklist.defaultItems || []).map((item) => ({
+            ...item,
+            checked: false,
+          })),
+          customItems: (checklist.customItems || []).map((item) => ({
+            ...item,
+            checked: false,
+          })),
+        },
+      };
+    });
   };
 
   const handleSubmitChecklist = async () => {
@@ -844,7 +952,18 @@ const ManageMeetings = ({ financeView = false }) => {
       field: "displayMeetingStatus",
       headerName: "Meeting Status",
       sort: "desc",
-      cellRenderer: MeetingStatusChip,
+      cellRenderer: (params) => (
+        <Chip
+          label={params.value || ""}
+          sx={{
+            ...(meetingStatusChipColors[params.value] || {
+              backgroundColor: "#F5F5F5",
+              color: "#000",
+            }),
+            fontWeight: "bold",
+          }}
+        />
+      ),
     },
     {
       field: "housekeepingStatus",
@@ -1035,16 +1154,49 @@ const ManageMeetings = ({ financeView = false }) => {
     },
   ];
 
+  const checklistForModal = checklists[selectedMeetingId] || {
+    defaultItems: [],
+    customItems: [],
+  };
+  const checklistItems = [
+    ...(checklistForModal.defaultItems || []),
+    ...(checklistForModal.customItems || []),
+  ];
+  const allDefaultTasksSelected =
+    checklistForModal.defaultItems.length > 0 &&
+    checklistForModal.defaultItems.every((item) => item.checked);
+  const someDefaultTasksSelected =
+    checklistForModal.defaultItems.some((item) => item.checked);
+  const allCustomTasksSelected =
+    checklistForModal.customItems.length > 0 &&
+    checklistForModal.customItems.every((item) => item.checked);
+  const someCustomTasksSelected =
+    checklistForModal.customItems.some((item) => item.checked);
+  const completedChecklistItems = checklistItems.filter(
+    (item) => item.checked,
+  ).length;
+  const checklistProgress = checklistItems.length
+    ? (completedChecklistItems / checklistItems.length) * 100
+    : 0;
+
   return (
-    <div className="flex min-w-0 w-full max-w-full flex-col gap-4">
-      <PageFrame className="min-w-0 w-full max-w-full">
-        <div className="min-w-0 w-full max-w-full overflow-x-auto">
+    <div className="flex min-w-0 w-full max-w-full flex-col gap-8">
+      <SummaryCards
+        cards={[
+          { label: "Total Booking", value: summaryCounts.total, color: "#0A2472", iconBackground: "#EFF6FF", icon: BOOKING_SUMMARY_ICONS.CalendarMonthOutlined },
+          { label: "Upcoming", value: summaryCounts.upcoming, color: "#0A2472", iconBackground: "#EFF6FF", icon: BOOKING_SUMMARY_ICONS.CalendarMonthOutlined, iconOverlay: BOOKING_SUMMARY_ICONS.AccessTimeOutlined },
+          { label: "OnGoing", value: summaryCounts.outgoing, color: "#0A2472", iconBackground: "#EFF6FF", icon: BOOKING_SUMMARY_ICONS.AccessTimeOutlined },
+          { label: "Cancel", value: summaryCounts.cancelled, color: "#0A2472", iconBackground: "#EFF6FF", icon: BOOKING_SUMMARY_ICONS.EventBusyOutlined },
+          { label: "Completed", value: summaryCounts.completed, color: "#0A2472", iconBackground: "#EFF6FF", icon: BOOKING_SUMMARY_ICONS.CheckCircleOutline },
+        ].map((card) => ({ ...card, value: isSummaryLoading ? "…" : card.value }))}
+      />
+      <div className="min-w-0 w-full max-w-full overflow-x-auto">
           <YearWiseTable
+            tableTitle="Internal Meetings"
             search
             dateColumn={"date"}
             initialDateRange={initialMeetingDateRange}
             onDateFilterChange={handleMeetingDateFilterChange}
-            tableTitle={"Manage Meetings"}
             data={transformedMeetings || []}
             loading={isMeetingsLoading && meetings.length === 0}
             columns={columns}
@@ -1066,119 +1218,155 @@ const ManageMeetings = ({ financeView = false }) => {
             serverSearch
             searchValue={meetingSearch}
             onSearchChange={handleMeetingSearchChange}
+            toolbarTabs={MEETING_STATUS_TABS}
+            activeToolbarTab={activeStatusTab}
+            onToolbarTabChange={handleMeetingStatusTabChange}
+            showMeetingUtilityActions
+            onBookRoom={handleBookRoom}
+            rowHeight={46}
+            containerClassName="meeting-reports-table book-meetings-table manage-meetings-table"
           />
-        </div>
-      </PageFrame>
+      </div>
 
-      {/* Checklist Modal */}
       <MuiModal
         open={checklistModalOpen}
         onClose={handleCloseChecklistModal}
-        title={"Checklist"}
+        hideHeader
+        widthClass="w-[min(94vw,800px)]"
+        contentClassName="flex min-h-0 flex-auto flex-col overflow-hidden p-0"
       >
-        <Box
-          sx={{
-            maxHeight: "80vh",
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
-            justifyContent: "start",
-            alignItems: "start",
-          }}
-        >
-          {/* Scrollable Checklist Section */}
-          <div className="h-[60vh] overflow-y-auto w-full">
-            <span className="text-subtitle text-primary font-pmedium">
-              Default Tasks
-            </span>
-            <List>
-              {checklists[selectedMeetingId]?.defaultItems?.map(
-                (item, index) => (
-                  <ListItem key={index}>
+        <div className="flex min-h-0 flex-auto flex-col border-t-4 border-[#1E3D73]">
+          <header className="flex shrink-0 items-center gap-3 border-b border-[#c4c9d1] bg-white px-5 py-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-sm">
+              <MdOutlineEventNote aria-hidden="true" size={20} />
+            </div>
+            <div>
+              <h2 className="text-lg font-pmedium uppercase text-[#1E3D73]">Checklist</h2>
+            </div>
+            <button
+              type="button"
+              aria-label="Close checklist"
+              onClick={handleCloseChecklistModal}
+              className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors hover:bg-[#fee2e2] hover:text-[#dc2626]"
+            >
+              <IoMdClose size={19} />
+            </button>
+          </header>
+
+          <div className="min-h-0 flex-auto space-y-4 overflow-y-auto bg-white p-5">
+            <section className="overflow-hidden rounded-xl border border-[#d1d7e0]">
+              <div className="flex items-center justify-between gap-3 bg-[#e7ebf0] px-4 py-3">
+                <h3 className="flex items-center gap-2 font-pmedium text-black">
+                  <MdOutlineEventNote size={19} /> Default Tasks
+                </h3>
+                <div className="flex items-center gap-3">
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-pmedium text-black">
+                    {checklistForModal.defaultItems.filter((item) => item.checked).length} of {checklistForModal.defaultItems.length} completed
+                  </span>
+                  <Checkbox
+                    size="small"
+                    aria-label="Select all default tasks"
+                    disabled={modalMode === "view"}
+                    checked={allDefaultTasksSelected}
+                    indeterminate={someDefaultTasksSelected && !allDefaultTasksSelected}
+                    onChange={() => handleToggleAllChecklistItems("defaultItems")}
+                    sx={{ p: 0, color: "#1E3D73", "&.Mui-checked": { color: "#1E3D73" } }}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2 p-3">
+                {checklistForModal.defaultItems.map((item, index) => (
+                  <div key={`default-${index}`} className="flex min-h-11 items-center gap-2 rounded-lg border border-[#d5dce6] px-3">
                     <Checkbox
                       disabled={modalMode === "view"}
                       checked={item.checked}
-                      onChange={() =>
-                        handleToggleChecklistItem(index, "defaultItems")
-                      }
+                      onChange={() => handleToggleChecklistItem(index, "defaultItems")}
+                      sx={{ color: "#1E3D73", "&.Mui-checked": { color: "#1E3D73" } }}
                     />
-                    {item.name}
-                  </ListItem>
-                ),
-              )}
-            </List>
+                    <span className="text-sm text-slate-800">{item.name}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
 
-            {checklists[selectedMeetingId]?.customItems?.length > 0 && (
-              <>
-                <span className="text-subtitle text-primary font-pmedium">
-                  Custom Tasks
-                </span>
-                <List sx={{ width: "100%" }}>
-                  {checklists[selectedMeetingId]?.customItems.map(
-                    (item, index) => (
-                      <ListItem key={index} sx={{ width: "100%" }}>
-                        <div className="flex items-center justify-between w-full">
-                          <div>
-                            <Checkbox
-                              disabled={modalMode === "view"}
-                              checked={item.checked}
-                              onChange={() =>
-                                handleToggleChecklistItem(index, "customItems")
-                              }
-                            />
-                            {item.name}
-                          </div>
-                          <div>
-                            {modalMode === "update" && (
-                              <IconButton
-                                onClick={() => handleRemoveChecklistItem(index)}
-                                color="error"
-                              >
-                                <Delete />
-                              </IconButton>
-                            )}
-                          </div>
-                        </div>
-                      </ListItem>
-                    ),
-                  )}
-                </List>
-              </>
+            {checklistForModal.customItems.length > 0 && (
+              <section className="overflow-hidden rounded-xl border border-[#d1d7e0]">
+                <div className="flex items-center justify-between bg-[#e7ebf0] px-4 py-3">
+                  <h3 className="flex items-center gap-2 font-pmedium text-black">
+                    <MdOutlineEventNote size={19} /> Custom Tasks
+                  </h3>
+                  <div className="flex items-center gap-3">
+                    <span className="rounded-full bg-white px-3 py-1 text-xs font-pmedium text-black">
+                      {checklistForModal.customItems.filter((item) => item.checked).length} of {checklistForModal.customItems.length} completed
+                    </span>
+                    <Checkbox
+                      size="small"
+                      aria-label="Select all custom tasks"
+                      disabled={modalMode === "view"}
+                      checked={allCustomTasksSelected}
+                      indeterminate={someCustomTasksSelected && !allCustomTasksSelected}
+                      onChange={() => handleToggleAllChecklistItems("customItems")}
+                      sx={{ p: 0, color: "#1E3D73", "&.Mui-checked": { color: "#1E3D73" } }}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2 p-3">
+                  {checklistForModal.customItems.map((item, index) => (
+                    <div key={`custom-${index}`} className="flex min-h-11 items-center gap-2 rounded-lg border border-[#d5dce6] px-3">
+                      <Checkbox
+                        disabled={modalMode === "view"}
+                        checked={item.checked}
+                        onChange={() => handleToggleChecklistItem(index, "customItems")}
+                        sx={{ color: "#1E3D73", "&.Mui-checked": { color: "#1E3D73" } }}
+                      />
+                      <span className="flex-1 text-sm text-slate-800">{item.name}</span>
+                      {modalMode === "update" && (
+                        <IconButton aria-label={`Remove ${item.name}`} onClick={() => handleRemoveChecklistItem(index)} size="small" color="error">
+                          <Delete fontSize="small" />
+                        </IconButton>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
             )}
 
-            {/* Add New Checklist Item Section */}
             {modalMode === "update" && (
-              <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+              <div className="flex items-center gap-3">
                 <TextField
                   fullWidth
                   label="Add Checklist Task"
                   value={newItem}
                   size="small"
-                  onChange={(e) => setNewItem(e.target.value)}
+                  onChange={(event) => setNewItem(event.target.value)}
                 />
-                <PrimaryButton
-                  title={"Add"}
-                  handleSubmit={handleAddChecklistItem}
-                  externalStyles={{ whiteSpace: "nowrap" }} // Prevents text from wrapping
-                />
-              </Box>
+                <PrimaryButton title="Add" handleSubmit={handleAddChecklistItem} externalStyles={{ whiteSpace: "nowrap" }} />
+              </div>
             )}
           </div>
 
-          {/* Sticky Footer Section */}
           {modalMode === "update" && (
-            <div className="p-4 bg-white flex justify-center items-center w-full">
-              {/* todo - PrimaryButton needs a disabled look */}
-              <Button
-                variant="contained"
-                disabled={isSubmitDisabled()}
-                onClick={handleSubmitChecklist}
-              >
-                Submit
-              </Button>
-            </div>
+            <footer className="flex shrink-0 flex-wrap items-center gap-4 border-t border-[#d1d7e0] bg-white px-5 py-4">
+              <div className="min-w-[220px] flex-1">
+                <div className="mb-2 flex justify-between text-sm text-[#1E3D73]">
+                  <span>Completed: {completedChecklistItems} / {checklistItems.length}</span>
+                  <span>{Math.round(checklistProgress)}%</span>
+                </div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-[#d7deea]">
+                  <div className="h-full rounded-full bg-[#1E3D73] transition-all" style={{ width: `${checklistProgress}%` }} />
+                </div>
+              </div>
+              <div className="ml-auto flex items-center gap-2">
+                <Button variant="outlined" startIcon={<Replay />} onClick={handleResetChecklist} sx={{ color: "#1E3D73", borderColor: "#1E3D73", textTransform: "none" }}>
+                  Reset
+                </Button>
+                <Button variant="contained" startIcon={<Check />} disabled={isSubmitDisabled() || housekeepingMutation.isPending} onClick={handleSubmitChecklist} sx={{ backgroundColor: "#1E3D73", textTransform: "none", "&:hover": { backgroundColor: "#0A2472" } }}>
+                  Submit
+                </Button>
+              </div>
+            </footer>
           )}
-        </Box>
+        </div>
       </MuiModal>
       <MuiModal
         // title={"Meeting Details"}
@@ -1195,12 +1383,42 @@ const ManageMeetings = ({ financeView = false }) => {
         }
         open={detailsModal}
         onClose={() => setDetailsModal(false)}
+        hideHeader={modalMode === "viewDetails" || modalMode === "edit"}
+        widthClass={
+          modalMode === "viewDetails"
+            ? "w-[min(94vw,650px)]"
+            : modalMode === "edit"
+              ? "w-[min(94vw,800px)]"
+              : "w-2/5"
+        }
+        contentClassName={
+          modalMode === "viewDetails" || modalMode === "edit"
+            ? "flex min-h-0 flex-auto flex-col overflow-hidden p-0"
+            : "p-4 overflow-y-auto"
+        }
       >
         {modalMode === "viewDetails" && selectedMeeting && (
+          <div className="flex min-h-0 flex-auto flex-col border-t-4 border-[#1E3D73]">
+            <header className="flex shrink-0 items-center gap-3 border-b-2 border-[#c4c9d1] bg-white px-4 py-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
+                <MdOutlineEventNote aria-hidden="true" size={20} />
+              </div>
+              <h2 className="text-[1.5rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]">
+                Meeting Details
+              </h2>
+              <button
+                type="button"
+                aria-label="Close meeting details"
+                onClick={() => setDetailsModal(false)}
+                className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
+              >
+                <IoMdClose size={19} />
+              </button>
+            </header>
+            <div className="min-h-0 flex-auto overflow-y-auto p-4">
           <InternalMeetingDetails meeting={selectedMeeting}>
             {financeView && selectedMeeting.creditsExceeded && (
               <>
-                <div className="pt-4 font-bold">Payment Details</div>
                 <DetalisFormatted
                   title="Invoice Date"
                   detail={selectedMeeting.invoiceDate
@@ -1251,6 +1469,8 @@ const ManageMeetings = ({ financeView = false }) => {
               </>
             )}
           </InternalMeetingDetails>
+            </div>
+          </div>
         )}
         {modalMode === "cancel" && (
           <div>
@@ -1365,11 +1585,28 @@ const ManageMeetings = ({ financeView = false }) => {
           </div>
         )}
         {modalMode === "edit" && (
-          <div>
+          <div className="flex min-h-0 flex-auto flex-col border-t-4 border-[#1E3D73]">
+            <header className="flex shrink-0 items-center gap-3 border-b-2 border-[#c4c9d1] bg-white px-4 py-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
+                <MdOutlineEventNote aria-hidden="true" size={20} />
+              </div>
+              <h2 className="text-[1.5rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]">Edit Meeting</h2>
+              <button type="button" aria-label="Close edit meeting" onClick={() => setDetailsModal(false)} className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors hover:bg-[#fee2e2] hover:text-[#dc2626]">
+                <IoMdClose size={19} />
+              </button>
+            </header>
             <form
               onSubmit={handleEditMeetingSubmit(onEditSubmit)}
-              className="grid grid-cols-2 gap-4"
+              className="flex min-h-0 flex-auto flex-col overflow-hidden"
             >
+              <section className="min-h-0 flex-auto overflow-y-auto p-5">
+                <div className="overflow-hidden rounded-xl border border-[#d1d7e0]">
+                  <div className="bg-[#e7ebf0] px-4 py-3">
+                    <h3 className="flex items-center gap-2 font-pmedium text-black">
+                      <MdOutlineEventNote size={19} /> Meeting Details
+                    </h3>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 p-4">
               {canEditMeetingDate && (
                 <div className="col-span-2">
                   <Controller
@@ -1744,13 +1981,20 @@ const ManageMeetings = ({ financeView = false }) => {
                 </div>
               )}
 
-              <PrimaryButton
-                title={"Update Meeting"}
-                type={"submit"}
-                externalStyles={"col-span-2"}
-                disabled={isUpdatePending}
-                isLoading={isUpdatePending}
-              />
+                  </div>
+                </div>
+              </section>
+              <footer className="flex shrink-0 justify-between gap-3 border-t border-[#d1d7e0] bg-white px-5 py-4">
+                <Button type="button" variant="outlined" startIcon={<Replay />} onClick={handleResetEditMeeting} sx={{ color: "#1E3D73", borderColor: "#1E3D73", textTransform: "none" }}>
+                  Reset
+                </Button>
+                <PrimaryButton
+                  title={"Update Meeting"}
+                  type={"submit"}
+                  disabled={isUpdatePending}
+                  isLoading={isUpdatePending}
+                />
+              </footer>
             </form>
           </div>
         )}

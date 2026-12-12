@@ -4,11 +4,10 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { DateRangePicker } from "react-date-range";
 import { MdCalendarToday, MdOutlineRemoveRedEye } from "react-icons/md";
-import AgTable from "../../components/AgTable";
+import YearWiseTable from "../../components/Tables/YearWiseTable";
 import DetalisFormatted from "../../components/DetalisFormatted";
 import MuiModal from "../../components/MuiModal";
-import PageFrame from "../../components/Pages/PageFrame";
-import PrimaryButton from "../../components/PrimaryButton";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import "react-date-range/dist/styles.css";
 import "react-date-range/dist/theme/default.css";
@@ -72,6 +71,7 @@ const ReportPrintout = () => {
   const axios = useAxiosPrivate();
   const [selectedPrintout, setSelectedPrintout] = useState(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [activeUnitTab, setActiveUnitTab] = useState("all");
   const [dateRange, setDateRange] = useState([
     {
       startDate: dayjs().startOf("month").toDate(),
@@ -140,6 +140,14 @@ const ReportPrintout = () => {
     },
   });
 
+  const { data: unitsData = [] } = useQuery({
+    queryKey: ["unitsData"],
+    queryFn: async () => {
+      const response = await axios.get("/api/company/fetch-units");
+      return response.data || [];
+    },
+  });
+
   const filteredPrintouts = useMemo(() => {
     const startDate = dateRange[0]?.startDate
       ? dayjs(dateRange[0].startDate).startOf("day")
@@ -175,6 +183,53 @@ const ReportPrintout = () => {
         remarks: getTableValue(printout?.remark),
       })),
     [pagination.limit, pagination.page, printouts],
+  );
+
+  const getBuildingCode = (printout) => {
+    const name = String(
+      printout?.location?.buildingName ||
+        printout?.unit?.building?.buildingName ||
+        "",
+    ).toLowerCase();
+    if (name.includes("sunteck") || name.includes("kanaka") || name === "st") return "ST";
+    if (name.includes("dempo") || name.includes("trade") || name.includes("dtc")) return "DTC";
+    return "";
+  };
+  const getUnitTabLabel = (printout) => {
+    const code = getBuildingCode(printout);
+    const rawUnit = getUnitName(printout?.unit);
+    const unit = rawUnit.replace(new RegExp(`^${code}\\s+`, "i"), "");
+    return [code, unit].filter(Boolean).join(" ");
+  };
+  const unitTabs = useMemo(() => {
+    const labels = Array.from(
+      new Set([
+        ...unitsData.map((unit) => getUnitTabLabel({ unit })),
+        ...printouts.map(getUnitTabLabel),
+      ].filter(Boolean)),
+    ).sort(
+      (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }),
+    );
+    return [
+      { label: "All", value: "all" },
+      { label: "Dempo Trade Centre", value: "building:DTC" },
+      { label: "Sunteck Kanaka", value: "building:ST" },
+      ...labels.map((label) => ({ label, value: label })),
+    ];
+  }, [printouts, unitsData]);
+
+  const reportRows = useMemo(() => {
+    if (activeUnitTab === "all") return tableRows;
+    return tableRows.filter((row) => {
+      const code = getBuildingCode(row.rawPrintout);
+      return activeUnitTab.startsWith("building:")
+        ? code === activeUnitTab.slice(9)
+        : getUnitTabLabel(row.rawPrintout) === activeUnitTab;
+    });
+  }, [activeUnitTab, tableRows]);
+  const totalQuantity = reportRows.reduce(
+    (sum, row) => sum + Number(row.printoutCount || 0),
+    0,
   );
 
   const columns = [
@@ -251,13 +306,11 @@ const ReportPrintout = () => {
   };
 
   return (
-    <div className="p-4">
-      <PageFrame>
-        <div className="flex flex-col gap-4 pb-4">
-              <span className="text-title text-primary font-pmedium uppercase">
-                Printout Reports
-              </span>
-          <AgTable
+    <div className="min-w-0 w-full max-w-full p-4">
+          <YearWiseTable
+            containerClassName="meeting-reports-table book-meetings-table printout-report-table"
+            tableTitle="Printout Reports"
+            titleRightContent={<span className="inline-flex min-w-[150px] items-center justify-center rounded-lg border border-blue-200 bg-blue-100 px-4 py-2 text-base font-pmedium uppercase text-blue-800">Total : {totalQuantity}</span>}
             toolbarDateControls={<>
               <div className="flex items-center gap-2">
                 <div className="whitespace-nowrap px-6 py-1 rounded-md border-primary border-[1px]">
@@ -294,17 +347,14 @@ const ReportPrintout = () => {
             />
           </Popover>
             </>}
-            exportAction={<PrimaryButton
-                title="Export"
-                handleSubmit={handleExport}
-                type="button"
-                externalStyles="!bg-primary"
-                padding="px-6 py-2"
-              />}
-            showDateControls={false}
-            data={tableRows}
+            showMeetingUtilityActions
+            initialDateRange={dateRange[0]}
+            data={reportRows}
             columns={columns}
             search
+            toolbarTabs={unitTabs}
+            activeToolbarTab={activeUnitTab}
+            onToolbarTabChange={setActiveUnitTab}
             loading={isPrintoutsLoading}
             serverSearch
             searchValue={printoutSearch}
@@ -328,13 +378,14 @@ const ReportPrintout = () => {
               )
             }
           />
-        </div>
-      </PageFrame>
 
-      <MuiModal
+      <CommonManageModal
         open={isViewModalOpen}
         onClose={closeViewModal}
         title="Printout Details"
+        mode="view"
+        viewSectionTitle="Printout Details"
+        viewHeightClass="h-auto max-h-[86vh]"
       >
         <div className="flex flex-col gap-3">
           <DetalisFormatted
@@ -374,7 +425,7 @@ const ReportPrintout = () => {
           />
           <DetalisFormatted title="Remarks" detail={selectedPrintout?.remark} />
         </div>
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

@@ -1,11 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 import AgTable from "../../components/AgTable";
-import PrimaryButton from "../../components/PrimaryButton";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import humanTime from "../../utils/humanTime";
 import DetalisFormatted from "../../components/DetalisFormatted";
-import MuiModal from "../../components/MuiModal";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import { Controller, useForm } from "react-hook-form";
 import { TextField } from "@mui/material";
 import { DatePicker, TimePicker } from "@mui/x-date-pickers";
@@ -15,12 +14,21 @@ import dayjs from "dayjs";
 import { queryClient } from "../../main";
 import { toast } from "sonner";
 import ThreeDotMenu from "../../components/ThreeDotMenu";
-import PageFrame from "../../components/Pages/PageFrame";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
 import useAuth from "../../hooks/useAuth";
 import buildDateFilterPayload from "../../utils/buildDateFilter";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import SummaryCards from "../../components/SummaryCards";
+import { LoginOutlined, LogoutOutlined, PeopleOutline } from "@mui/icons-material";
+import { FormSection } from "../../components/Forms/FormLayout";
+import { MdOutlinePerson, MdOutlineEventNote, MdOutlineAccessTime } from "react-icons/md";
+
+const VISIT_STATUS_TABS = [
+  { label: "All", value: "all" },
+  { label: "Check-in", value: "check-in" },
+  { label: "Check-Out", value: "check-out" },
+];
 
 const ManageVisitors = () => {
   const navigate = useNavigate();
@@ -35,6 +43,7 @@ const ManageVisitors = () => {
   const [modalMode, setModalMode] = useState("view");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedVisitor, setSelectedVisitor] = useState(null);
+  const [activeVisitStatus, setActiveVisitStatus] = useState("all");
   const { setValue, handleSubmit, reset, control, watch } = useForm();
   const userDepartments = Array.isArray(auth?.user?.departments)
     ? auth.user.departments
@@ -164,6 +173,26 @@ const ManageVisitors = () => {
         visitor.checkOutRaw ? dayjs(visitor.checkOutRaw) : null,
       );
     }
+  };
+
+  const resetEditVisitorForm = () => {
+    if (!selectedVisitor) return;
+    reset({
+      firstName: selectedVisitor.firstName || "",
+      lastName: selectedVisitor.lastName || "",
+      email: selectedVisitor.email || "",
+      phoneNumber: selectedVisitor.phoneNumber || "",
+      purposeOfVisit: selectedVisitor.purposeOfVisit || "",
+      visitDate: selectedVisitor.checkIn
+        ? dayjs(selectedVisitor.checkIn)
+        : selectedVisitor.date
+          ? dayjs(selectedVisitor.date)
+          : null,
+      checkInRaw: selectedVisitor.checkIn ? dayjs(selectedVisitor.checkIn) : null,
+      checkOutRaw: selectedVisitor.checkOutRaw
+        ? dayjs(selectedVisitor.checkOutRaw)
+        : null,
+    });
   };
 
   const handleCloseModal = () => {
@@ -431,11 +460,48 @@ const ManageVisitors = () => {
         }),
     [getBuildingName, getUnitName, visitorsData],
   );
+  const filteredVisitorsTableData = useMemo(() => {
+    if (activeVisitStatus === "check-in") {
+      return visitorsTableData.filter((visitor) => visitor.checkIn && !visitor.checkOutRaw);
+    }
+    if (activeVisitStatus === "check-out") {
+      return visitorsTableData.filter((visitor) => visitor.checkOutRaw);
+    }
+    return visitorsTableData;
+  }, [activeVisitStatus, visitorsTableData]);
+  const visitStatusCards = useMemo(
+    () => [
+      {
+        label: "Total Visitors",
+        value: visitorsTableData.length,
+        color: "#1E3D73",
+        icon: PeopleOutline,
+        iconBackground: "#EAF1FF",
+      },
+      {
+        label: "Checked-In",
+        value: visitorsTableData.filter((visitor) => visitor.checkIn && !visitor.checkOutRaw).length,
+        color: "#1E3D73",
+        icon: LoginOutlined,
+        iconBackground: "#EAF1FF",
+      },
+      {
+        label: "Checked-Out",
+        value: visitorsTableData.filter((visitor) => visitor.checkOutRaw).length,
+        color: "#1E3D73",
+        icon: LogoutOutlined,
+        iconBackground: "#EAF1FF",
+      },
+    ],
+    [visitorsTableData],
+  );
 
   return (
-    <div>
-      <PageFrame>
+    <div className="flex min-w-0 w-full max-w-full flex-col gap-8">
+      <SummaryCards cards={visitStatusCards} columns={3} />
+      <div className="min-w-0 w-full max-w-full overflow-x-auto">
         <YearWiseTable
+          containerClassName="meeting-reports-table book-meetings-table manage-visitors-table"
           dateColumn={"checkIn"}
           search
           tableTitle="Internal Visitors"
@@ -488,23 +554,35 @@ const ManageVisitors = () => {
           //     };
           //   })}
 
-          data={visitorsTableData}
+          data={filteredVisitorsTableData}
           columns={visitorsColumns}
+          exportData
+          exportButtonVariant="light"
+          toolbarTabs={VISIT_STATUS_TABS}
+          activeToolbarTab={activeVisitStatus}
+          onToolbarTabChange={setActiveVisitStatus}
+          rowHeight={46}
+          hideHeaderDivider
         />
-      </PageFrame>
+      </div>
 
-      <MuiModal
+      <CommonManageModal
         open={isModalOpen}
         onClose={handleCloseModal}
-        title="Visitor Details"
+        onReset={resetEditVisitorForm}
+        formId="internal-visitor-edit-form"
+        submitLabel={isUpdating ? "Saving..." : "Update Visitor"}
+        submitDisabled={isUpdating}
+        mode={modalMode}
       >
         <form
+          id="internal-visitor-edit-form"
           onSubmit={handleSubmit(submit)}
           className="grid grid-cols-1 gap-4"
         >
           {modalMode === "view" ? (
-            <>
-              <h3 className="font-bold">Visitor Information</h3>
+            <div className="flex flex-col gap-2">
+              <FormSection title="Visitor Information" icon={MdOutlinePerson} fullWidth>
               <DetalisFormatted
                 title="First Name"
                 detail={selectedVisitor?.firstName}
@@ -527,7 +605,8 @@ const ManageVisitors = () => {
                 title="Visitor Company"
                 detail={selectedVisitor?.visitorCompany}
               />
-              <h3 className="mt-2 font-bold">Visit Details</h3>
+              </FormSection>
+              <FormSection title="Visit Details" icon={MdOutlineEventNote} fullWidth>
               <DetalisFormatted
                 title="Purpose"
                 detail={selectedVisitor?.purposeOfVisit}
@@ -552,7 +631,8 @@ const ManageVisitors = () => {
                 title="Date of Visit"
                 detail={selectedVisitor?.date}
               />
-              <h3 className="mt-2 font-bold">Others</h3>
+              </FormSection>
+              <FormSection title="Others" icon={MdOutlineAccessTime} fullWidth>
               <DetalisFormatted
                 title="Check In"
                 detail={humanTime(selectedVisitor?.checkIn)}
@@ -573,7 +653,8 @@ const ManageVisitors = () => {
                 title="Check Out By"
                 detail={selectedVisitor?.checkOutBy}
               />
-            </>
+              </FormSection>
+            </div>
           ) : (
             <>
               <Controller
@@ -731,15 +812,10 @@ const ManageVisitors = () => {
                   )}
                 />
               </LocalizationProvider>
-              <PrimaryButton
-                title={isUpdating ? "Saving..." : "Save"}
-                disabled={isUpdating}
-                type="submit"
-              />
             </>
           )}
         </form>
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

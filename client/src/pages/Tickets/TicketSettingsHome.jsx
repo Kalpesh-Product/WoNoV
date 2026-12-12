@@ -4,6 +4,7 @@ import WidgetSection from "../../components/WidgetSection";
 import useAuth from "../../hooks/useAuth";
 import { PERMISSIONS } from "../../constants/permissions";
 import DepartmentTicketSettings from "./DepartmentTicketSettings";
+import { RiBuilding2Line, RiSettings3Line } from "react-icons/ri";
 
 const TicketSettingsHome = () => {
   const { auth } = useAuth();
@@ -12,11 +13,15 @@ const TicketSettingsHome = () => {
   const cards = [
     {
       title: "Department Ticket Settings",
+      description: "Set up ticket handling rules for each department.",
+      icon: <RiBuilding2Line />,
       route: "/app/tickets/ticket-settings#departments",
       permission: PERMISSIONS.TICKETS_NEW_DEPARTMENT_TICKET_SETTINGS.value,
     },
     {
       title: "Others Settings",
+      description: "Manage additional ticket workflow preferences.",
+      icon: <RiSettings3Line />,
       route: "/app/tickets/ticket-settings/others-settings",
       permission: PERMISSIONS.TICKETS_OTHERS_SETTINGS.value,
     },
@@ -34,7 +39,10 @@ const TicketSettingsHome = () => {
             fullHeight
             key={card.title}
             title={card.title}
+            description={card.description}
+            icon={card.icon}
             route={card.route}
+            modernDesign
           />
         ))}
       </WidgetSection>

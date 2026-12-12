@@ -203,7 +203,7 @@ const MaintenanceInventoryTabs = () => {
          // : "overall-inventory"
       }
       tabs={tabs}
-      contentClassName="pt-2"
+      contentClassName="pt-8"
       hideTabsCondition={() =>
         location.pathname === dashboardConfig.basePath ||
         isUnitDetailOrHistoryPath ||

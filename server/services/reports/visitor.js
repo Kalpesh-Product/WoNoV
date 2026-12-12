@@ -503,6 +503,7 @@ const fetchVisitorReportVisits = async ({
   dateFilter,
   search,
   type = "",
+  visitStatus = "all",
   meetingOnly = false,
   shouldPaginate,
   parsedPage,
@@ -579,6 +580,62 @@ const fetchVisitorReportVisits = async ({
     }
   }
 
+  const summaryFilter = { ...visitFilter };
+  const summaryPromise = type === "day-pass"
+    ? Promise.resolve(null)
+    : Promise.all([
+        ExternalVisits.countDocuments(summaryFilter).exec(),
+        ExternalVisits.countDocuments({ ...summaryFilter, visitorType: "Walk In" }).exec(),
+        ExternalVisits.countDocuments({ ...summaryFilter, visitorType: "Scheduled" }).exec(),
+        ExternalVisits.countDocuments({ ...summaryFilter, visitorType: "Half-Day Pass" }).exec(),
+        ExternalVisits.countDocuments({ ...summaryFilter, visitorType: "Full-Day Pass" }).exec(),
+        ExternalVisits.countDocuments({ ...summaryFilter, meeting: { $ne: null } }).exec(),
+        ExternalVisits.countDocuments({
+          ...summaryFilter,
+          checkIn: { $ne: null },
+          checkOut: null,
+        }).exec(),
+        ExternalVisits.countDocuments({
+          ...summaryFilter,
+          checkOut: { $ne: null },
+        }).exec(),
+      ]).then(([
+        all,
+        walkIn,
+        scheduled,
+        halfDay,
+        fullDay,
+        meetingRoom,
+        checkedIn,
+        checkedOut,
+      ]) => ({
+        all,
+        walkIn,
+        scheduled,
+        halfDay,
+        fullDay,
+        meetingRoom,
+        checkedIn,
+        checkedOut,
+      }));
+
+  if (visitStatus === "walk-in") {
+    visitFilter.visitorType = "Walk In";
+  } else if (visitStatus === "scheduled") {
+    visitFilter.visitorType = "Scheduled";
+  } else if (visitStatus === "half-day") {
+    visitFilter.visitorType = "Half-Day Pass";
+  } else if (visitStatus === "full-day") {
+    visitFilter.visitorType = "Full-Day Pass";
+  } else if (visitStatus === "meeting-room") {
+    visitFilter.meeting = { $ne: null };
+  } else if (visitStatus === "check-in") {
+    visitFilter.checkIn = { $ne: null };
+    visitFilter.checkOut = null;
+  } else if (visitStatus === "check-out") {
+    visitFilter.checkOut = { $ne: null };
+  }
+
   const visitsQuery = ExternalVisits.find(visitFilter)
     .sort({ dateOfVisit: -1, checkIn: -1, _id: -1 })
     .populate({
@@ -591,9 +648,14 @@ const fetchVisitorReportVisits = async ({
 
   let visits;
   let total;
+  let summary;
 
   if (uniqueByVisitor) {
-    const allVisits = await visitsQuery.exec();
+    const [allVisits, resolvedSummary] = await Promise.all([
+      visitsQuery.exec(),
+      summaryPromise,
+    ]);
+    summary = resolvedSummary;
     const seen = new Set();
     const deduped = [];
     for (const visit of allVisits) {
@@ -609,9 +671,10 @@ const fetchVisitorReportVisits = async ({
     const pagedQuery = shouldPaginate
       ? visitsQuery.skip(skip).limit(parsedLimit)
       : visitsQuery;
-    [visits, total] = await Promise.all([
+    [visits, total, summary] = await Promise.all([
       pagedQuery.exec(),
       shouldPaginate ? ExternalVisits.countDocuments(visitFilter).exec() : null,
+      summaryPromise,
     ]);
   }
 
@@ -631,6 +694,7 @@ const fetchVisitorReportVisits = async ({
 
   return {
     data,
+    ...(summary && { summary }),
     pagination: {
       page: parsedPage,
       limit: parsedLimit,
@@ -644,6 +708,7 @@ const fetchVisitorReportMeetings = async ({
   companyId,
   dateFilter,
   search,
+  visitStatus = "all",
   shouldPaginate,
   parsedPage,
   parsedLimit,
@@ -695,6 +760,55 @@ const fetchVisitorReportMeetings = async ({
     }
   }
 
+  const meetingSummaryFilter = { ...meetingFilter };
+  const summaryPromise = (async () => {
+    const meetingIds = await Meeting.distinct("_id", meetingSummaryFilter);
+    const [checkedInMeetingIds, checkedOutMeetingIds] = await Promise.all([
+      ExternalVisits.distinct("meeting", {
+        company: companyId,
+        meeting: { $in: meetingIds },
+        checkIn: { $ne: null },
+        checkOut: null,
+      }),
+      ExternalVisits.distinct("meeting", {
+        company: companyId,
+        meeting: { $in: meetingIds },
+        checkOut: { $ne: null },
+      }),
+    ]);
+
+    return {
+      all: meetingIds.length,
+      halfDay: 0,
+      fullDay: 0,
+      meetingRoom: meetingIds.length,
+      checkedIn: checkedInMeetingIds.length,
+      checkedOut: checkedOutMeetingIds.length,
+    };
+  })();
+
+  if (visitStatus === "half-day" || visitStatus === "full-day") {
+    meetingFilter._id = { $in: [] };
+  } else if (visitStatus === "check-in" || visitStatus === "check-out") {
+    const attendanceFilter = {
+      company: companyId,
+      meeting: { $ne: null },
+    };
+
+    if (visitStatus === "check-in") {
+      attendanceFilter.checkIn = { $ne: null };
+      attendanceFilter.checkOut = null;
+    } else {
+      attendanceFilter.checkOut = { $ne: null };
+    }
+
+    const meetingIds = await ExternalVisits.distinct(
+      "meeting",
+      attendanceFilter,
+    );
+    meetingFilter._id = { $in: meetingIds };
+  }
+
   let meetingsQuery = Meeting.find(meetingFilter)
     .sort({ startTime: -1, _id: -1 })
     .populate({
@@ -717,9 +831,10 @@ const fetchVisitorReportMeetings = async ({
     meetingsQuery = meetingsQuery.skip(skip).limit(parsedLimit);
   }
 
-  const [meetings, total] = await Promise.all([
+  const [meetings, total, summary] = await Promise.all([
     meetingsQuery.exec(),
     shouldPaginate ? Meeting.countDocuments(meetingFilter).exec() : null,
+    summaryPromise,
   ]);
   const meetingIds = meetings.map((meeting) => meeting._id);
   const attendanceRecords = meetingIds.length
@@ -781,6 +896,7 @@ const fetchVisitorReportMeetings = async ({
   if (!shouldPaginate) return data;
   return {
     data,
+    summary,
     pagination: {
       page: parsedPage,
       limit: parsedLimit,
@@ -806,6 +922,7 @@ const fetchVisitorReportService = async ({
   searchContext,
   visitScope,
   uniqueByVisitor = false,
+  visitStatus = "all",
 }) => {
   try {
     const companyId = new mongoose.Types.ObjectId(company);
@@ -841,6 +958,7 @@ const fetchVisitorReportService = async ({
           companyId,
           dateFilter,
           search: normalizedSearch,
+          visitStatus,
           shouldPaginate,
           parsedPage,
           parsedLimit,
@@ -852,6 +970,7 @@ const fetchVisitorReportService = async ({
         dateFilter,
         search: normalizedSearch,
         type,
+        visitStatus,
         meetingOnly: false,
         shouldPaginate,
         parsedPage,

@@ -1845,6 +1845,7 @@ const MeetingRoomOngoingUpcomingTable = () => {
           hideTitle
           data={rows}
           columns={columns}
+          useMeetingTableCard={false}
           search
           hideFilter
           showDateControls={false}

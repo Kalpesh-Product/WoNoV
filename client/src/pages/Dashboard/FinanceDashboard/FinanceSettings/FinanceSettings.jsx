@@ -25,6 +25,7 @@ const FinanceSettings = () => {
     <TabLayout
       basePath="/app/dashboard/finance-dashboard/settings"
       defaultTabPath="bulk-upload"
+      contentClassName="pt-8 pb-4"
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("bulk-upload/")}
     />

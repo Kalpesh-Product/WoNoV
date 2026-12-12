@@ -61,6 +61,7 @@ const tabs = [
     <TabLayout
       basePath="/app/dashboard/frontend-dashboard/data"
       defaultTabPath="leads"
+      contentClassName="pt-8 pb-4"
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("leads/")}
       hideTabsOnPaths={["vendor/"]}

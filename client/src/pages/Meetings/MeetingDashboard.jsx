@@ -1425,6 +1425,7 @@ const MeetingDashboard = () => {
       layout: allowedTables.length,
       widgets: allowedTables.map((table) => (
         <MuiTable showTableControls={false}
+          meetingTableStyle
           key={table.key}
           Title={table.title}
           rows={table.rows}

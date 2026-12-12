@@ -71,6 +71,8 @@ const AdminClientMembersLayout = () => {
     <TabLayout
       basePath={fullBasePath}
       defaultTabPath="client-details"
+      containerClassName="p-0"
+      contentClassName="pt-4 pb-4"
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("client-details/")}
     />

@@ -9,12 +9,10 @@ import { Country, State, City } from "country-state-city";
 import { toast } from "sonner";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { LocalizationProvider, TimePicker } from "@mui/x-date-pickers";
-import AgTable from "../../components/AgTable";
+import YearWiseTable from "../../components/Tables/YearWiseTable";
 import DetalisFormatted from "../../components/DetalisFormatted";
-import MuiModal from "../../components/MuiModal";
-import PageFrame from "../../components/Pages/PageFrame";
-import PrimaryButton from "../../components/PrimaryButton";
 import ThreeDotMenu from "../../components/ThreeDotMenu";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import useAuth from "../../hooks/useAuth";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { queryClient } from "../../main";
@@ -412,6 +410,20 @@ const ConvertInternalVisitors = ({ returnRoute = null }) => {
     setIsConvertModalOpen(true);
   };
 
+  const handleCloseViewModal = () => {
+    setIsViewModalOpen(false);
+    setSelectedVisitor(null);
+  };
+
+  const handleCloseConvertModal = () => {
+    setIsConvertModalOpen(false);
+    setSelectedVisitor(null);
+  };
+
+  const handleResetConvertForm = () => {
+    if (selectedVisitor) openConvertModal(selectedVisitor);
+  };
+
   const onSubmitConvert = (formData) => {
     const sourceVisitor = selectedVisitor?.raw || {};
     const payload = new FormData();
@@ -507,17 +519,21 @@ const ConvertInternalVisitors = ({ returnRoute = null }) => {
   const visitorDetails = selectedVisitor?.raw || {};
 
   return (
-    <div className="p-4">
-      <PageFrame>
-        <AgTable
+    <div className="flex flex-col gap-8 p-4">
+        <YearWiseTable
+          containerClassName="meeting-reports-table book-meetings-table"
           search
+          searchAlignment="left"
           loading={isPending}
-          tableTitle="Convert Internal Visitors To Clients"
+          tableTitle="Visitors To Client"
           data={rows}
           columns={columns}
+          showMeetingUtilityActions
+          exportAllColumns
+          taskExportDateTimeFormatting
+          rowHeight={46}
           pageSizeOptions={PAGE_SIZE_OPTIONS}
           paginationPageSize={pagination.limit}
-          isPagination
           serverPagination
           paginationPage={pagination.page}
           paginationTotal={pagination.total}
@@ -535,15 +551,13 @@ const ConvertInternalVisitors = ({ returnRoute = null }) => {
           searchValue={visitorSearch}
           onSearchChange={handleVisitorSearchChange}
         />
-      </PageFrame>
 
-      <MuiModal
+      <CommonManageModal
         open={isViewModalOpen}
-        onClose={() => {
-          setIsViewModalOpen(false);
-          setSelectedVisitor(null);
-        }}
-        title="VISITOR DETAILS"
+        onClose={handleCloseViewModal}
+        title="Visitor Details"
+        mode="view"
+        viewSectionTitle="Visitor Details"
       >
         <div className="grid grid-cols-1 gap-4">
           <DetalisFormatted
@@ -615,51 +629,57 @@ const ConvertInternalVisitors = ({ returnRoute = null }) => {
             detail={resolveUserName(visitorDetails?.checkedOutBy)}
           />
         </div>
-      </MuiModal>
+      </CommonManageModal>
 
-      <MuiModal
+      <CommonManageModal
         open={isConvertModalOpen}
-        onClose={() => {
-          setIsConvertModalOpen(false);
-          setSelectedVisitor(null);
-        }}
+        onClose={handleCloseConvertModal}
+        onReset={handleResetConvertForm}
         title="Convert to Client"
+        mode="edit"
+        formSectionTitle="Client Details"
+        formId="convert-internal-visitor-form"
+        submitLabel={isConverting ? "Converting..." : "Convert to Client"}
+        submitDisabled={isConverting}
       >
         <LocalizationProvider dateAdapter={AdapterDayjs}>
           <form
+            id="convert-internal-visitor-form"
             onSubmit={handleSubmit(onSubmitConvert)}
             className="grid grid-cols-1 gap-4"
           >
-            <Controller
-              name="visitorName"
-              control={control}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  label="Visitor Name"
-                  size="small"
-                  disabled
-                  fullWidth
-                />
-              )}
-            />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Controller
+                name="visitorName"
+                control={control}
+                render={({ field }) => (
+                  <TextField
+                    {...field}
+                    label="Visitor Name"
+                    size="small"
+                    disabled
+                    fullWidth
+                  />
+                )}
+              />
 
-            <Controller
-              name="visitorCompany"
-              control={control}
-              rules={{ required: "Company is required" }}
-              render={({ field, fieldState }) => (
-                <TextField
-                  {...field}
-                  label="Company"
-                  size="small"
-                  disabled
-                  fullWidth
-                  error={!!fieldState.error}
-                  helperText={fieldState.error?.message}
-                />
-              )}
-            />
+              <Controller
+                name="visitorCompany"
+                control={control}
+                rules={{ required: "Company is required" }}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    label="Company"
+                    size="small"
+                    disabled
+                    fullWidth
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  />
+                )}
+              />
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Controller
@@ -696,42 +716,44 @@ const ConvertInternalVisitors = ({ returnRoute = null }) => {
               />
             </div>
 
-            <Controller
-              name="gender"
-              control={control}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  label="Gender"
-                  size="small"
-                  fullWidth
-                  disabled={Boolean(selectedVisitor?.raw?.gender)}
-                />
-              )}
-            />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Controller
+                name="gender"
+                control={control}
+                render={({ field }) => (
+                  <TextField
+                    {...field}
+                    label="Gender"
+                    size="small"
+                    fullWidth
+                    disabled={Boolean(selectedVisitor?.raw?.gender)}
+                  />
+                )}
+              />
 
-            <Controller
-              name="purposeOfVisit"
-              control={control}
-              rules={{ required: "Purpose of Visit is required" }}
-              render={({ field, fieldState }) => (
-                <TextField
-                  {...field}
-                  select
-                  label="Purpose of Visit"
-                  size="small"
-                  fullWidth
-                  error={!!fieldState.error}
-                  helperText={fieldState.error?.message}
-                >
-                  {PURPOSE_OPTIONS.map((option) => (
-                    <MenuItem key={option} value={option}>
-                      {option}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              )}
-            />
+              <Controller
+                name="purposeOfVisit"
+                control={control}
+                rules={{ required: "Purpose of Visit is required" }}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    select
+                    label="Purpose of Visit"
+                    size="small"
+                    fullWidth
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  >
+                    {PURPOSE_OPTIONS.map((option) => (
+                      <MenuItem key={option} value={option}>
+                        {option}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
+              />
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Controller
@@ -1045,14 +1067,9 @@ const ConvertInternalVisitors = ({ returnRoute = null }) => {
               />
             </div>
 
-            <PrimaryButton
-              title={isConverting ? "Converting..." : "Convert to Client"}
-              type="submit"
-              disabled={isConverting}
-            />
           </form>
         </LocalizationProvider>
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

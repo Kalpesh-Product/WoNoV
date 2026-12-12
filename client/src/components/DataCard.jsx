@@ -62,33 +62,29 @@ const DataCard = ({
               {title}
             </div>
           </div>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            {loading ? (
+              <div className="h-5 w-28 animate-pulse rounded bg-gray-200" />
+            ) : statusSummary ? (
+              <>
+                <span className="inline-flex h-[26px] items-center justify-center rounded-[5px] border border-transparent bg-[#b1cbbb] px-2.5 text-[11px] font-semibold uppercase leading-none text-[#16784d]">
+                  {statusLabels?.active ?? "Active"}: {statusSummary.active ?? 0}
+                </span>
+                <span className="inline-flex h-[26px] items-center justify-center rounded-[5px] border border-transparent bg-[#eca1a6] px-2.5 text-[11px] font-semibold uppercase leading-none text-[#d96b4f]">
+                  {statusLabels?.inactive ?? "Inactive"}: {statusSummary.inactive ?? 0}
+                </span>
+              </>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="mt-5 flex items-center justify-between gap-4">
           <div className="shrink-0 text-2xl font-bold leading-none text-slate-900">
             {loading ? (
               <div className="h-6 w-12 animate-pulse rounded bg-gray-200" />
             ) : (
               data
             )}
-          </div>
-        </div>
-
-        <div className="mt-5 flex items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {loading ? (
-              <div className="h-5 w-32 animate-pulse rounded bg-gray-200" />
-            ) : statusSummary ? (
-              <>
-                <span
-                  className="inline-flex h-[26px] items-center justify-center rounded-[5px] border border-transparent bg-[#b1cbbb] px-2.5 text-[11px] font-semibold uppercase leading-none text-slate-700"
-                >
-                  {statusLabels?.active ?? "Active"}: {statusSummary.active ?? 0}
-                </span>
-                <span
-                  className="inline-flex h-[26px] items-center justify-center rounded-[5px] border border-transparent bg-[#eca1a6] px-2.5 text-[11px] font-semibold uppercase leading-none text-slate-700"
-                >
-                  {statusLabels?.inactive ?? "Inactive"}: {statusSummary.inactive ?? 0}
-                </span>
-              </>
-            ) : null}
           </div>
 
         </div>

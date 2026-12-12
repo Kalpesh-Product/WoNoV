@@ -213,6 +213,7 @@ const fetchTicketReportService = async ({
   page,
   limit,
   search,
+  ticketFilter = "all",
 }) => {
   let query = {};
 
@@ -260,6 +261,16 @@ const fetchTicketReportService = async ({
         : { raisedToDepartment: { $in: selectedDepartments } }),
     };
 
+    const normalizedTicketFilter = String(ticketFilter || "all").toLowerCase();
+    if (normalizedTicketFilter === "open") query.status = "Open";
+    if (normalizedTicketFilter === "in-progress") query.status = "In Progress";
+    if (normalizedTicketFilter === "closed") query.status = "Closed";
+    if (normalizedTicketFilter === "rejected") query.status = "Rejected";
+    if (normalizedTicketFilter === "escalated") query.status = "Escalated";
+    if (normalizedTicketFilter === "accepted") {
+      query.acceptedBy = { $exists: true, $ne: null };
+    }
+
     if (dateFilter?.createdAt) {
       const { $gte, $lte } = dateFilter.createdAt;
 
@@ -283,9 +294,17 @@ const fetchTicketReportService = async ({
       selectedDepartments: foundCompany.selectedDepartments || [],
     });
 
-    if (searchConditions.length) {
-      query.$or = searchConditions;
+    const queryConditions = [];
+    if (searchConditions.length) queryConditions.push({ $or: searchConditions });
+    if (normalizedTicketFilter === "assigned") {
+      queryConditions.push({
+        $or: [
+          { "assignedTo.0": { $exists: true } },
+          { "assignees.0": { $exists: true } },
+        ],
+      });
     }
+    if (queryConditions.length) query.$and = queryConditions;
 
     let ticketsQuery = Ticket.find(query).populate([
       {

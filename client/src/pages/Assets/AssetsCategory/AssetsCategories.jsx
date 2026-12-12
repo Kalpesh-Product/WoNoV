@@ -1,22 +1,23 @@
 import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { MenuItem, TextField } from "@mui/material";
-import AgTable from "../../../components/AgTable";
-import PrimaryButton from "../../../components/PrimaryButton";
-import MuiModal from "../../../components/MuiModal";
+import YearWiseTable from "../../../components/Tables/YearWiseTable";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import useAuth from "../../../hooks/useAuth";
 import { queryClient } from "../../../main";
-import PageFrame from "../../../components/Pages/PageFrame";
 import StatusChip from "../../../components/StatusChip";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import { useSelector } from "react-redux";
 import { useEffect } from "react";
 import ConfirmationModal from "../../../components/ConfirmationModal";
-import { MdDeleteForever, MdOutlineRestore } from "react-icons/md";
+import { MdDeleteForever, MdOutlineRestore, MdClose, MdOutlineRemoveRedEye } from "react-icons/md";
 import { HiPencilSquare } from "react-icons/hi2";
+import { BiSolidCategory } from "react-icons/bi";
+import { RadioButtonCheckedOutlined, CancelOutlined, Add } from "@mui/icons-material";
+import SummaryCards from "../../../components/SummaryCards";
 
 const canManageDeletedCategories = (auth) =>
   (auth?.user?.departments || []).some(
@@ -33,6 +34,7 @@ const AssetsCategories = () => {
   const [selectedAsset, setSelectedAsset] = useState([]);
   const [modalMode, setModalMode] = useState("");
   const [confirmationAction, setConfirmationAction] = useState(null);
+  const [activeCategoryTab, setActiveCategoryTab] = useState("all");
   const departmentId = useSelector((state) => state.assets.selectedDepartment);
   const canManageDeleted = canManageDeletedCategories(auth);
   useEffect(() => {
@@ -101,6 +103,7 @@ const AssetsCategories = () => {
     onSuccess: (data) => {
       toast.success(data.message);
       queryClient.invalidateQueries({ queryKey: ["assetCategories"] });
+      setActiveCategoryTab("all");
       setConfirmationAction(null);
     },
     onError: (error) =>
@@ -113,6 +116,7 @@ const AssetsCategories = () => {
     onSuccess: (data) => {
       toast.success(data.message);
       queryClient.invalidateQueries({ queryKey: ["assetCategories"] });
+      setActiveCategoryTab("all");
       setConfirmationAction(null);
     },
     onError: (error) =>
@@ -164,24 +168,7 @@ const AssetsCategories = () => {
   //--------------------Table Data------------------------------//
   const categoriesColumn = [
     { field: "srNo", headerName: "Sr No",width:200 },
-    {
-      field: "categoryName",
-      headerName: "Category Name",
-      flex: 1,
-      cellRenderer: (params) => (
-        <span
-          role="button"
-          onClick={() => {
-            setModalMode("view");
-            setSelectedAsset(params.data);
-            setModalOpen(true);
-          }}
-          className="text-primary underline cursor-pointer"
-        >
-          {params.value}
-        </span>
-      ),
-    },
+    { field: "categoryName", headerName: "Category Name", flex: 1 },
     {
       field: "subCategoriesCount",
       headerName: "Sub Categories Count",
@@ -206,6 +193,19 @@ const AssetsCategories = () => {
       cellRenderer: (params) => {
         return (
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              title="View Category"
+              aria-label="View category"
+              className="h-8 w-8 flex items-center justify-center text-[#1E3D73] hover:text-[#0A2472]"
+              onClick={() => {
+                setModalMode("view");
+                setSelectedAsset(params.data);
+                setModalOpen(true);
+              }}
+            >
+              <MdOutlineRemoveRedEye size={21} />
+            </button>
             {params.data.isDeleted ? (
               <button
                 type="button"
@@ -227,7 +227,7 @@ const AssetsCategories = () => {
                 <HiPencilSquare size={26} />
               </button>
             )}
-            {params.data.isActive && (
+            {(!params.data.isDeleted || canManageDeleted) && (
               <button
                 type="button"
                 title={params.data.isDeleted ? "Delete permanently" : "Delete"}
@@ -266,30 +266,74 @@ const AssetsCategories = () => {
         assetQuantity: item?.assetQuantity || 0,
       };
     });
+  const categorySummaryCards = [
+    { label: "Total Category", value: tableData.length, subtitle: "All Categories", color: "#1E3D73", icon: BiSolidCategory, iconBackground: "#EAF1FF" },
+    { label: "Active Category", value: tableData.filter((item) => item.status === "Active").length, subtitle: "Currently Active", color: "#1E3D73", icon: RadioButtonCheckedOutlined, iconBackground: "#EAF1FF" },
+    { label: "Inactive Category", value: tableData.filter((item) => item.status === "Inactive").length, subtitle: "Currently Inactive", color: "#1E3D73", icon: CancelOutlined, iconColor: "#1E3D73", iconBackground: "#EAF1FF" },
+  ];
+  const filteredCategoryData = activeCategoryTab === "all"
+    ? tableData
+    : tableData.filter((item) => item.status.toLowerCase() === activeCategoryTab);
   //--------------------Table Data------------------------------//
 
   return (
-    <PageFrame>
-      <AgTable
+    <div className="min-w-0 w-full max-w-full">
+      <SummaryCards cards={categorySummaryCards} columns={3} className="mb-6" />
+      <YearWiseTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        removePageFrame
         loading={isCategoriesPending}
-        key={tableData._id}
-        search={true}
-        searchColumn="Category Name"
+        search
+        searchAlignment="left"
         tableTitle="Assets Categories"
         buttonTitle="Add Category"
-        handleClick={() => {
+        buttonIcon={Add}
+        handleSubmit={() => {
           setModalMode("add");
           setModalOpen(true);
         }}
-        data={tableData}
+        data={filteredCategoryData}
         columns={categoriesColumn}
-        tableHeight={350}
+        toolbarActions={
+          <TextField
+            select
+            size="small"
+            label="Select Filter"
+            value={activeCategoryTab}
+            onChange={(event) => setActiveCategoryTab(event.target.value)}
+            className="table-toolbar-filter-select shrink-0"
+            sx={{ width: 170, backgroundColor: "#fff" }}
+          >
+            {["all", "active", "inactive"].map((status) => (
+              <MenuItem key={status} value={status}>
+                {status === "all" ? "All" : status === "active" ? "Active" : "Inactive"}
+              </MenuItem>
+            ))}
+          </TextField>
+        }
+        showMeetingUtilityActions
+        exportData
+        exportButtonVariant="light"
+        titleDivider
+        exportAllColumns
+        taskExportDateTimeFormatting
         getRowStyle={getRowStyle}
+        rowHeight={50}
       />
 
-      <MuiModal
+      <CommonManageModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        mode={modalMode === "add" ? "edit" : modalMode}
+        formId={modalMode === "add" ? "add-category-form" : "edit-category-form"}
+        onReset={modalMode === "add" ? () => reset() : modalMode === "edit" ? () => setValue("categoryName", selectedAsset?.categoryName || "") : undefined}
+        submitLabel={modalMode === "add" ? "Create" : "Submit"}
+        submitDisabled={pendingCreate || pendingEdit}
+        headerIcon={BiSolidCategory}
+        sectionIcon={BiSolidCategory}
+        viewSectionTitle="Category Details"
+        formSectionTitle="Category Details"
+        viewHeightClass="h-auto max-h-[86vh]"
         title={
           modalMode === "add"
             ? "Add Category"
@@ -299,7 +343,7 @@ const AssetsCategories = () => {
         }
       >
         {modalMode === "add" && (
-          <form
+          <form id="add-category-form"
             onSubmit={handleSubmit(handleAddCategory)}
             className="grid grid-cols-1 gap-4 w-full"
           >
@@ -322,15 +366,10 @@ const AssetsCategories = () => {
               )}
             />
 
-            <PrimaryButton
-              title="Submit"
-              disabled={pendingCreate}
-              isLoading={pendingCreate}
-            />
           </form>
         )}
         {modalMode === "edit" && (
-          <form
+          <form id="edit-category-form"
             onSubmit={handleEditSubmit((data) => {
               const payload = {
                 ...data,
@@ -382,11 +421,6 @@ const AssetsCategories = () => {
               )}
             />
 
-            <PrimaryButton
-              title="Submit"
-              disabled={pendingCreate}
-              isLoading={pendingCreate}
-            />
           </form>
         )}
 
@@ -427,7 +461,7 @@ const AssetsCategories = () => {
             )}
           </div>
         )}
-      </MuiModal>
+      </CommonManageModal>
       <ConfirmationModal
         open={Boolean(confirmationAction)}
         onClose={() => setConfirmationAction(null)}
@@ -445,9 +479,11 @@ const AssetsCategories = () => {
               : "Are you sure you want to delete this category?"
         }
         confirmText={confirmationAction?.type === "restore" ? "Restore" : "Delete"}
+        confirmIcon={confirmationAction?.type === "restore" ? MdOutlineRestore : MdDeleteForever}
+        cancelIcon={MdClose}
         isLoading={pendingDelete || pendingRestore}
       />
-    </PageFrame>
+    </div>
   );
 };
 

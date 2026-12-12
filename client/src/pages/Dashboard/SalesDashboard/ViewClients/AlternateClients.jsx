@@ -1,16 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Chip, MenuItem, TextField } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import { HiPencilSquare } from "react-icons/hi2";
+import { Add } from "@mui/icons-material";
+import { MdOutlineBusinessCenter } from "react-icons/md";
 import { toast } from "sonner";
 import AgTable from "../../../../components/AgTable";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
-import MuiModal from "../../../../components/MuiModal";
 import PageFrame from "../../../../components/Pages/PageFrame";
-import PrimaryButton from "../../../../components/PrimaryButton";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 
 const getEmptyFormValues = () => ({
@@ -19,6 +20,12 @@ const getEmptyFormValues = () => ({
   startDate: dayjs(),
   isActive: true,
 });
+
+const CLIENT_STATUS_TABS = [
+  { label: "All", value: "all" },
+  { label: "Active", value: "active" },
+  { label: "Inactive", value: "inactive" },
+];
 
 const SummaryChip = ({ label, value, tone }) => {
   const tones = {
@@ -36,15 +43,24 @@ const SummaryChip = ({ label, value, tone }) => {
   );
 };
 
-const AlternateClients = () => {
+const AlternateClients = ({ autoOpenCreate = false }) => {
   const axios = useAxiosPrivate();
   const queryClient = useQueryClient();
   const [formMode, setFormMode] = useState(null);
   const [editingClient, setEditingClient] = useState(null);
   const [viewClient, setViewClient] = useState(null);
+  const [activeClientStatus, setActiveClientStatus] = useState("all");
   const { control, handleSubmit, reset } = useForm({
     defaultValues: getEmptyFormValues(),
   });
+
+  useEffect(() => {
+    if (autoOpenCreate) {
+      setEditingClient(null);
+      setFormMode("create");
+      reset(getEmptyFormValues());
+    }
+  }, [autoOpenCreate, reset]);
 
   const { data: clients = [], isLoading } = useQuery({
     queryKey: ["view-clients-alternate"],
@@ -148,6 +164,11 @@ const AlternateClients = () => {
   );
   const activeCount = tableData.filter((client) => client.isActive).length;
   const inactiveCount = tableData.length - activeCount;
+  const filteredTableData = tableData.filter((client) => {
+    if (activeClientStatus === "active") return client.isActive;
+    if (activeClientStatus === "inactive") return !client.isActive;
+    return true;
+  });
 
   const columns = [
     { field: "id", headerName: "Sr No", width: 110 },
@@ -245,6 +266,7 @@ const AlternateClients = () => {
     <div className="p-4">
       <PageFrame>
         <AgTable
+          containerClassName="visitor-team-members-table"
           search
           tableTitle="ALTERNATE CLIENT DETAILS"
           titleRightContent={
@@ -259,46 +281,42 @@ const AlternateClients = () => {
             </div>
           }
           buttonTitle="Add Client"
+          buttonIcon={Add}
           handleClick={openCreateForm}
-          data={isLoading ? [] : tableData}
+          data={isLoading ? [] : filteredTableData}
           columns={columns}
           exportData
+          exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+          toolbarTabs={CLIENT_STATUS_TABS}
+          activeToolbarTab={activeClientStatus}
+          onToolbarTabChange={setActiveClientStatus}
+          rowHeight={46}
+          hideHeaderDivider
         />
       </PageFrame>
 
       {viewClient && (
-        <MuiModal
+        <CommonManageModal
           open
           onClose={() => setViewClient(null)}
           title="View Alternate Client Details"
+          mode="view"
+          viewHeightClass="h-auto max-h-[86vh]"
+          viewSectionTitle="Alternate Client Details"
+          headerIcon={MdOutlineBusinessCenter}
+          sectionIcon={MdOutlineBusinessCenter}
         >
           <div className="grid w-full grid-cols-1 gap-4">
-            <DetalisFormatted
-              title="Client Name"
-              detail={viewClient.clientName || "-"}
-            />
-            <DetalisFormatted
-              title="Particulars"
-              detail={viewClient.particulars || "-"}
-            />
-            <DetalisFormatted
-              title="Start Date"
-              detail={
-                viewClient.startDate
-                  ? dayjs(viewClient.startDate).format("DD-MM-YYYY")
-                  : "-"
-              }
-            />
-            <DetalisFormatted
-              title="Status"
-              detail={viewClient.isActive !== false ? "Active" : "Inactive"}
-            />
+              <DetalisFormatted title="Client Name" detail={viewClient.clientName || "-"} />
+              <DetalisFormatted title="Particulars" detail={viewClient.particulars || "-"} />
+              <DetalisFormatted title="Start Date" detail={viewClient.startDate ? dayjs(viewClient.startDate).format("DD-MM-YYYY") : "-"} />
+              <DetalisFormatted title="Status" detail={viewClient.isActive !== false ? "Active" : "Inactive"} />
           </div>
-        </MuiModal>
+        </CommonManageModal>
       )}
 
       {formMode && (
-        <MuiModal
+        <CommonManageModal
           open
           onClose={closeForm}
           title={
@@ -306,10 +324,19 @@ const AlternateClients = () => {
               ? "Edit Alternate Client"
               : "Add Alternate Client"
           }
+          mode="edit"
+          formId="alternate-client-form"
+          submitLabel={formMode === "edit" ? "Update Client" : "Add Client"}
+          submitDisabled={isSaving}
+          onReset={() => reset(formMode === "edit" ? { clientName: editingClient?.clientName || "", particulars: editingClient?.particulars || "", startDate: editingClient?.startDate ? dayjs(editingClient.startDate) : dayjs(), isActive: editingClient?.isActive !== false } : getEmptyFormValues())}
+          formSectionTitle="Alternate Client Details"
+          headerIcon={MdOutlineBusinessCenter}
+          sectionIcon={MdOutlineBusinessCenter}
         >
           <form
+            id="alternate-client-form"
             onSubmit={handleSubmit(saveClient)}
-            className="grid grid-cols-2 gap-4"
+            className="shared-form"
           >
             <Controller
               name="clientName"
@@ -377,17 +404,8 @@ const AlternateClients = () => {
                 </TextField>
               )}
             />
-            <div className="col-span-2">
-              <PrimaryButton
-                type="submit"
-                title={formMode === "edit" ? "Update Client" : "Add Client"}
-                disabled={isSaving}
-                isLoading={isSaving}
-                className="w-full"
-              />
-            </div>
           </form>
-        </MuiModal>
+        </CommonManageModal>
       )}
     </div>
   );

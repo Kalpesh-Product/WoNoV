@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -8,18 +8,27 @@ import {
   Checkbox,
   Skeleton,
   FormControlLabel,
-  FormGroup,
 } from "@mui/material";
 import dayjs from "dayjs";
 import CalendarLoadingSkeleton from "../CalendarLoadingSkeleton";
 
-import MuiModal from "../MuiModal";
+import CommonManageModal from "../Forms/CommonManageModal";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import humanDate from "../../utils/humanDateForamt";
 import DetalisFormatted from "../DetalisFormatted";
+import { FormSection } from "../Forms/FormLayout";
 import usePageDepartment from "../../hooks/usePageDepartment";
 import { inrFormat } from "../../utils/currencyFormat";
+import "./TeamMemberDetailsCalendar.css";
+import {
+  MdAttachMoney,
+  MdCalendarMonth,
+  MdFilterList,
+  MdLocationOn,
+  MdOutlineInfo,
+  MdToday,
+} from "react-icons/md";
 
 const PaymentScheduleCommon = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -97,17 +106,23 @@ const PaymentScheduleCommon = () => {
   const filteredEvents = events.filter((event) =>
     statusFilters.includes(event.extendedProps.status)
   );
+  const filterCounts = {
+    paid: events.filter((event) => event.extendedProps.status === "paid").length,
+    unpaid: events.filter((event) => event.extendedProps.status === "unpaid").length,
+  };
+  const todaysPayments = filteredEvents.filter((event) =>
+    dayjs(event.start).isSame(dayjs(), "day"),
+  );
 
   const handleEventClick = (clickInfo) => {
     setSelectedEvent(clickInfo.event);
     setIsDrawerOpen(true);
   };
-  console.log("selected event : ", selectedEvent);
 
   if (isHrLoading) {
     return (
-      <div className="flex min-w-0 gap-4 bg-white p-4" role="status" aria-label="Loading payment schedule">
-        <div className="flex w-1/4 flex-col gap-4">
+      <div className="grid w-full grid-cols-1 items-start gap-4 xl:grid-cols-[280px_minmax(0,1fr)]" role="status" aria-label="Loading payment schedule">
+        <div className="flex min-w-0 flex-col gap-4">
           <Skeleton variant="rectangular" height={125} className="rounded-md" />
           <Skeleton variant="rectangular" height={225} className="rounded-md" />
         </div>
@@ -119,202 +134,203 @@ const PaymentScheduleCommon = () => {
   }
 
   return (
-    <div className="flex flex-col  bg-white">
-      <div className="flex gap-4">
-        {/* Filters Section */}
-        <div className="flex flex-col gap-4 w-[25%]">
-          <div className="border-2 border-gray-300 rounded-md">
-            <div className="w-full flex justify-start border-b-default border-borderGray p-2">
-              <span className="text-content font-bold uppercase">
-                Payment Status
-              </span>
-            </div>
-            <div className="flex justify-start text-content px-2">
-              <FormGroup column>
-                {["paid", "unpaid"].map((status) => (
+    <div className="flex w-full flex-col gap-4 bg-white">
+      <div className="relative grid w-full grid-cols-1 items-start gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <FormSection
+            title="Payment Status"
+            icon={MdFilterList}
+            bodyClassName="!gap-0 !p-2 text-content"
+          >
+            {["paid", "unpaid"].map((status, index) => (
+              <div
+                key={status}
+                className={index ? "border-t border-borderGray p-2" : "p-2"}
+              >
+                <div className="flex items-center justify-between pr-3">
                   <FormControlLabel
-                    key={status}
+                    sx={{ marginRight: 0 }}
                     control={
                       <Checkbox
+                        size="small"
+                        checked={statusFilters.includes(status)}
+                        onChange={(event) =>
+                          setStatusFilters((previous) =>
+                            event.target.checked
+                              ? [...previous, status]
+                              : previous.filter((item) => item !== status),
+                          )
+                        }
                         sx={{
-                          fontSize: "0.75rem",
-                          transform: "scale(0.8)",
                           color: statusColorMap[status],
                           "&.Mui-checked": { color: statusColorMap[status] },
                         }}
-                        checked={statusFilters.includes(status)}
-                        onChange={(e) => {
-                          const selectedStatus = e.target.value;
-                          setStatusFilters((prev) =>
-                            e.target.checked
-                              ? [...prev, selectedStatus]
-                              : prev.filter((s) => s !== selectedStatus)
-                          );
-                        }}
-                        value={status}
                       />
                     }
-                    label={
-                      <span
-                        style={{
-                          fontSize: "0.875rem",
-                          fontWeight: "bold",
-                          textTransform: "capitalize",
-                        }}
-                      >
-                        {status}
-                      </span>
-                    }
+                    label={<span className="text-sm capitalize">{status}</span>}
                   />
-                ))}
-              </FormGroup>
-            </div>
-          </div>
-
-          <div className="border-2 border-gray-300 rounded-md">
-            <div className="mb-2 text-content font-bold uppercase border-b-default border-borderGray p-2">
-              <span>Today's Payments</span>
-            </div>
-
-            <div className="px-2 max-h-[33.5vh] overflow-y-auto">
-              {filteredEvents.filter((e) =>
-                dayjs(e.start).isSame(dayjs(), "day")
-              ).length > 0 ? (
-                filteredEvents
-                  .filter((e) => dayjs(e.start).isSame(dayjs(), "day"))
-                  .map((event, index) => (
-                    <div key={index} className="flex gap-2 items-start mb-2">
-                      <div
-                        className="w-3 h-3 rounded-full mt-[0.3rem]"
-                        style={{
-                          backgroundColor: event.backgroundColor,
-                        }}
-                      ></div>
-                      <div className="flex flex-col">
-                        <span className="text-content font-medium">
-                          {event.title}
-                        </span>
-                        <span className="text-small text-gray-500">
-                          {event.start
-                            ? dayjs(event.start).format("h:mm A")
-                            : "All Day"}
-                        </span>
-                      </div>
-                    </div>
-                  ))
-              ) : (
-                <div className="flex items-center gap-2 text-gray-500">
-                  <div className="w-3 h-3 rounded-full bg-gray-400"></div>
-                  <span className="text-sm">No payments today.</span>
+                  <span
+                    className="rounded-full px-2 py-1 text-xs font-semibold"
+                    style={{
+                      color: statusColorMap[status],
+                      backgroundColor: `${statusColorMap[status]}18`,
+                    }}
+                  >
+                    {filterCounts[status]}
+                  </span>
                 </div>
+              </div>
+            ))}
+          </FormSection>
+
+          <FormSection
+            title="Today's Payments"
+            icon={MdToday}
+            bodyClassName="!block !p-3"
+          >
+            <div>
+              {todaysPayments.length > 0 ? (
+                todaysPayments.map((event, index) => (
+                  <div key={index} className="mb-2 flex items-center gap-2">
+                    <div
+                      className="mr-2 h-3 w-3 rounded-full"
+                      style={{ backgroundColor: event.backgroundColor }}
+                    />
+                    <div className="flex flex-col">
+                      <span className="text-content font-medium">
+                        {event.title}
+                      </span>
+                      <span className="text-small text-gray-500">
+                        {event.start
+                          ? dayjs(event.start).format("h:mm A")
+                          : "All Day"}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <span>No payments today.</span>
               )}
             </div>
-          </div>
+          </FormSection>
         </div>
 
-        {/* Calendar Section */}
-        <div className="w-full h-full overflow-y-auto">
-          <FullCalendar
-            allDayText="All Day"
-            headerToolbar={{
-              left: "today",
-              center: "prev title next",
-              right: "dayGridMonth,timeGridWeek,timeGridDay",
-            }}
-            plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-            initialView="dayGridMonth"
-            events={filteredEvents}
-            contentHeight={425}
-            eventClick={handleEventClick}
-            dayMaxEvents={2}
-            eventDisplay="block"
-            eventContent={(meeting) => (
-              <span className="text-[0.65rem] rounded-xl cursor-pointer">
-                {meeting.event.title}
-              </span>
-            )}
-          />
-        </div>
+        <FormSection
+          title="Calendar"
+          icon={MdCalendarMonth}
+          className="meeting-calendar-card"
+          bodyClassName="relative !block !p-3"
+        >
+          <div className="admin-team-member-calendar meeting-calendar w-full h-full overflow-y-auto">
+            <FullCalendar
+              className="admin-team-member-calendar__fullcalendar"
+              allDayText="All Day"
+              headerToolbar={{
+                left: "today",
+                center: "prev title next",
+                right: "dayGridMonth,timeGridWeek,timeGridDay",
+              }}
+              plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+              initialView="dayGridMonth"
+              events={filteredEvents}
+              contentHeight={520}
+              eventClick={handleEventClick}
+              dayMaxEvents={2}
+              eventDisplay="block"
+              eventContent={(payment) => (
+                <span className="cursor-pointer rounded-xl text-content">
+                  {payment.event.title}
+                </span>
+              )}
+            />
+          </div>
+        </FormSection>
       </div>
 
       {/* Modal Section */}
-      <MuiModal
+      <CommonManageModal
         open={isDrawerOpen}
         onClose={closeDrawer}
         title="Payment Details"
-        headerBackground={
-          selectedEvent
-            ? statusColorMap[selectedEvent.extendedProps.status]
-            : ""
-        }
+        mode="view"
+        headerIcon={MdCalendarMonth}
+        viewWidthClass="w-[min(94vw,620px)]"
+        viewHeightClass="h-auto max-h-[86vh]"
       >
         {selectedEvent && (
-          <div className="flex flex-col gap-3">
-            <div className="font-bold">General Information</div>
-            <DetalisFormatted title="Title" detail={selectedEvent.title} />
-            <DetalisFormatted
-              title="Date"
-              detail={humanDate(selectedEvent.start)}
-            />
-            <DetalisFormatted
-              title="Status"
-              detail={selectedEvent.extendedProps.status}
-              upperCase
-            />
-            <br />
-            <div className="font-bold">Financials</div>
-            <DetalisFormatted
-              title="Projected Amount"
-              detail={
-                selectedEvent.extendedProps.projectedAmount
-                  ? `INR ${inrFormat(
-                      selectedEvent.extendedProps.projectedAmount
-                    )}`
-                  : "Not Available"
-              }
-            />
-            <DetalisFormatted
-              title="Actual Amount"
-              detail={
-                selectedEvent.extendedProps.amount
-                  ? `INR ${inrFormat(selectedEvent.extendedProps.amount)}`
-                  : "Not Available"
-              }
-            />
-            <DetalisFormatted
-              title="Expense Type"
-              detail={
-                selectedEvent.extendedProps.expanseType || "Not Available"
-              }
-            />
-            <br />
-            <div className="font-bold">Location & Department</div>
-            <DetalisFormatted
-              title="Unit No"
-              detail={
-                selectedEvent.extendedProps.unit?.unitNo ||
-                selectedEvent.extendedProps.unitNo ||
-                "Not Available"
-              }
-            />
-            <DetalisFormatted
-              title="Department"
-              detail={
-                selectedEvent.extendedProps.department?.name ||
-                selectedEvent.extendedProps.department ||
-                "Not Available"
-              }
-            />
-            <DetalisFormatted
-              title="Building"
-              detail={
-                selectedEvent.extendedProps.unit?.building?.buildingName ||
-                "Not Available"
-              }
-            />
+          <div className="flex flex-col gap-4">
+            <FormSection
+              title="General Information"
+              icon={MdOutlineInfo}
+              fullWidth
+            >
+              <DetalisFormatted title="Title" detail={selectedEvent.title} />
+              <DetalisFormatted
+                title="Date"
+                detail={humanDate(selectedEvent.start)}
+              />
+              <DetalisFormatted
+                title="Status"
+                detail={selectedEvent.extendedProps.status}
+                upperCase
+              />
+            </FormSection>
+
+            <FormSection title="Financials" icon={MdAttachMoney} fullWidth>
+              <DetalisFormatted
+                title="Projected Amount"
+                detail={
+                  selectedEvent.extendedProps.projectedAmount
+                    ? `INR ${inrFormat(selectedEvent.extendedProps.projectedAmount)}`
+                    : "Not Available"
+                }
+              />
+              <DetalisFormatted
+                title="Actual Amount"
+                detail={
+                  selectedEvent.extendedProps.amount
+                    ? `INR ${inrFormat(selectedEvent.extendedProps.amount)}`
+                    : "Not Available"
+                }
+              />
+              <DetalisFormatted
+                title="Expense Type"
+                detail={selectedEvent.extendedProps.expanseType || "Not Available"}
+              />
+            </FormSection>
+
+            <FormSection
+              title="Location & Department"
+              icon={MdLocationOn}
+              fullWidth
+            >
+              <DetalisFormatted
+                title="Unit No"
+                detail={
+                  selectedEvent.extendedProps.unit?.unitNo ||
+                  selectedEvent.extendedProps.unitNo ||
+                  "Not Available"
+                }
+              />
+              <DetalisFormatted
+                title="Department"
+                detail={
+                  selectedEvent.extendedProps.department?.name ||
+                  selectedEvent.extendedProps.department ||
+                  "Not Available"
+                }
+              />
+              <DetalisFormatted
+                title="Building"
+                detail={
+                  selectedEvent.extendedProps.unit?.building?.buildingName ||
+                  "Not Available"
+                }
+              />
+            </FormSection>
           </div>
         )}
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

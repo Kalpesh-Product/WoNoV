@@ -2,25 +2,31 @@ import { useEffect, useState, useMemo } from "react";
 import AgTable from "../../components/AgTable";
 import PrimaryButton from "../../components/PrimaryButton";
 import MuiModal from "../../components/MuiModal";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import { Controller, useForm } from "react-hook-form";
 import { MenuItem, TextField } from "@mui/material";
 import { toast } from "sonner";
 import useAuth from "../../hooks/useAuth";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { DateRange } from "react-date-range";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import DetalisFormatted from "../../components/DetalisFormatted";
 import { HiOutlinePencilSquare } from "react-icons/hi2";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { MdOutlineRemoveRedEye, MdOutlineSend } from "react-icons/md";
 import humanDate from "../../utils/humanDateForamt";
 import { queryClient } from "../../main";
 import PageFrame from "../../components/Pages/PageFrame";
 import usePageDepartment from "../../hooks/usePageDepartment";
 import AdminLoadingSkeleton from "../../pages/Dashboard/AdminDashboard/AdminLoadingSkeleton";
+import { Add } from "@mui/icons-material";
 
 const TeamMembersSchedule = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAdminMixBagSchedule = location.pathname.includes(
+    "/admin-dashboard/mix-bag/team-members-schedule",
+  );
   const axios = useAxiosPrivate();
   const { auth } = useAuth();
   const [modalMode, setModalMode] = useState("add");
@@ -523,35 +529,71 @@ const TeamMembersSchedule = () => {
   };
   //---------------------------------------Event Handlers------------------------------//
 
+  const scheduleTable = (
+    <AgTable
+      loading={isUnitAssignees || isUnitsPending}
+      search
+      containerClassName={isAdminMixBagSchedule ? "meeting-reports-table book-meetings-table" : ""}
+      searchAlignment={isAdminMixBagSchedule ? "left" : "right"}
+      titleDivider={isAdminMixBagSchedule}
+      tableTitle={isAdminMixBagSchedule ? "Team Members Schedule" : "Weekly Rotation Schedule"}
+      buttonTitle="Assign Member"
+      buttonIcon={isAdminMixBagSchedule ? Add : undefined}
+      exportData={isAdminMixBagSchedule}
+      exportButtonVariant={isAdminMixBagSchedule ? "light" : "primary"}
+      data={unitsData}
+      columns={unitColumns}
+      handleClick={handleAddUser}
+    />
+  );
+
+  const ScheduleModal = isAdminMixBagSchedule ? CommonManageModal : MuiModal;
+  const scheduleModalTitle =
+    modalMode === "add"
+      ? "Assign Weekly Schedule"
+      : modalMode === "view"
+        ? "Schedule Details"
+        : "Assign Primary Unit";
+  const scheduleModalProps = isAdminMixBagSchedule
+    ? {
+        open: isModalOpen,
+        onClose: () => setIsModalOpen(false),
+        title: scheduleModalTitle,
+        mode: modalMode === "view" ? "view" : "edit",
+        headerIcon: modalMode === "view" ? MdOutlineRemoveRedEye : HiOutlinePencilSquare,
+        viewSectionTitle: "Schedule Information",
+        formSectionTitle:
+          modalMode === "add" ? "Assign Weekly Schedule" : "Assign Primary Unit",
+        formId: modalMode === "add" ? "admin-team-schedule-add-form" : "admin-team-schedule-edit-form",
+        submitLabel: "Submit",
+        submitIcon: MdOutlineSend,
+        submitDisabled: modalMode === "add" ? isAssignMemberPending : isAssignPrimary,
+        onReset: () => {
+          if (modalMode === "add") {
+            reset();
+            setMultipleRanges([]);
+          } else {
+            primaryReset();
+          }
+        },
+        viewWidthClass: "w-[min(94vw,980px)]",
+        viewHeightClass: "h-auto max-h-[90vh]",
+      }
+    : {
+        open: isModalOpen,
+        onClose: () => setIsModalOpen(false),
+        title: scheduleModalTitle,
+      };
+
   return (
     <div className="p-4">
-      <PageFrame>
-        <AgTable
-            loading={isUnitAssignees || isUnitsPending}
-            // key={unitAssignees.length}
-            search={true}
-            tableTitle={"Weekly Rotation Schedule"}
-            buttonTitle={"Assign Member"}
-            data={unitsData}
-            columns={unitColumns}
-            handleClick={handleAddUser}
-          />
-      </PageFrame>
+      {isAdminMixBagSchedule ? scheduleTable : <PageFrame>{scheduleTable}</PageFrame>}
 
-      <MuiModal
-        open={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title={`${
-          modalMode === "add"
-            ? "Assign weekly schedule"
-            : modalMode === "view"
-            ? "Schedule details"
-            : "Assign primary unit"
-        }`}
-      >
+      <ScheduleModal {...scheduleModalProps}>
         {modalMode === "add" && (
           <div>
             <form
+              id={isAdminMixBagSchedule ? "admin-team-schedule-add-form" : undefined}
               onSubmit={handleSubmit(handleFormSubmit)}
               className="flex flex-col gap-4"
             >
@@ -705,14 +747,16 @@ const TeamMembersSchedule = () => {
                   )}
                 </div>
               </div>
-              <div className=" w-full">
-                <PrimaryButton
-                  title="Submit"
-                  externalStyles={"w-full"}
-                  isLoading={isAssignMemberPending}
-                  disabled={isAssignMemberPending}
-                />
-              </div>
+              {!isAdminMixBagSchedule && (
+                <div className=" w-full">
+                  <PrimaryButton
+                    title="Submit"
+                    externalStyles={"w-full"}
+                    isLoading={isAssignMemberPending}
+                    disabled={isAssignMemberPending}
+                  />
+                </div>
+              )}
             </form>
           </div>
         )}
@@ -824,6 +868,7 @@ const TeamMembersSchedule = () => {
         {modalMode === "edit" && selectedUser && (
           <>
             <form
+              id={isAdminMixBagSchedule ? "admin-team-schedule-edit-form" : undefined}
               onSubmit={handleAddPrimary(onSubmit)}
               className="grid grid-cols-1 gap-4"
             >
@@ -899,16 +944,18 @@ const TeamMembersSchedule = () => {
                 )}
               />
 
-              <PrimaryButton
-                type={"submit"}
-                title={"Submit"}
-                isLoading={isAssignPrimary}
-                disabled={isAssignPrimary}
-              />
+              {!isAdminMixBagSchedule && (
+                <PrimaryButton
+                  type={"submit"}
+                  title={"Submit"}
+                  isLoading={isAssignPrimary}
+                  disabled={isAssignPrimary}
+                />
+              )}
             </form>
           </>
         )}
-      </MuiModal>
+      </ScheduleModal>
     </div>
   );
 };

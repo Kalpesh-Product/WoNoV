@@ -28,6 +28,8 @@ const VisitorMixBag = ({
   hideAllCards = false,
   allowedCardTypes = null,
   closeRoute = null,
+  descriptionColor,
+  titleColor,
 }) => {
   const { auth } = useAuth();
   const navigate = useNavigate();
@@ -123,12 +125,25 @@ const VisitorMixBag = ({
   return (
     <div className="p-4 flex flex-col gap-4">
       <div className="h-[50vh] uppercase">
-        <WidgetSection key={mixBagCards.length} layout={2} padding>
+        <WidgetSection key={mixBagCards.length} layout={3} padding>
           {mixBagCards.map((card) => (
             <Card
+              modernDesign
               fullHeight
               key={card.title}
               title={card.title}
+              description={card.description}
+              icon={
+                card.icon === "dayPass" ? (
+                  <MdEventRepeat />
+                ) : card.icon === "convert" ? (
+                  <MdPersonAddAlt1 />
+                ) : (
+                  <MdGroups />
+                )
+              }
+              descriptionColor={descriptionColor}
+              titleColor={titleColor}
               route={card.route}
             />
           ))}

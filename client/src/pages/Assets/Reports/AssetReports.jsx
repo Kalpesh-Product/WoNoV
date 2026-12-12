@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import YearWiseTable from "../../../components/Tables/YearWiseTable";
-import PageFrame from "../../../components/Pages/PageFrame";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import useAuth from "../../../hooks/useAuth";
 import { useTopDepartment } from "../../../hooks/useTopDepartment";
@@ -320,18 +319,20 @@ const AssetReports = () => {
   );
 
   return (
-    <div className="flex flex-col gap-8 p-4">
-      <PageFrame>
+    <div className="min-w-0 w-full max-w-full p-4">
         <YearWiseTable
+          containerClassName="meeting-reports-table book-meetings-table"
           loading={isLoading}
           search
-          exportData
+          exportButtonVariant="light"
+          showMeetingUtilityActions
           exportAllColumns
           taskExportDateTimeFormatting
           dateColumn="purchaseDate"
           initialDateRange={initialDateRange}
           onDateFilterChange={handleDateFilterChange}
           tableTitle="Asset Reports"
+          searchAlignment="left"
           data={isLoading ? [] : reportData}
           columns={assetExportColumns(assetReportsColumns, { assignment: true })}
           dropdownColumns={[]}
@@ -348,8 +349,8 @@ const AssetReports = () => {
           serverSearch
           searchValue={assetSearch}
           onSearchChange={handleAssetSearchChange}
+          rowHeight={50}
         />
-      </PageFrame>
     </div>
   );
 };

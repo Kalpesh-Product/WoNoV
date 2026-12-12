@@ -1,7 +1,6 @@
-import React, { useState } from "react";
-import WidgetSection from "../../components/WidgetSection";
-import TicketCard from "../../components/TicketCard";
-import { Tab, Tabs } from "@mui/material";
+﻿import React, { useState } from "react";
+import TicketSummaryPanel from "../../components/TicketSummaryPanel";
+import TabLayout from "../../components/Tabs/TabLayout";
 import RecievedTickets from "./Tables/RecievedTickets";
 import AcceptedTickets from "./Tables/AcceptedTickets";
 import SupportTickets from "./Tables/SupportTickets";
@@ -14,6 +13,13 @@ import useAuth from "../../hooks/useAuth";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { useSelector } from "react-redux";
 import { PERMISSIONS } from "../../constants/permissions";
+import ConfirmationNumberOutlined from "@mui/icons-material/ConfirmationNumberOutlined";
+import Autorenew from "@mui/icons-material/Autorenew";
+import CheckCircleOutline from "@mui/icons-material/CheckCircleOutline";
+import CancelOutlined from "@mui/icons-material/CancelOutlined";
+import LayersOutlined from "@mui/icons-material/LayersOutlined";
+import ArrowCircleUpOutlined from "@mui/icons-material/ArrowCircleUpOutlined";
+import { BsPersonLinesFill } from "react-icons/bs";
 
 const ManageTickets = () => {
   const axios = useAxiosPrivate();
@@ -116,105 +122,36 @@ const ManageTickets = () => {
     supportTickets: supportTicketsData.length,
   };
 
-  const widgets = [
-    {
-      layout: 2,
-      widgets: [
-        <WidgetSection
-          key="department"
-          border
-          layout={4}
-          title={"Department received Tickets :"}
-          titleDataColor={"red"}
-          TitleAmount={String(ticketsFilteredData.totalTickets).padStart(
-            2,
-            "0",
-          )}
-        >
-          <TicketCard
-            loading={isLoading || isSupportLoading}
-            title={"Open"}
-            titleColor={"#1E3D73"}
-            data={ticketsFilteredData.openTickets}
-            fontColor={"#E83F25"}
-            fontFamily={"Poppins-Bold"}
-          />
-          <TicketCard
-            loading={isLoading || isSupportLoading}
-            title={"In-Progress"}
-            titleColor={"#1E3D73"}
-            data={ticketsFilteredData.inProgressTickets}
-            fontColor={"#FFBF42"}
-            fontFamily={"Poppins-Bold"}
-          />
-          <TicketCard
-            loading={isLoading || isSupportLoading}
-            title={"Closed"}
-            titleColor={"#1E3D73"}
-            data={ticketsFilteredData.closedTickets}
-            fontColor={"#52CE71"}
-            fontFamily={"Poppins-Bold"}
-          />
-          <TicketCard
-            loading={isLoading || isSupportLoading}
-            title={"Rejected"}
-            titleColor={"#1E3D73"}
-            data={ticketsFilteredData.rejectedTickets}
-            fontColor={"#E76A52"}
-            fontFamily={"Poppins-Bold"}
-          />
-        </WidgetSection>,
-        <WidgetSection
-          key="personal"
-          border
-          layout={3}
-          title={"Personal Pending Tickets :"}
-          titleDataColor={"black"}
-          TitleAmount={String(ticketsFilteredData.acceptedTickets).padStart(
-            2,
-            "0",
-          )}
-        >
-          <TicketCard
-            loading={isLoading || isSupportLoading}
-            title={"Accepted Tickets"}
-            data={ticketsFilteredData.acceptedTickets}
-            fontColor={"#1E3D73"}
-            fontFamily={"Poppins-Bold"}
-            titleColor={"#1E3D73"}
-          />
-          <TicketCard
-            loading={isLoading || isSupportLoading}
-            title={"Assigned Tickets"}
-            data={ticketsFilteredData.assignedTickets}
-            fontColor={"#1E3D73"}
-            fontFamily={"Poppins-Bold"}
-            titleColor={"#1E3D73"}
-          />
-          {canViewEscalatedTickets ? (
-            <TicketCard
-              loading={isLoading || isSupportLoading}
-              title={"Escalated Tickets"}
-              data={ticketsFilteredData.escalatedTickets}
-              fontColor={"#1E3D73"}
-              fontFamily={"Poppins-Bold"}
-              titleColor={"#1E3D73"}
-            />
-          ) : (
-            canViewSupportTickets && (
-              <TicketCard
-                loading={isLoading || isSupportLoading}
-                title={"Support Tickets"}
-                data={ticketsFilteredData.supportTickets}
-                fontColor={"#1E3D73"}
-                fontFamily={"Poppins-Bold"}
-                titleColor={"#1E3D73"}
-              />
-            )
-          )}
-        </WidgetSection>,
-      ],
-    },
+  const summaryPanels = [
+    <TicketSummaryPanel
+      key="department"
+      title="Department Received Tickets"
+      total={ticketsFilteredData.totalTickets}
+      icon={ConfirmationNumberOutlined}
+      loading={isLoading || isSupportLoading}
+      cards={[
+        { label: "Open", value: ticketsFilteredData.openTickets, icon: ConfirmationNumberOutlined, color: "#ef472f", background: "#FFFFFF" },
+        { label: "In-Progress", value: ticketsFilteredData.inProgressTickets, icon: Autorenew, color: "#f4a900", background: "#FFFFFF" },
+        { label: "Closed", value: ticketsFilteredData.closedTickets, icon: CheckCircleOutline, color: "#24b45c", background: "#FFFFFF" },
+        { label: "Rejected", value: ticketsFilteredData.rejectedTickets, icon: CancelOutlined, color: "#f26450", background: "#FFFFFF" },
+      ]}
+    />,
+    <TicketSummaryPanel
+      key="personal"
+      title="Personal Pending Tickets"
+      total={String(ticketsFilteredData.acceptedTickets).padStart(2, "0")}
+      icon={BsPersonLinesFill}
+      loading={isLoading || isSupportLoading}
+      cards={[
+        { label: "Accepted Tickets", value: ticketsFilteredData.acceptedTickets, icon: CheckCircleOutline, color: "#0755a2", background: "#FFFFFF" },
+        { label: "Assigned Tickets", value: ticketsFilteredData.assignedTickets, icon: LayersOutlined, color: "#0755a2", background: "#FFFFFF" },
+        canViewEscalatedTickets
+          ? { label: "Escalated Tickets", value: ticketsFilteredData.escalatedTickets, icon: ArrowCircleUpOutlined, color: "#0755a2", background: "#FFFFFF" }
+          : canViewSupportTickets
+            ? { label: "Support Tickets", value: ticketsFilteredData.supportTickets, icon: ConfirmationNumberOutlined, color: "#0755a2", background: "#FFFFFF" }
+            : null,
+      ].filter(Boolean)}
+    />,
   ];
 
   // Build dynamic tab list
@@ -317,59 +254,28 @@ const ManageTickets = () => {
   return (
     <div>
       {/* Widgets */}
-      <div>
-        {widgets.map((widget, index) => (
-          <div key={index}>
-            <WidgetSection layout={widget.layout}>
-              {widget.widgets}
-            </WidgetSection>
-          </div>
-        ))}
+      <div className="grid grid-cols-1 gap-4 p-4 xl:grid-cols-2">
+        {summaryPanels}
       </div>
 
       {/* Tabs */}
       {/* Tabs or Fallback */}
       <div className="p-4">
         {visibleTabs.length > 0 ? (
-          <>
-            <Tabs
-              value={activeTab}
-              onChange={(e, newVal) => setActiveTab(newVal)}
-              variant="fullWidth"
-              TabIndicatorProps={{ style: { display: "none" } }}
-              sx={{
-                backgroundColor: "white",
-                borderRadius: 2,
-                border: "1px solid #d1d5db",
-                "& .MuiTab-root": {
-                  textTransform: "none",
-                  fontWeight: "medium",
-                  padding: "12px 16px",
-                  borderRight: "0.1px solid #d1d5db",
-                },
-                "& .Mui-selected": {
-                  backgroundColor: "#1E3D73",
-                  color: "white",
-                },
-              }}
-            >
-              {visibleTabs.map((tab, index) => (
-                <Tab
-                  key={index}
-                  label={
-                    <div className="flex flex-col gap-2 text-center">
-                      <span className="text-content">{tab.label}</span>
-                      {/* <span className="text-small">{tab.subLabel}</span> */}
-                    </div>
-                  }
-                />
-              ))}
-            </Tabs>
-
-            <div className="py-4 bg-white">
-              {visibleTabs[activeTab]?.component}
-            </div>
-          </>
+          <TabLayout
+            tabs={visibleTabs.map((tab, index) => ({
+              label: tab.label,
+              path: String(index),
+            }))}
+            activeTabIndex={activeTab}
+            onTabChange={setActiveTab}
+            tabVariant="tickets"
+            tabRadius={16}
+            containerClassName="p-0"
+            contentClassName="py-4 bg-white"
+          >
+            {visibleTabs[activeTab]?.component}
+          </TabLayout>
         ) : (
           <div className="py-8 text-center text-gray-500 bg-white rounded-md shadow-sm">
             You do not have permission to view any ticket tabs.
@@ -381,3 +287,4 @@ const ManageTickets = () => {
 };
 
 export default ManageTickets;
+

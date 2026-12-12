@@ -55,6 +55,7 @@ const Data = () => {
     <TabLayout
       basePath="/app/dashboard/HR-dashboard/data"
       defaultTabPath="job-application-list"
+      contentClassName="pt-8 pb-4"
       tabs={tabs}
       hideTabsCondition={(pathname) =>
         pathname.includes("job-application-list/")

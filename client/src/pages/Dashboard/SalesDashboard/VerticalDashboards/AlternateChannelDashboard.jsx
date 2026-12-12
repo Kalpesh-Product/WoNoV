@@ -788,6 +788,7 @@ const AlternateUnpaidInvoices = ({ revenueRows, fiscalYear, isLoading }) => {
             hideTitle
             data={unpaidRows}
             columns={columns}
+            useMeetingTableCard={false}
             search
             hideFilter
             showDateControls={false}
@@ -1039,18 +1040,32 @@ const AlternateChannelDashboard = ({
   const [graphUniqueClientCount, setGraphUniqueClientCount] = useState(null);
   const menuCards = [
     {
-      title: "Onboard New Alternate Customers",
+      title: "Client Onboarding",
       icon: MdPersonAddAlt1,
       openRoute:
-        "/app/dashboard/sales-dashboard/alternate-channel/onboard-new-customers",
-      items: [],
+        "/app/dashboard/sales-dashboard/alternate-channel/client-onboarding",
+      items: [
+        {
+          label: "Client Onboarding",
+          route: "/app/dashboard/sales-dashboard/alternate-channel/client-onboarding",
+          icon: MdPersonAddAlt1,
+          description: "Add a new alternate client",
+        },
+      ],
     },
     {
       title: "Overall Alternate Summary",
       icon: MdAssignmentInd,
       openRoute:
-        "/app/dashboard/sales-dashboard/alternate-channel/overall-summary",
-      items: [],
+        "/app/dashboard/sales-dashboard/alternate-channel/client-details",
+      items: [
+        {
+          label: "Client Details",
+          route: "/app/dashboard/sales-dashboard/alternate-channel/client-details",
+          icon: MdAssignmentInd,
+          description: "View and manage alternate clients",
+        },
+      ],
     },
     {
       title: "Mix Bag",
@@ -1062,7 +1077,20 @@ const AlternateChannelDashboard = ({
       title: "Data",
       icon: SiGoogleadsense,
       openRoute: "/app/dashboard/sales-dashboard/alternate-channel/data",
-      items: [],
+      items: [
+        {
+          label: "Vendor Data",
+          route: "/app/dashboard/sales-dashboard/alternate-channel/data",
+          icon: MdAssignmentInd,
+          description: "View and manage vendor records",
+        },
+        {
+          label: "Vendor Onboarding",
+          route: "/app/dashboard/sales-dashboard/alternate-channel/data/vendor-onboard",
+          icon: MdPersonAddAlt1,
+          description: "Add a new vendor record",
+        },
+      ],
     },
   ];
   const { data: alternateRevenue = [], isLoading } = useQuery({

@@ -709,10 +709,37 @@ const DayPassInvoiceFields = ({ revenue }) => {
         formData,
       );
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["meetings-revenue"] });
+    onSuccess: async ({ data: updatedRevenue }) => {
+      const updatedRevenueId = String(updatedRevenue?._id || editingRevenue?.id || "");
+
+      queryClient.setQueryData(["meetings-revenue"], (currentData = []) =>
+        currentData.map((monthData) => ({
+          ...monthData,
+          revenue: (monthData?.revenue || []).map((revenue) =>
+            String(revenue?.id || revenue?._id || "") === updatedRevenueId
+              ? {
+                  ...revenue,
+                  financeStatus:
+                    updatedRevenue?.financeStatus || revenue.financeStatus,
+                  invoiceLink:
+                    updatedRevenue?.invoice?.link || revenue.invoiceLink,
+                  invoiceName:
+                    updatedRevenue?.invoice?.name || revenue.invoiceName,
+                  invoiceUploadedAt:
+                    updatedRevenue?.invoiceUploadedAt ||
+                    updatedRevenue?.invoice?.date ||
+                    revenue.invoiceUploadedAt,
+                  invoiceUploadedBy:
+                    updatedRevenue?.invoiceUploadedBy ||
+                    revenue.invoiceUploadedBy,
+                }
+              : revenue,
+          ),
+        })),
+      );
       setEditingRevenue(null);
       setInvoiceFile(null);
+      await queryClient.invalidateQueries({ queryKey: ["meetings-revenue"] });
     },
   });
 

@@ -1,14 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Outlet } from "react-router-dom";
 import AgTable from "../../../components/AgTable";
-import PageFrame from "../../../components/Pages/PageFrame";
 import { useDispatch, useSelector } from "react-redux";
-import MuiModal from "../../../components/MuiModal";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import { Controller, useForm } from "react-hook-form";
 import { Chip, MenuItem, TextField } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers";
 import dayjs from "dayjs";
-import PrimaryButton from "../../../components/PrimaryButton";
 import { toast } from "sonner";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,9 +17,11 @@ import { useParams } from "react-router-dom";
 import {
   MdDeleteForever,
   MdOutlineRestore,
+  MdClose,
 } from "react-icons/md";
 import { FaRegCheckCircle, FaRegTimesCircle } from "react-icons/fa";
 import { HiPencilSquare } from "react-icons/hi2";
+import { MdSave } from "react-icons/md";
 import ConfirmationModal from "../../../components/ConfirmationModal";
 
 const BIOMETRIC_OPTIONS = ["Pending", "Approved", "Revoke"];
@@ -91,6 +91,8 @@ const AdminClientMembers = () => {
   const [openEditModal, setOpenEditModal] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState(null);
   const [memberToDelete, setMemberToDelete] = useState(null);
+  const [memberToRestore, setMemberToRestore] = useState(null);
+  const [memberFilter, setMemberFilter] = useState("all");
   const canViewDisabledMembers = useMemo(
     () => canViewDeletedMembers(auth?.user),
     [auth?.user],
@@ -207,6 +209,11 @@ const AdminClientMembers = () => {
       biometricStatus: normalizeBiometricStatus(member.biometricStatus),
     });
     setOpenEditModal(true);
+  };
+
+  const resetSelectedMemberForm = () => {
+    const member = members.find((item) => getMemberId(item) === selectedMemberId);
+    if (member) handleEditMember(member);
   };
 
   const { mutate: updateMember, isPending: isSubmitting } = useMutation({
@@ -362,6 +369,7 @@ const AdminClientMembers = () => {
       queryClient.invalidateQueries({
         queryKey: ["selectedCoWorkingClientMembers"],
       });
+      setMemberToRestore(null);
       toast.success(response?.message || "Member restored successfully");
     },
     onError: (error) => {
@@ -506,6 +514,18 @@ const AdminClientMembers = () => {
     return { total, active, inactive, disabled };
   }, [memberData]);
 
+  const filteredMemberData = useMemo(
+    () => memberData
+      .filter((member) => {
+        if (memberFilter === "all") return true;
+        if (memberFilter === "active") return !member.isDeleted && member.status;
+        if (memberFilter === "inactive") return !member.isDeleted && !member.status;
+        return member.biometricStatus?.toLowerCase() === memberFilter;
+      })
+      .map((member, index) => ({ ...member, srNo: index + 1 })),
+    [memberData, memberFilter],
+  );
+
   const viewEmployeeColumns = [
     { field: "srNo", headerName: "SR No" },
     {
@@ -583,7 +603,7 @@ const AdminClientMembers = () => {
               aria-label="Restore member"
               disabled={isRestorePending || isDeletePending}
               className="flex h-8 w-8 items-center justify-center text-black hover:text-primary disabled:text-gray-400"
-              onClick={() => restoreMember(getMemberId(params.data))}
+              onClick={() => setMemberToRestore(params.data)}
             >
               <MdOutlineRestore size={24} />
             </button>
@@ -638,21 +658,41 @@ const AdminClientMembers = () => {
   ];
 
   return (
-    <div>
-      <div className="w-full">
-        <PageFrame>
+    <div className="flex flex-col gap-4">
           <AgTable
+            containerClassName="meeting-reports-table book-meetings-table"
+            searchAlignment="left"
+            titleDivider
+            exportButtonVariant="light"
             search={true}
             searchColumn="Email"
             tableTitle={`${selectedClient?.clientName} - Member Details`}
-            data={memberData}
+            data={filteredMemberData}
             columns={viewEmployeeColumns}
+            toolbarActions={(
+              <TextField
+                select
+                size="small"
+                label="Select Filter"
+                value={memberFilter}
+                onChange={(event) => setMemberFilter(event.target.value)}
+                className="table-toolbar-filter-select shrink-0"
+                sx={{ width: 190, backgroundColor: "#fff" }}
+              >
+                <MenuItem value="all">All</MenuItem>
+                <MenuItem value="active">Active</MenuItem>
+                <MenuItem value="inactive">Inactive</MenuItem>
+                <MenuItem value="pending">Pending</MenuItem>
+                <MenuItem value="revoke">Revoke</MenuItem>
+                <MenuItem value="approved">Approved</MenuItem>
+              </TextField>
+            )}
             getRowStyle={(params) =>
               params.data?.isDeleted
                 ? { backgroundColor: "#f4f4f4", color: "#7a7a7a" }
                 : undefined
             }
-            summaryContent={
+            titleRightContent={
               <div className="flex items-center gap-2 flex-wrap">
                 <StatusChip status="Total" count={memberStats.total} variant="count" />
                 <StatusChip status="Active" count={memberStats.active} variant="count" />
@@ -664,23 +704,31 @@ const AdminClientMembers = () => {
             }
             exportData
           />
-        </PageFrame>
-      </div>
       <div>
         <Outlet />
       </div>
 
-      <MuiModal
+      <CommonManageModal
         open={openEditModal}
         onClose={() => {
           setOpenEditModal(false);
           setSelectedMemberId(null);
         }}
         title="Edit Member"
+        mode="edit"
+        headerIcon={HiPencilSquare}
+        sectionIcon={HiPencilSquare}
+        formSectionTitle="Member Information"
+        formId="admin-client-member-edit-form"
+        submitLabel="Save Changes"
+        submitIcon={MdSave}
+        submitDisabled={isSubmitting}
+        onReset={resetSelectedMemberForm}
       >
         <form
+          id="admin-client-member-edit-form"
           onSubmit={handleSubmit(handleUpdateMember)}
-          className="flex flex-col gap-4"
+          className="grid grid-cols-1 gap-4 md:grid-cols-2"
         >
           <TextField
             label="Company Name"
@@ -769,6 +817,7 @@ const AdminClientMembers = () => {
               <TextField
                 {...field}
                 select
+                className="md:col-span-2"
                 label="Biometric Status"
                 size="small"
                 fullWidth
@@ -784,13 +833,8 @@ const AdminClientMembers = () => {
             )}
           />
 
-          <PrimaryButton
-            title="Submit"
-            type="submit"
-            isLoading={isSubmitting}
-          />
         </form>
-      </MuiModal>
+      </CommonManageModal>
 
       <ConfirmationModal
         open={Boolean(memberToDelete)}
@@ -807,8 +851,22 @@ const AdminClientMembers = () => {
         confirmText="Yes"
         cancelText="No"
         isLoading={isDeletePending}
+        confirmIcon={MdDeleteForever}
+        cancelIcon={MdClose}
         onClose={() => setMemberToDelete(null)}
         onConfirm={() => deleteMember(getMemberId(memberToDelete))}
+      />
+      <ConfirmationModal
+        open={Boolean(memberToRestore)}
+        title="Restore Member"
+        message="Are you sure you want to restore this member?"
+        confirmText="Restore"
+        cancelText="No"
+        isLoading={isRestorePending}
+        confirmIcon={MdOutlineRestore}
+        cancelIcon={MdClose}
+        onClose={() => setMemberToRestore(null)}
+        onConfirm={() => restoreMember(getMemberId(memberToRestore))}
       />
     </div>
   );

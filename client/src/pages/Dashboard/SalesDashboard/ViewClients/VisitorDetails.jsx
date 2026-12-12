@@ -6,7 +6,8 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import PrimaryButton from "../../../../components/PrimaryButton";
-import SecondaryButton from "../../../../components/SecondaryButton";
+import { DetailLayout, DetailRow, DetailSection, FormActions } from "../../../../components/Forms/FormLayout";
+import { LuBuilding2, LuFileText, LuPencil, LuUserRound, LuX } from "react-icons/lu";
 
 const VisitorDetails = () => {
     const axios = useAxiosPrivate();
@@ -132,17 +133,7 @@ const VisitorDetails = () => {
     };
 
     const renderDetailRow = (label, value) => (
-        <div className="py-2 flex justify-between items-start gap-2">
-            <div className="w-[100%] justify-start flex">
-                <span className="font-pmedium text-gray-600 text-content">{label}</span>
-            </div>
-            <div>
-                <span>:</span>
-            </div>
-            <div className="w-full">
-                <span className="text-gray-500">{value || "N/A"}</span>
-            </div>
-        </div>
+        <DetailRow label={label} value={value || "N/A"} />
     );
 
     const renderEditableRow = (name, label) => (
@@ -200,27 +191,25 @@ const VisitorDetails = () => {
     }
 
     return (
-        <div className="border-2 border-gray-200 p-4 rounded-md flex flex-col gap-4">
-            <div className="flex justify-between items-center">
-                <span className="text-subtitle font-pmedium text-primary">
-                    {currentVisitor?.purposeOfVisit === "Meeting Room Booking"
-                        ? "External Client Detail"
-                        : "Open Desk Client Detail"}
-                </span>
+        <DetailLayout
+            title={currentVisitor?.purposeOfVisit === "Meeting Room Booking" ? "EXTERNAL CLIENT DETAILS" : "OPEN DESK CLIENT DETAILS"}
+            icon={LuUserRound}
+            embedded
+            actions={
                 <PrimaryButton
                     handleSubmit={() => setIsEditing((prev) => !prev)}
                     title={isEditing ? "Cancel" : "Edit"}
+                    icon={isEditing ? LuX : LuPencil}
                 />
-            </div>
+            }
+        >
+            <div className="shared-form-section-grid">
 
-            <div className="h-[51vh] overflow-y-auto">
+            <div className="client-details-scroll-area col-span-full h-[51vh] overflow-y-scroll pr-3">
                 <form onSubmit={handleSubmit(onSubmit)}>
                     <div className="grid grid-cols-2 sm:grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <div className="py-4 border-b-default border-borderGray">
-                                <span className="text-subtitle font-pmedium">Client Detail</span>
-                            </div>
-                            <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4">
+                        <DetailSection title="Client Details" icon={LuUserRound}>
+                            <div className={`${isEditing ? "grid grid-cols-1 md:grid-cols-2" : "grid grid-cols-1"} gap-4 p-4`}>
                                 {isEditing
                                     ? renderEditableRow("firstName", "First Name")
                                     : renderDetailRow("First Name", currentVisitor?.firstName)}
@@ -246,15 +235,10 @@ const VisitorDetails = () => {
                                     ? renderEditableRow("panNumber", "PAN Number")
                                     : renderDetailRow("PAN Number", currentVisitor?.panNumber)}
                             </div>
-                        </div>
+                        </DetailSection>
 
-                        <div>
-                            <div className="py-4 border-b-default border-borderGray">
-                                <span className="text-subtitle font-pmedium">
-                                    Client Company Detail
-                                </span>
-                            </div>
-                            <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4">
+                        <DetailSection title="Company Details" icon={LuBuilding2}>
+                            <div className={`${isEditing ? "grid grid-cols-1 md:grid-cols-2" : "grid grid-cols-1"} gap-4 p-4`}>
                                 {isEditing
                                     ? renderEditableRow("registeredClientCompany", "Registered Client Company")
                                     : renderDetailRow(
@@ -265,49 +249,43 @@ const VisitorDetails = () => {
                                     ? renderEditableRow("brandName", "Brand Name")
                                     : renderDetailRow("Brand Name", currentVisitor?.brandName)}
                             </div>
-                        </div>
+                        </DetailSection>
 
                         {!isEditing && (
                             <>
-                                <div>
-                                    <div className="py-4 border-b-default border-borderGray">
-                                        <span className="text-subtitle font-pmedium">GST</span>
-                                    </div>
+                                <DetailSection title="GST" icon={LuFileText}>
                                     <div className="p-4">
                                         {renderDetailRow("GST File", renderFileLink(currentVisitor?.gstFile))}
                                     </div>
-                                </div>
+                                </DetailSection>
 
-                                <div>
-                                    <div className="py-4 border-b-default border-borderGray">
-                                        <span className="text-subtitle font-pmedium">Verification</span>
-                                    </div>
+                                <DetailSection title="Verification" icon={LuFileText}>
                                     <div className="p-4">
                                         {renderDetailRow("Verification File", renderFileLink(currentVisitor?.panFile))}
                                     </div>
-                                </div>
+                                </DetailSection>
 
-                                <div>
-                                    <div className="py-4 border-b-default border-borderGray">
-                                        <span className="text-subtitle font-pmedium">Others</span>
-                                    </div>
+                                <DetailSection title="Others" icon={LuFileText}>
                                     <div className="p-4">
                                         {renderDetailRow("Other File", renderFileLink(currentVisitor?.otherFile))}
                                     </div>
-                                </div>
+                                </DetailSection>
                             </>
                         )}
                     </div>
 
                     {isEditing && (
-                        <div className="flex items-center justify-center gap-2 py-4">
-                            <PrimaryButton title="Submit" handleSubmit={handleSubmit(onSubmit)} />
-                            <SecondaryButton title="Reset" handleSubmit={handleReset} />
-                        </div>
+                        <FormActions
+                            onReset={handleReset}
+                            submitLabel="Submit"
+                            align="center"
+                            className="mt-4"
+                        />
                     )}
                 </form>
             </div>
-        </div>
+            </div>
+        </DetailLayout>
     );
 };
 

@@ -7,6 +7,7 @@ import {
   CircularProgress,
   FormHelperText,
   IconButton,
+  InputAdornment,
 } from "@mui/material";
 import { toast } from "sonner";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -14,11 +15,14 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { TextField, MenuItem } from "@mui/material";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { Controller, useForm } from "react-hook-form";
-import { LuImageUp } from "react-icons/lu";
-import { MdDeleteForever, MdOutlineRemoveRedEye } from "react-icons/md";
+import { LuArrowRight, LuImageUp } from "react-icons/lu";
+import { MdClose, MdDeleteForever, MdOutlineRemoveRedEye } from "react-icons/md";
+import { FaTicketAlt } from "react-icons/fa";
+import { MdBusiness, MdOutlineCategory } from "react-icons/md";
 import MuiModal from "../../components/MuiModal";
 import ConfirmationModal from "../../components/ConfirmationModal";
 import { queryClient } from "../../main";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import DetalisFormatted from "../../components/DetalisFormatted";
 import humanTime from "../../utils/humanTime";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
@@ -26,6 +30,41 @@ import humanDate from "../../utils/humanDateForamt";
 import { isAlphanumeric, noOnlyWhitespace } from "../../utils/validators";
 import formatDateTime from "../../utils/formatDateTime";
 import TicketAttachments from "../../components/TicketAttachments";
+import PageFrame from "../../components/Pages/PageFrame";
+
+const MY_TICKET_FILTERS = [
+  { label: "All", value: "all" },
+  { label: "Open", value: "open" },
+  { label: "In-Progress", value: "in-progress" },
+  { label: "Closed", value: "closed" },
+  { label: "Rejected", value: "rejected" },
+  { label: "Accepted Tickets", value: "accepted" },
+  { label: "Assigned Tickets", value: "assigned" },
+  { label: "Escalated Tickets", value: "escalated" },
+];
+
+const ticketFieldSx = {
+  "& .MuiSelect-select": {
+    textAlign: "left",
+  },
+  "& .MuiOutlinedInput-root": {
+    minHeight: 42,
+    borderRadius: "10px",
+    backgroundColor: "#fff",
+    boxShadow: "0 1px 3px rgba(15, 23, 42, 0.06)",
+    "& fieldset": { borderColor: "#cbd5e1" },
+    "&:hover fieldset": { borderColor: "#0A2472" },
+    "&.Mui-focused fieldset": { borderColor: "#0A2472" },
+  },
+  "& .MuiInputLabel-root.Mui-focused": { color: "#0A2472" },
+  "& .ticket-field-icon, & .MuiSelect-icon": {
+    color: "#64748b",
+    transition: "color 150ms ease",
+  },
+  "& .MuiOutlinedInput-root.Mui-focused .ticket-field-icon, & .MuiOutlinedInput-root.Mui-focused .MuiSelect-icon": {
+    color: "#0A2472",
+  },
+};
 
 const RaiseTicket = () => {
   const [selectedDepartment, setSelectedDepartment] = useState(null);
@@ -35,6 +74,7 @@ const RaiseTicket = () => {
   const [viewTicketDetails, setViewTicketDetails] = useState({});
   const [viewDetails, setViewDetails] = useState();
   const [ticketToDelete, setTicketToDelete] = useState(null);
+  const [ticketFilter, setTicketFilter] = useState("all");
   const axios = useAxiosPrivate();
   const imageRef = useRef();
 
@@ -183,6 +223,20 @@ const RaiseTicket = () => {
     setViewDetails(true);
   };
 
+  const handleTicketFilterChange = (filter) => setTicketFilter(filter);
+  const matchesTicketFilter = (ticket) => {
+    switch (ticketFilter) {
+      case "open": return ticket.status === "Open";
+      case "in-progress": return ticket.status === "In Progress";
+      case "closed": return ticket.status === "Closed";
+      case "rejected": return ticket.status === "Rejected";
+      case "accepted": return Boolean(ticket.acceptedBy);
+      case "assigned": return Boolean(ticket.assignedTo?.length || ticket.assignees?.length);
+      case "escalated": return ticket.status === "Escalated";
+      default: return true;
+    }
+  };
+
   const { mutate: deleteTicket, isPending: isDeletingTicket } = useMutation({
     mutationFn: async (ticketId) => {
       const response = await axios.delete(`/api/tickets/${ticketId}`);
@@ -200,83 +254,30 @@ const RaiseTicket = () => {
   });
 
   const recievedTicketsColumns = [
-    { field: "srNo", headerName: "Sr No", width: 80, minWidth: 70, flex: 0.6 },
+    { field: "srNo", headerName: "Sr No", sort: "desc", minWidth: 90 },
+    { field: "ticket", headerName: "Ticket Title", minWidth: 180, flex: 1.4 },
+    { field: "fromDepartment", headerName: "From Department", minWidth: 160, flex: 1 },
+    { field: "raisedBy", headerName: "Raised By", minWidth: 150, flex: 1 },
     {
-      field: "ticketTitle",
-      headerName: "Ticket Title",
-      width: 250,
-      minWidth: 180,
-      flex: 2,
+      field: "raisedAt",
+      headerName: "Raised At",
+      minWidth: 190,
+      flex: 1,
+      valueFormatter: (params) => formatDateTime(params.value),
     },
-    {
-      field: "raisedTo",
-      headerName: "To Department",
-      width: 150,
-      minWidth: 130,
-      flex: 1.2,
-    },
-    // { field: "raisedBy", headerName: "Raised By", width: 150 },
-    // {
-    //   field: "raisedAt",
-    //   headerName: "Raised At",
-    //   width: 200,
-    //   cellRenderer: (params) => formatDateTime(params.value),
-    // },
-
-    // { field: "description", headerName: "Description", width: 300 },
-    {
-      field: "acceptedBy",
-      headerName: "Accepted By",
-      width: 300,
-      minWidth: 200,
-      flex: 2,
-    },
-    // {
-    //   field: "acceptedAt",
-    //   headerName: "Accepted At",
-    //   width: 300,
-    //   cellRenderer: (params) => formatDateTime(params.value),
-    // },
-
-    // {
-    //   field: "priority",
-    //   headerName: "Priority",
-    //   width: 130,
-    //   cellRenderer: (params) => {
-    //     const statusColorMap = {
-    //       High: { backgroundColor: "#FFC5C5", color: "#8B0000" },
-    //       Medium: { backgroundColor: "#FFECC5", color: "#CC8400" },
-    //       Low: { backgroundColor: "#ADD8E6", color: "#00008B" },
-    //     };
-
-    //     const { backgroundColor, color } = statusColorMap[
-    //       params.value === "high" ? "High" : params.value
-    //     ] || {
-    //       backgroundColor: "gray",
-    //       color: "white",
-    //     };
-
-    //     return (
-    //       <Chip
-    //         label={params.value === "high" ? "High" : params.value}
-    //         style={{
-    //           backgroundColor,
-    //           color,
-    //         }}
-    //       />
-    //     );
-    //   },
-    // },
+    { field: "raisedToDepartment", headerName: "Raised To Department", minWidth: 175, flex: 1 },
+    { field: "acceptedBy", headerName: "Accepted By", minWidth: 150, flex: 1 },
     {
       field: "status",
       headerName: "Status",
-      width: 140,
-      minWidth: 120,
+      pinned: "right",
+      minWidth: 130,
       flex: 1,
       cellRenderer: (params) => {
         const statusColorMap = {
           Pending: { backgroundColor: "#FFECC5", color: "#CC8400" },
           "in-progress": { backgroundColor: "#ADD8E6", color: "#00008B" },
+          "In Progress": { backgroundColor: "#ADD8E6", color: "#00008B" },
           Closed: { backgroundColor: "#cce7fc", color: "#259bf5" },
           Open: { backgroundColor: "#E6E6FA", color: "#4B0082" },
           completed: { backgroundColor: "#D3D3D3", color: "#696969" },
@@ -298,20 +299,43 @@ const RaiseTicket = () => {
         );
       },
     },
+    { field: "priority", headerName: "Priority", hide: true },
+    { field: "description", headerName: "Description", hide: true },
+    { field: "company", headerName: "Company", hide: true },
+    { field: "assignedTo", headerName: "Assigned To", hide: true },
+    { field: "assigneesExport", headerName: "Assignees", hide: true },
+    { field: "assignedAtDate", headerName: "Assign At", hide: true },
+    { field: "acceptedAt", headerName: "Accepted At", hide: true },
+    { field: "escalatedTo", headerName: "Escalated To", hide: true },
+    { field: "escalatedStatus", headerName: "Escalated Status", hide: true },
+    { field: "reasonForEscalated", headerName: "Reason for Escalated", hide: true },
+    { field: "escalatedAt", headerName: "Escalated At", hide: true },
+    { field: "closedBy", headerName: "Closed By", hide: true },
+    { field: "closedAt", headerName: "Closed At", hide: true },
+    { field: "closingRemark", headerName: "Closing Remark", hide: true },
+    { field: "closingCategoriesExport", headerName: "Categories", hide: true },
+    { field: "attachmentsExport", headerName: "Attachments", hide: true },
+    { field: "rejectedBy", headerName: "Rejected By", hide: true },
+    { field: "rejectedAt", headerName: "Rejected At", hide: true },
+    { field: "reason", headerName: "Rejection Reason", hide: true },
     {
       field: "actions",
       headerName: "Actions",
       pinned: "right",
-      width: 100,
-      minWidth: 100,
+      width: 120,
+      minWidth: 120,
       cellRenderer: (params) => (
-        <div className="p-2 mb-2 flex items-center gap-2">
-          <span
-            className="text-subtitle cursor-pointer"
+        <div className="flex h-full items-center gap-2 pl-2 pr-4">
+          <IconButton
+            type="button"
+            size="small"
+            aria-label="View ticket details"
+            title="View ticket details"
             onClick={() => handleViewTicketDetails(params.data)}
+            className="!text-primary"
           >
-            <MdOutlineRemoveRedEye />
-          </span>
+            <MdOutlineRemoveRedEye size={20} />
+          </IconButton>
           {params.data.status === "Open" ? (
             <IconButton
               size="small"
@@ -330,14 +354,26 @@ const RaiseTicket = () => {
   ];
 
   return (
-    <div className="p-4 flex flex-col gap-4">
-      <div className="p-4 bg-white border-2 rounded-md">
-        <h3 className="my-5 text-center text-3xl text-primary uppercase">
-          Raise A Ticket
-        </h3>
+    <div className="bg-white p-4">
+      <PageFrame className="flex flex-col gap-4 !border-0 !p-0">
+      <section className="rounded-2xl border border-[#e3e9f1] bg-white px-5 py-6 text-center shadow-[0_6px_20px_rgba(15,23,42,0.06)] sm:px-8">
+        <header className="flex flex-col items-center text-center">
+          <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-[#0A2472] text-white shadow-md shadow-[#0A2472]/20">
+            <FaTicketAlt size={21} aria-hidden="true" />
+          </div>
+          <h2 className="font-pregular text-title text-primary">
+            Raise A Ticket
+          </h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Raise a ticket for any issue, service request, or assistance.
+          </p>
+        </header>
         <div>
-          <form onSubmit={handleSubmit(onSubmit)}>
-            <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1 gap-4">
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="mx-auto mt-5 flex max-w-5xl flex-col items-center"
+          >
+            <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
               {/* First div */}
               <div className="flex flex-col gap-4">
                 <div className="">
@@ -352,6 +388,14 @@ const RaiseTicket = () => {
                           {...field}
                           select
                           label={"Department"}
+                        sx={ticketFieldSx}
+                        InputProps={{
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              <MdBusiness className="ticket-field-icon" size={18} />
+                            </InputAdornment>
+                          ),
+                        }}
                           error={!!errors.department}
                           helperText={errors.department?.message}
                           size="small"
@@ -449,6 +493,14 @@ const RaiseTicket = () => {
                           size="small"
                           select
                           label="Issue"
+                          sx={ticketFieldSx}
+                          InputProps={{
+                            startAdornment: (
+                              <InputAdornment position="start">
+                                <MdOutlineCategory className="ticket-field-icon" size={18} />
+                              </InputAdornment>
+                            ),
+                          }}
                           helperText={errors.ticketTitle?.message}
                           error={!!errors.ticketTitle}
                           disabled={!watchFields.department}
@@ -545,6 +597,7 @@ const RaiseTicket = () => {
                           variant="outlined"
                           fullWidth
                           label="Upload Files"
+                          sx={ticketFieldSx}
                           value={
                             value?.length
                               ? `${value.length} file(s) selected`
@@ -664,7 +717,8 @@ const RaiseTicket = () => {
                         helperText={errors.message?.message}
                         fullWidth
                         multiline
-                        rows={6} // ← Change this number to increase/decrease height
+                        rows={6}
+                        sx={ticketFieldSx}
                       />
                     </>
                   )}
@@ -672,40 +726,56 @@ const RaiseTicket = () => {
               </div>
             </div>
 
-            <div className="flex align-middle mt-5 mb-5 items-center justify-center">
+            <div className="flex items-center justify-center">
               <PrimaryButton
                 disabled={pendingRaise}
                 isLoading={pendingRaise}
                 title="Submit"
+                icon={LuArrowRight}
+                iconPosition="end"
                 type={"submit"}
+                externalStyles="mt-5 w-40 !bg-primary"
               />
             </div>
           </form>
         </div>
-      </div>
-      <div className="rounded-md bg-white p-4 border-2 ">
-        <div className="flex flex-row justify-between mb-4">
-          <div className="text-[20px]">My Tickets</div>
-        </div>
-        <div className=" w-full">
-          <YearWiseTable
+      </section>
+      <YearWiseTable
+            containerClassName="meeting-reports-table book-meetings-table"
+            tableTitle="My Tickets"
+            titleDivider
+          toolbarTabs={MY_TICKET_FILTERS}
+          activeToolbarTab={ticketFilter}
+          onToolbarTabChange={handleTicketFilterChange}
             loading={ticketsLoading}
             dateColumn="raisedAt"
             preserveCurrentMonthRange
             showEmptyTable
             search
+            searchAlignment="left"
+            exportData
+            exportButtonVariant="light"
             dropdownColumns={["status", "priority"]}
-            data={tickets?.map((ticket, index) => {
+            data={tickets?.filter(matchesTicketFilter).map((ticket, index) => {
+              const assignmentDetails = formatAssignments(ticket.assignedTo).assignmentDetails;
+              const rejectedBy = ticket?.reject?.rejectedBy;
+              const attachmentUrls = [
+                ...(ticket?.attachments || []).map((attachment) => attachment?.url),
+                ticket?.image?.url,
+              ].filter(Boolean);
               return {
                 sourceTicket: ticket,
-                raisedBy: ticket?.raisedBy?.firstName || "Unknown",
+                ticket: ticket?.ticket || "",
+                raisedBy: `${ticket?.raisedBy?.firstName || ""} ${ticket?.raisedBy?.lastName || ""}`.trim() || "Unknown",
                 fromDepartment:
                   ticket?.raisedBy?.departments
                     ?.map((department) => department?.name)
                     .filter(Boolean)
                     .join(", ") || "N/A",
                 raisedTo: ticket?.raisedToDepartment?.name || "Unknown",
+                raisedToDepartment: ticket?.raisedToDepartment?.name || "Unknown",
                 id: ticket?._id,
+                company: ticket?.company?.companyName || "",
                 description: ticket?.description,
                 ticketTitle: ticket?.ticket,
                 status: ticket?.status,
@@ -721,7 +791,10 @@ const RaiseTicket = () => {
                   ? `${ticket.closedBy.firstName} ${ticket.closedBy.lastName}`
                   : "None",
                 acceptedAt: ticket?.acceptedAt ? ticket.acceptedAt : "N/A",
+                acceptedAtExport: ticket?.acceptedAt ? formatDateTime(ticket.acceptedAt) : "",
                 closedAt: ticket?.closedAt ? ticket.closedAt : "N/A",
+                assignedAtDate: assignmentDetails.at(-1)?.assignedAtFormatted || "",
+                assigneesExport: assignmentDetails.map((assignment) => assignment.assigneeName).join(", "),
                 priority: ticket?.priority,
                 ...(() => {
                   const { assignedToDisplay, assignmentDetails } =
@@ -733,21 +806,39 @@ const RaiseTicket = () => {
                 })(),
                 image: ticket.image ? ticket.image.url : null,
                 attachments: ticket.attachments || [],
+                attachmentsExport: [...new Set(attachmentUrls)].join("; "),
                 raisedAt: ticket.createdAt,
+                closedAtExport: ticket?.closedAt ? formatDateTime(ticket.closedAt) : "",
+                closingCategoriesExport: Array.isArray(ticket?.closingCategories)
+                  ? ticket.closingCategories.join(", ")
+                  : "",
+                rejectedBy: rejectedBy
+                  ? `${rejectedBy.firstName || ""} ${rejectedBy.lastName || ""}`.trim()
+                  : "",
+                rejectedAt: ticket?.reject?.rejectedAt
+                  ? formatDateTime(ticket.reject.rejectedAt)
+                  : "",
+                reason: ticket?.reject?.reason || "",
                 ...formatEscalation(ticket.escalatedTo),
               };
             })}
             columns={recievedTicketsColumns}
             paginationPageSize={10}
           />
-        </div>
-      </div>
-      <MuiModal
+      </PageFrame>
+      <CommonManageModal
         open={viewDetails && viewTicketDetails}
         onClose={() => setViewDetails(false)}
-        title={"Ticket Details"}
+        title="Ticket Details"
+        mode="view"
+        headerIcon={FaTicketAlt}
+        sectionIcon={FaTicketAlt}
+        viewSectionTitle="Ticket Information"
+        viewContentClassName="ticket-view-modal-content"
+        viewWidthClass="w-[min(94vw,800px)]"
+        viewHeightClass="h-auto max-h-[86vh]"
       >
-        <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-1 gap-4 overflow-y-auto max-h-[70vh]">
+        <div className="grid grid-cols-1 gap-4">
           <DetalisFormatted
             title="Ticket Title"
             detail={viewTicketDetails?.ticketTitle}
@@ -869,13 +960,18 @@ const RaiseTicket = () => {
             legacyImage={viewTicketDetails.image}
           />
         </div>
-      </MuiModal>
+      </CommonManageModal>
       <ConfirmationModal
         open={Boolean(ticketToDelete)}
         onClose={() => setTicketToDelete(null)}
         onConfirm={() => deleteTicket(ticketToDelete?.id)}
         title="Delete Ticket"
-        message="Are you sure you want to delete this ticket?"
+        viewSectionTitle="Delete Confirmation"
+        message="Are you sure you want to permanently delete this ticket?"
+        confirmText="Delete"
+        cancelText="No"
+        confirmIcon={MdDeleteForever}
+        cancelIcon={MdClose}
         isLoading={isDeletingTicket}
       />
     </div>

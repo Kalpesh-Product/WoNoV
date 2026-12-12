@@ -88,6 +88,270 @@
   grid-column: 1 / -1;
 }
 
+.vendor-detail-card-layout {
+  margin-top: -1rem;
+}
+
+.vendor-detail-edit-content {
+  width: 100%;
+  min-width: 0;
+}
+
+.vendor-detail-edit-grid {
+  align-items: stretch;
+}
+
+.vendor-detail-edit-right-column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.vendor-detail-edit-section > .grid {
+  align-content: start;
+}
+
+.vendor-detail-edit-section .grid > div {
+  min-width: 0;
+}
+
+.vendor-detail-edit-section .MuiFormControl-root {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.vendor-detail-edit-section .MuiOutlinedInput-root {
+  height: 40px;
+  box-sizing: border-box;
+}
+
+.ticket-view-modal-content .text-content {
+  display: grid;
+  grid-template-columns: minmax(0, 32%) auto minmax(0, 1fr);
+  column-gap: 8px;
+  min-width: 0;
+}
+
+.ticket-view-modal-content .text-content > span:first-child,
+.ticket-view-modal-content .text-content > span:last-child {
+  width: auto;
+  min-width: 0;
+}
+
+.ticket-view-modal-content .text-content .text-content {
+  display: block;
+  width: auto;
+  min-width: 0;
+}
+
+.ticket-view-modal-content .text-content > span:last-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow: visible;
+}
+
+.ticket-view-modal-content .ticket-attachments-row {
+  display: grid;
+  grid-template-columns: minmax(0, 32%) auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 8px;
+  min-width: 0;
+}
+
+.ticket-view-modal-content .ticket-attachments-list {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  padding-left: 0;
+}
+
+/* Match the vendor edit fields to the compact Basic Information layout. */
+.vendor-detail-edit-section .vendor-basic-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.75rem 0.875rem;
+}
+
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(1),
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(2),
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(3),
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(4),
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(6),
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(7) {
+  grid-column: span 3;
+}
+
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(1) { order: 1; }
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(2) { order: 2; }
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(3) { order: 3; }
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(4) { order: 4; }
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(8) { order: 5; }
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(9) { order: 6; }
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(10) { order: 7; }
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(5) { order: 8; }
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(6) { order: 9; }
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(7) { order: 10; }
+
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(8),
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(9),
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(10) {
+  grid-column: span 2;
+}
+
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(5) {
+  grid-column: 1 / -1;
+}
+
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(6),
+.vendor-detail-edit-section .vendor-basic-edit-grid > div:nth-child(7) {
+  grid-column: 1 / -1;
+}
+
+.vendor-detail-edit-section .vendor-basic-edit-grid .vendor-edit-input .MuiOutlinedInput-root {
+  height: 38px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.vendor-detail-edit-section .vendor-basic-edit-grid .vendor-edit-input .MuiOutlinedInput-notchedOutline {
+  border-color: #c9c9c9;
+}
+
+.vendor-detail-edit-section .vendor-basic-edit-grid .vendor-edit-input .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
+  border-color: #aeb7c4;
+}
+
+.vendor-detail-edit-section .vendor-basic-edit-grid .vendor-edit-input .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: #24477f;
+}
+
+.vendor-detail-edit-section .vendor-basic-edit-grid .vendor-edit-input .MuiInputBase-input,
+.vendor-detail-edit-section .vendor-basic-edit-grid .vendor-edit-input .MuiSelect-select {
+  padding: 8px 14px;
+  font-size: 0.95rem;
+}
+
+.vendor-detail-edit-layout .shared-form-section.vendor-bank-section {
+  box-sizing: border-box;
+  width: 100%;
+  overflow: hidden;
+  margin-top: 0;
+}
+
+.vendor-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #c4c9d1;
+}
+
+.vendor-form-actions button {
+  display: inline-flex;
+  min-width: 7.75rem;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.45rem 1rem;
+  border: 0;
+  border-radius: 0.4rem;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.vendor-form-actions svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+
+.vendor-form-reset-button {
+  background: #d1d5db;
+  color: #111827;
+}
+
+.vendor-form-reset-button:hover {
+  background: #c4c9d1;
+}
+
+.vendor-form-submit-button {
+  background: #1e3d73;
+  color: #fff;
+}
+
+.vendor-form-submit-button:hover {
+  background: #294f89;
+}
+
+.vendor-details-heading-section .shared-form-section-heading {
+  background: #fff;
+}
+
+.vendor-details-section-heading h2 {
+  color: #1e3d73 !important;
+  font-size: 1.25rem !important;
+  text-transform: uppercase;
+}
+
+.vendor-details-heading-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.5rem;
+  background: #1e3d73;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(30, 61, 115, 0.24);
+}
+
+.vendor-details-heading-icon svg,
+.vendor-details-edit-button svg {
+  display: block;
+  flex: 0 0 auto;
+  color: #fff !important;
+}
+
+.vendor-details-heading-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.vendor-details-edit-button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.vendor-details-edit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  padding: 0.4rem 0.75rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: #1e3d73;
+  color: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.vendor-details-edit-button:hover {
+  background: #294f89;
+}
+
 .shared-form-section-heading {
   display: flex;
   min-height: 2.55rem;
@@ -113,6 +377,24 @@
   font-size: 1.125rem;
   font-weight: 400;
   line-height: 1.75rem;
+}
+
+.meeting-calendar-card {
+  border-color: #e5ebf3;
+  border-radius: 1rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.meeting-calendar-card .shared-form-section-heading {
+  background: #fafafb;
+  border-bottom-color: #e5ebf3;
+}
+
+.meeting-slots-calendar-card > div:first-child {
+  margin: -0.75rem -0.75rem 0;
+  padding: 0.85rem 1rem 0.75rem;
+  border-bottom: 1px solid #e5ebf3;
+  background: #fafafb;
 }
 
 .shared-form-card-body {
@@ -257,6 +539,10 @@
   justify-content: flex-end;
 }
 
+.shared-form-actions--center {
+  justify-content: center;
+}
+
 .shared-form-primary-actions {
   display: flex;
   flex-wrap: wrap;
@@ -292,6 +578,10 @@
     grid-template-columns: 1fr;
   }
 
+  .vendor-detail-grid-spacer {
+    display: none;
+  }
+
   .shared-form-section--full-width {
     grid-column: auto;
   }
@@ -309,6 +599,15 @@
   .shared-form-hero {
     align-items: flex-start;
     padding: 0.85rem;
+  }
+
+  .vendor-detail-edit-section .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vendor-detail-edit-section .vendor-basic-edit-grid > div {
+    grid-column: 1 / -1;
+    grid-row: auto;
   }
 
   .shared-form-card-body {

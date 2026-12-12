@@ -9,15 +9,24 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
-import AgTable from "../../components/AgTable";
+import YearWiseTable from "../../components/Tables/YearWiseTable";
 import DetalisFormatted from "../../components/DetalisFormatted";
-import MuiModal from "../../components/MuiModal";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
+import { FormSection } from "../../components/Forms/FormLayout";
 import PageFrame from "../../components/Pages/PageFrame";
-import PrimaryButton from "../../components/PrimaryButton";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import humanDate from "../../utils/humanDateForamt";
 import humanTime from "../../utils/humanTime";
 import { inrFormat } from "../../utils/currencyFormat";
+import { IoArrowBackCircle } from "react-icons/io5";
+import {
+  MdOutlineAccessTime,
+  MdOutlineBusinessCenter,
+  MdOutlineEventNote,
+  MdOutlinePayments,
+  MdOutlinePerson,
+  MdOutlineVerifiedUser,
+} from "react-icons/md";
 
 const getPersonName = (person) => {
   if (!person || typeof person !== "object") return "-";
@@ -28,6 +37,20 @@ const getCompanyName = (company) => {
   if (!company || typeof company !== "object") return "N/A";
   return company.clientName || company.companyName || company.name || "N/A";
 };
+
+const INTERNAL_HISTORY_TABS = [
+  { label: "All", value: "all" },
+  { label: "Check-in", value: "check-in" },
+  { label: "Check-out", value: "check-out" },
+];
+const EXTERNAL_HISTORY_TABS = [
+  { label: "All", value: "all" },
+  { label: "Half Day Pass", value: "half-day" },
+  { label: "Full Day Pass", value: "full-day" },
+  { label: "Meeting Room", value: "meeting-room" },
+  { label: "Checked-In", value: "check-in" },
+  { label: "Checked-Out", value: "check-out" },
+];
 
 const VisitorHistory = () => {
   const { visitorId } = useParams();
@@ -41,6 +64,7 @@ const VisitorHistory = () => {
   );
   const axios = useAxiosPrivate();
   const [selectedVisit, setSelectedVisit] = useState(null);
+  const [activeVisitTab, setActiveVisitTab] = useState("all");
 
   const { data, isPending, isError } = useQuery({
     queryKey: ["visitor-history", visitorId, historyType],
@@ -273,6 +297,32 @@ const VisitorHistory = () => {
       })),
     [data?.visitor, historyVisits],
   );
+  const filteredRows = useMemo(() => {
+    if (activeVisitTab === "all") return rows;
+
+    if (isInternalHistory) {
+      if (activeVisitTab === "check-in") {
+        return rows.filter((row) => row.checkIn && row.checkIn !== "-");
+      }
+      return rows.filter((row) => row.checkOut && row.checkOut !== "-");
+    }
+
+    if (activeVisitTab === "half-day") {
+      return rows.filter((row) => /half[ -]?day pass/i.test(row.visitorType));
+    }
+    if (activeVisitTab === "full-day") {
+      return rows.filter((row) => /full[ -]?day pass/i.test(row.visitorType));
+    }
+    if (activeVisitTab === "meeting-room") {
+      return rows.filter((row) => isMeetingVisit(row));
+    }
+    if (activeVisitTab === "check-in") {
+      return rows.filter(
+        (row) => row.checkIn !== "-" && row.checkOut === "-",
+      );
+    }
+    return rows.filter((row) => row.checkOut !== "-");
+  }, [activeVisitTab, isInternalHistory, rows]);
 
   const visitorName = [data?.visitor?.firstName, data?.visitor?.lastName]
     .filter(Boolean)
@@ -326,240 +376,140 @@ const VisitorHistory = () => {
   };
 
   return (
-    <PageFrame>
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-primary">Visitor History</h1>
-        {!isSalesDayPassHistory && (
-          <PrimaryButton title="Back" handleSubmit={() => navigate(-1)} />
-        )}
-      </div>
+    <PageFrame className="!border-0 !p-0">
 
       {isError ? (
         <p className="p-4 text-red-600">Unable to fetch visitor history.</p>
       ) : (
-        <AgTable
-          data={rows}
-          columns={columns}
-          loading={isPending}
-          search
-          exportData
-          processExportCell={(params) =>
-            params.column?.getColDef?.().field === "dateOfVisit"
-              ? params.value || ""
-              : undefined
-          }
-          tableHeight={480}
-        />
+        <div className="min-w-0 w-full max-w-full overflow-x-auto p-4">
+          <div className="min-w-0 w-full max-w-full overflow-x-auto">
+            <YearWiseTable
+              containerClassName="meeting-reports-table book-meetings-table"
+              tableTitle="Visitor History"
+              titleRightContent={!isSalesDayPassHistory ? (
+                <button
+                  type="button"
+                  onClick={() => navigate(-1)}
+                  aria-label="Back"
+                  title="Back"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#0A2472] bg-[#0A2472] text-white shadow-sm transition-colors hover:bg-[#081d5b]"
+                >
+                  <IoArrowBackCircle size={25} aria-hidden="true" />
+                </button>
+              ) : null}
+              data={filteredRows}
+              columns={columns}
+              dateColumn="dateOfVisit"
+              loading={isPending}
+              search
+              showMeetingUtilityActions
+              exportAllColumns
+              taskExportDateTimeFormatting
+              tableHeight={480}
+              rowHeight={46}
+              toolbarTabs={
+                isInternalHistory ? INTERNAL_HISTORY_TABS : EXTERNAL_HISTORY_TABS
+              }
+              activeToolbarTab={activeVisitTab}
+              onToolbarTabChange={setActiveVisitTab}
+            />
+          </div>
+        </div>
       )}
 
-      <MuiModal
+      <CommonManageModal
         open={Boolean(selectedVisit)}
         onClose={() => setSelectedVisit(null)}
-        title={isInternalHistory ? "Visitor Details" : "Visitor Detail"}
-        widthClass="w-2/5"
+        title="Visitor Details"
+        mode="view"
       >
-        <div className="grid grid-cols-1 gap-4">
+        <div className="flex flex-col gap-3">
           {isInternalHistory ? (
-            <h3 className="font-bold">Visitor Information</h3>
+            <>
+              <FormSection title="Visitor Information" icon={MdOutlinePerson} fullWidth>
+                <DetalisFormatted title="First Name" detail={data?.visitor?.firstName || "N/A"} />
+                <DetalisFormatted title="Last Name" detail={data?.visitor?.lastName || "N/A"} />
+                <DetalisFormatted title="Email" detail={data?.visitor?.email || "N/A"} />
+                <DetalisFormatted title="Phone Number" detail={data?.visitor?.phoneNumber || "N/A"} />
+                <DetalisFormatted title="Visitor Type" detail={selectedVisit?.visitorType} />
+                <DetalisFormatted title="Visitor Company" detail={selectedVisit?.visitorCompany || "N/A"} />
+              </FormSection>
+              <FormSection title="Visit Details" icon={MdOutlineEventNote} fullWidth>
+                <DetalisFormatted title="Purpose" detail={selectedVisit?.purposeOfVisit} />
+                <DetalisFormatted title="Department" detail={selectedVisit?.department?.name || "N/A"} />
+                <DetalisFormatted title="To Meet" detail={getPersonName(selectedVisit?.toMeet)} />
+                <DetalisFormatted title="Client To Meet" detail={selectedVisit?.clientToMeet?.employeeName || "N/A"} />
+                <DetalisFormatted title="Company To Meet" detail={getCompanyName(selectedVisit?.toMeetCompany)} />
+                <DetalisFormatted title="Building" detail={selectedVisit?.unit?.building?.buildingName || "N/A"} />
+                <DetalisFormatted title="Unit" detail={selectedVisit?.unit?.unitNo || selectedVisit?.unit?.unitName || "N/A"} />
+                <DetalisFormatted title="Date of Visit" detail={selectedVisit?.dateOfVisit} />
+              </FormSection>
+              <FormSection title="Others" icon={MdOutlineAccessTime} fullWidth>
+                <DetalisFormatted title="Check In" detail={selectedVisit?.checkIn} />
+                <DetalisFormatted title="Check In By" detail={selectedVisit?.checkedInBy} />
+                <DetalisFormatted title="Check Out" detail={selectedVisit?.checkOut} />
+                <DetalisFormatted title="Check Out By" detail={selectedVisit?.checkedOutBy} />
+              </FormSection>
+            </>
           ) : (
-            <div className="font-bold">Client Details</div>
-          )}
-          <DetalisFormatted
-            title="First Name"
-            detail={data?.visitor?.firstName || "N/A"}
-          />
-          <DetalisFormatted
-            title="Last Name"
-            detail={data?.visitor?.lastName || "N/A"}
-          />
-          <DetalisFormatted
-            title="Email"
-            detail={data?.visitor?.email || "N/A"}
-          />
-          <DetalisFormatted
-            title="Phone Number"
-            detail={data?.visitor?.phoneNumber || "N/A"}
-          />
-          {!isInternalHistory && (
-            <DetalisFormatted
-              title="Gender"
-              detail={data?.visitor?.gender || "N/A"}
-            />
-          )}
-          {!isInternalHistory && (
-            <DetalisFormatted
-              title="Purpose of Visit"
-              detail={selectedVisit?.purposeOfVisit}
-            />
-          )}
-          {isInternalHistory && (
             <>
-              <DetalisFormatted
-                title="Visitor Type"
-                detail={selectedVisit?.visitorType}
-              />
-              <DetalisFormatted
-                title="Visitor Company"
-                detail={selectedVisit?.visitorCompany || "N/A"}
-              />
-              <h3 className="mt-2 font-bold">Visit Details</h3>
-              <DetalisFormatted
-                title="Purpose"
-                detail={selectedVisit?.purposeOfVisit}
-              />
-              <DetalisFormatted
-                title="Department"
-                detail={selectedVisit?.department?.name || "N/A"}
-              />
-              <DetalisFormatted
-                title="To Meet"
-                detail={getPersonName(selectedVisit?.toMeet)}
-              />
-              <DetalisFormatted
-                title="Client To Meet"
-                detail={selectedVisit?.clientToMeet?.employeeName || "N/A"}
-              />
-              <DetalisFormatted
-                title="Company To Meet"
-                detail={getCompanyName(selectedVisit?.toMeetCompany)}
-              />
-            </>
-          )}
-          <DetalisFormatted
-            title="Building"
-            detail={selectedVisit?.unit?.building?.buildingName || "N/A"}
-          />
-          <DetalisFormatted
-            title="Unit"
-            detail={
-              selectedVisit?.unit?.unitNo ||
-              selectedVisit?.unit?.unitName ||
-              "N/A"
-            }
-          />
-          {!isInternalHistory && (
-            <>
-              <br />
-              <div className="font-bold">Company Details</div>
-              <DetalisFormatted
-                title="Brand Name"
-                detail={data?.visitor?.brandName || "N/A"}
-              />
-              <DetalisFormatted
-                title="Registered Company"
-                detail={data?.visitor?.registeredClientCompany || "N/A"}
-              />
-              <DetalisFormatted
-                title="State"
-                detail={data?.visitor?.state || "N/A"}
-              />
-              <DetalisFormatted
-                title="City"
-                detail={data?.visitor?.city || "N/A"}
-              />
-              <DetalisFormatted
-                title="Sector"
-                detail={data?.visitor?.sector || "N/A"}
-              />
-              <br />
-              <div className="font-bold">GST</div>
-              <DetalisFormatted
-                title="GST Number"
-                detail={data?.visitor?.gstNumber || "N/A"}
-              />
-              <DetalisFormatted
-                title="Upload File"
-                detail={renderFileLink(data?.visitor?.gstFile)}
-              />
-              <br />
-              <div className="font-bold">Verification</div>
-              <DetalisFormatted
-                title="ID Type"
-                detail={data?.visitor?.idProof?.idType || "N/A"}
-              />
-              <DetalisFormatted
-                title="ID Number"
-                detail={data?.visitor?.idProof?.idNumber || "N/A"}
-              />
-              <DetalisFormatted
-                title="Upload File"
-                detail={renderFileLink(data?.visitor?.otherFile)}
-              />
-              <br />
-              <div className="font-bold">Others</div>
-            </>
-          )}
-          <DetalisFormatted
-            title="Date of Visit"
-            detail={selectedVisit?.dateOfVisit}
-          />
-          {isInternalHistory && <h3 className="mt-2 font-bold">Others</h3>}
-          <DetalisFormatted
-            title={isInternalHistory ? "Check In" : "Checkin Time"}
-            detail={selectedVisit?.checkIn}
-          />
-          <DetalisFormatted
-            title={isInternalHistory ? "Check In By" : "Checkin By"}
-            detail={selectedVisit?.checkedInBy}
-          />
-          <DetalisFormatted
-            title={isInternalHistory ? "Check Out" : "Checkout Time"}
-            detail={selectedVisit?.checkOut}
-          />
-          <DetalisFormatted
-            title={isInternalHistory ? "Check Out By" : "Checkout By"}
-            detail={selectedVisit?.checkedOutBy}
-          />
-          {!isInternalHistory && isMeetingVisit(selectedVisit || {}) && (
-            <MeetingPaymentDetails
-              revenue={selectedVisit?.meetingPaymentDetails}
-              showFinanceDetails={false}
-            />
-          )}
-          {!isInternalHistory && !isMeetingVisit(selectedVisit || {}) && (
-            <>
-              <br />
-              <div className="font-bold">Payment Details</div>
-              <DetalisFormatted
-                title="Desk Amount"
-                detail={`INR ${inrFormat(selectedVisit?.amount || 0)}`}
-              />
-              <DetalisFormatted
-                title="Discount"
-                detail={`INR ${inrFormat(selectedVisit?.discount || 0)}`}
-              />
-              <DetalisFormatted
-                title="Taxable Amount"
-                detail={`INR ${inrFormat(Math.max(Number(selectedVisit?.amount || 0) - Number(selectedVisit?.discount || 0), 0))}`}
-              />
-              <DetalisFormatted
-                title="GST Amount"
-                detail={`INR ${inrFormat(selectedVisit?.gstAmount || 0)}`}
-              />
-              <DetalisFormatted
-                title="Total Amount"
-                detail={`INR ${inrFormat(selectedVisit?.rawTotalAmount || 0)}`}
-              />
-              <DetalisFormatted
-                title="Status"
-                detail={selectedVisit?.paymentStatus}
-              />
-              <DetalisFormatted
-                title="Payment Proof"
-                detail={renderPaymentProof(selectedVisit)}
-              />
-              <DetalisFormatted
-                title="Payment Mode"
-                detail={selectedVisit?.paymentMode || "N/A"}
-              />
-              <DetalisFormatted
-                title="Payment Verification"
-                detail={selectedVisit?.paymentVerification || "N/A"}
-              />
+              <FormSection title="Client Details" icon={MdOutlinePerson} fullWidth>
+                <DetalisFormatted title="First Name" detail={data?.visitor?.firstName || "N/A"} />
+                <DetalisFormatted title="Last Name" detail={data?.visitor?.lastName || "N/A"} />
+                <DetalisFormatted title="Email" detail={data?.visitor?.email || "N/A"} />
+                <DetalisFormatted title="Phone Number" detail={data?.visitor?.phoneNumber || "N/A"} />
+                <DetalisFormatted title="Gender" detail={data?.visitor?.gender || "N/A"} />
+                <DetalisFormatted title="Purpose of Visit" detail={selectedVisit?.purposeOfVisit} />
+                <DetalisFormatted title="Building" detail={selectedVisit?.unit?.building?.buildingName || "N/A"} />
+                <DetalisFormatted title="Unit" detail={selectedVisit?.unit?.unitNo || selectedVisit?.unit?.unitName || "N/A"} />
+              </FormSection>
+              <FormSection title="Company Details" icon={MdOutlineBusinessCenter} fullWidth>
+                <DetalisFormatted title="Brand Name" detail={data?.visitor?.brandName || "N/A"} />
+                <DetalisFormatted title="Registered Company" detail={data?.visitor?.registeredClientCompany || "N/A"} />
+                <DetalisFormatted title="State" detail={data?.visitor?.state || "N/A"} />
+                <DetalisFormatted title="City" detail={data?.visitor?.city || "N/A"} />
+                <DetalisFormatted title="Sector" detail={data?.visitor?.sector || "N/A"} />
+              </FormSection>
+              <FormSection title="GST" icon={MdOutlineBusinessCenter} fullWidth>
+                <DetalisFormatted title="GST Number" detail={data?.visitor?.gstNumber || "N/A"} />
+                <DetalisFormatted title="Upload File" detail={renderFileLink(data?.visitor?.gstFile)} />
+              </FormSection>
+              <FormSection title="Verification" icon={MdOutlineVerifiedUser} fullWidth>
+                <DetalisFormatted title="ID Type" detail={data?.visitor?.idProof?.idType || "N/A"} />
+                <DetalisFormatted title="ID Number" detail={data?.visitor?.idProof?.idNumber || "N/A"} />
+                <DetalisFormatted title="Upload File" detail={renderFileLink(data?.visitor?.otherFile)} />
+              </FormSection>
+              <FormSection title="Others" icon={MdOutlineEventNote} fullWidth>
+                <DetalisFormatted title="Date of Visit" detail={selectedVisit?.dateOfVisit} />
+                <DetalisFormatted title="Checkin Time" detail={selectedVisit?.checkIn} />
+                <DetalisFormatted title="Checkin By" detail={selectedVisit?.checkedInBy} />
+                <DetalisFormatted title="Checkout Time" detail={selectedVisit?.checkOut} />
+                <DetalisFormatted title="Checkout By" detail={selectedVisit?.checkedOutBy} />
+              </FormSection>
+              {isMeetingVisit(selectedVisit || {}) ? (
+                <FormSection title="Payment Details" icon={MdOutlinePayments} fullWidth>
+                  <MeetingPaymentDetails
+                    revenue={selectedVisit?.meetingPaymentDetails}
+                    showFinanceDetails={false}
+                  />
+                </FormSection>
+              ) : (
+                <FormSection title="Payment Details" icon={MdOutlinePayments} fullWidth>
+                  <DetalisFormatted title="Desk Amount" detail={`INR ${inrFormat(selectedVisit?.amount || 0)}`} />
+                  <DetalisFormatted title="Discount" detail={`INR ${inrFormat(selectedVisit?.discount || 0)}`} />
+                  <DetalisFormatted title="Taxable Amount" detail={`INR ${inrFormat(Math.max(Number(selectedVisit?.amount || 0) - Number(selectedVisit?.discount || 0), 0))}`} />
+                  <DetalisFormatted title="GST Amount" detail={`INR ${inrFormat(selectedVisit?.gstAmount || 0)}`} />
+                  <DetalisFormatted title="Total Amount" detail={`INR ${inrFormat(selectedVisit?.rawTotalAmount || 0)}`} />
+                  <DetalisFormatted title="Status" detail={selectedVisit?.paymentStatus} />
+                  <DetalisFormatted title="Payment Proof" detail={renderPaymentProof(selectedVisit)} />
+                  <DetalisFormatted title="Payment Mode" detail={selectedVisit?.paymentMode || "N/A"} />
+                  <DetalisFormatted title="Payment Verification" detail={selectedVisit?.paymentVerification || "N/A"} />
+                </FormSection>
+              )}
             </>
           )}
         </div>
-      </MuiModal>
+      </CommonManageModal>
     </PageFrame>
   );
 };

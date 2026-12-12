@@ -4,6 +4,7 @@ import { PERMISSIONS } from "../../constants/permissions";
 import useAuth from "../../hooks/useAuth";
 import TabLayout from "../../components/Tabs/TabLayout";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { FaBox } from "react-icons/fa";
 
 const AssetsMixBag = () => {
   const { auth } = useAuth();
@@ -22,6 +23,7 @@ const AssetsMixBag = () => {
   const routes = [
     {
       title: "Asset Vendor",
+      description: "Manage asset vendors and vendor records.",
       route: "/app/assets/mix-bag/vendor",
       permission: PERMISSIONS.ASSETS_MIX_BAG_VENDOR.value,
     },
@@ -53,6 +55,7 @@ const AssetsMixBag = () => {
         basePath="/app/assets/mix-bag"
         tabs={tabs}
         defaultTabPath="vendor"
+        hideTabsOnPaths={["/vendor"]}
       />
     );
   }
@@ -64,11 +67,14 @@ const AssetsMixBag = () => {
           {accessibleRoutes.map(
             (route, index) =>
               userPermissions.includes(route.permission) && (
-                <Card
+                  <Card
+                  modernDesign
                   fullHeight
                   hoverScale={1.01}
                   key={index}
                   title={route.title}
+                  description={route.description}
+                  icon={<FaBox />}
                   route={route.route}
                 />
               ),
