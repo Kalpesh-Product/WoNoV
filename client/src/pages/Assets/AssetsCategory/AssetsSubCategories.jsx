@@ -327,7 +327,6 @@ const AssetsSubCategories = () => {
       <SummaryCards cards={subCategoryCards} columns={3} className="mb-6" />
       <YearWiseTable
         containerClassName="meeting-reports-table book-meetings-table"
-        removePageFrame
         loading={isSubCategoriesPending || isCategoriesPending}
         search
           searchAlignment="left"
@@ -357,10 +356,8 @@ const AssetsSubCategories = () => {
             ))}
           </TextField>
         }
-        showMeetingUtilityActions
         exportData
         exportButtonVariant="light"
-        titleDivider
         exportAllColumns
         taskExportDateTimeFormatting
         rowHeight={50}

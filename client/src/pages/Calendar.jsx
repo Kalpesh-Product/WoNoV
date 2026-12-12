@@ -14,7 +14,8 @@ import {
 } from "@mui/material";
 import dayjs from "dayjs";
 
-import MuiModal from "../components/MuiModal";
+import CommonManageModal from "../components/Forms/CommonManageModal";
+import DetalisFormatted from "../components/DetalisFormatted";
 import MeetingTimeDetails from "../components/MeetingTimeDetails";
 import { formatMeetingDateRange } from "../utils/formatMeetingDateRange";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
@@ -27,7 +28,14 @@ import {
 } from "../utils/meetingStatus";
 import { FormSection } from "../components/Forms/FormLayout";
 import PageFrame from "../components/Pages/PageFrame";
-import { MdCalendarMonth, MdFilterList, MdToday } from "react-icons/md";
+import {
+  MdCalendarMonth,
+  MdFilterList,
+  MdOutlineBusinessCenter,
+  MdOutlineEventNote,
+  MdOutlineGroups,
+  MdToday,
+} from "react-icons/md";
 
 const MAIN_FILTERS = ["holiday", "event", "meeting"];
 const MEETING_STATUS_FILTERS = [
@@ -57,6 +65,22 @@ const normalize = (value) =>
     .trim()
     .toLowerCase();
 
+const getDisplayName = (value) => {
+  if (!value) return "N/A";
+  if (Array.isArray(value)) {
+    return value.map(getDisplayName).filter((item) => item !== "N/A").join(", ") || "N/A";
+  }
+  if (typeof value !== "object") return String(value);
+
+  return (
+    value.companyName ||
+    value.employeeName ||
+    [value.firstName, value.lastName].filter(Boolean).join(" ") ||
+    value.name ||
+    "N/A"
+  );
+};
+
 const getMeetingStatus = getNormalizedMeetingDisplayStatus;
 const getMeetingCalendarColorStatus = (meeting) =>
   hasValidMeetingExtension(meeting) ? "extended" : getMeetingStatus(meeting);
@@ -65,7 +89,6 @@ const Calender = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState(""); // 'view' or 'add'
   const [selectedEvent, setSelectedEvent] = useState(null);
-  const [headerBackground, setHeaderBackground] = useState("");
   const [newEvent, setNewEvent] = useState({
     title: "",
     start: "",
@@ -316,18 +339,9 @@ const Calender = () => {
   const handleEventClick = (clickInfo) => {
     const event = clickInfo.event;
     const type = normalize(event.extendedProps?.type);
-    const colorKey =
-      type === "meeting"
-        ? getMeetingCalendarColorStatus(event.extendedProps)
-        : type;
-    const headerBackground = type === "meeting"
-      ? getStatusColors(colorKey).backgroundColor
-      : FILTER_COLORS[colorKey] || "";
-
     setSelectedEvent(event);
     setDrawerMode("view");
     setIsDrawerOpen(true);
-    setHeaderBackground(headerBackground); // Set the background color
   };
 
   const closeDrawer = () => {
@@ -549,63 +563,68 @@ const Calender = () => {
             </FormSection>
           </div>
 
-          <MuiModal
+          <CommonManageModal
             open={isDrawerOpen}
             onClose={closeDrawer}
-            headerBackground={headerBackground}
-            title={
-              selectedEvent?.extendedProps?.type.toLowerCase() === "holiday"
-                ? "Holiday Details"
-                : selectedEvent?.extendedProps?.type.toLowerCase() === "meeting"
-                ? "Meeting Details"
-                : selectedEvent?.extendedProps?.type.toLowerCase() === "event"
-                ? "Event Details"
-                : selectedEvent?.extendedProps?.type.toLowerCase() ===
-                  "birthday"
-                ? "Birthday Details"
-                : ""
-            }
+            mode="view"
+            title={`${
+              selectedEvent?.extendedProps?.type
+                ? String(selectedEvent.extendedProps.type)
+                    .charAt(0)
+                    .toUpperCase() +
+                  String(selectedEvent.extendedProps.type).slice(1).toLowerCase()
+                : "Calendar"
+            } Details`}
+            headerIcon={MdOutlineEventNote}
+            viewHeightClass="h-auto max-h-[86vh]"
+            viewWidthClass="w-[min(94vw,650px)]"
           >
             {drawerMode === "view" && selectedEvent && (
-              <div>
-                <div className="flex flex-col gap-2">
-                  {selectedEvent?.extendedProps?.type.toLowerCase() ===
-                    "meeting" && <div className="font-bold">Basic Info</div>}
-                  <span className="text-content flex items-center">
-                    <span className="w-[30%]">Title</span>
-                    <span>:</span>
-                    <span className="text-content w-full justify-start pl-4">
-                      {selectedEvent.title}
-                    </span>
-                  </span>
+              <div className="grid grid-cols-1 gap-4">
+                <FormSection
+                  title={
+                    normalize(selectedEvent.extendedProps?.type) === "meeting"
+                      ? "Basic Information"
+                      : `${
+                          String(selectedEvent.extendedProps?.type || "Event")
+                            .charAt(0)
+                            .toUpperCase() +
+                          String(selectedEvent.extendedProps?.type || "Event")
+                            .slice(1)
+                            .toLowerCase()
+                        } Information`
+                  }
+                  icon={MdOutlineEventNote}
+                  bodyClassName="!flex !flex-col !gap-3 !p-4"
+                  fullWidth
+                >
+                  <DetalisFormatted
+                    title="Title"
+                    detail={selectedEvent.title || "N/A"}
+                  />
                   {selectedEvent.extendedProps?.agenda && (
-                    <div>
-                      <span className="text-content flex items-start">
-                        <span className="w-[30%]">Agenda</span>
-                        <span>:</span>
-                        <span className="text-content   w-full justify-start pl-4">
-                          {selectedEvent.extendedProps.agenda}
-                        </span>
-                      </span>
-                    </div>
+                    <DetalisFormatted
+                      title="Agenda"
+                      detail={selectedEvent.extendedProps.agenda}
+                      detailClassName="min-w-0 !block !whitespace-normal break-words"
+                    />
                   )}
-                  <span className="text-content flex items-center">
-                    <span className="w-[30%]">Date</span>
-                    <span>:</span>
-                    <span className="text-content w-full justify-start pl-4">
-                      {selectedEvent.extendedProps.type.toLowerCase() === "meeting"
+                  <DetalisFormatted
+                    title="Date"
+                    detail={
+                      normalize(selectedEvent.extendedProps?.type) === "meeting"
                         ? formatMeetingDateRange(selectedEvent.extendedProps)
                         : formatMeetingDateRange({
                             startDate: selectedEvent.start,
-                            endDate: selectedEvent.allDay && selectedEvent.end
-                              ? dayjs(selectedEvent.end).subtract(1, "day")
-                              : selectedEvent.end || selectedEvent.start,
-                          })}
-                    </span>
-                  </span>
-                  {selectedEvent.extendedProps.startTime && (
+                            endDate:
+                              selectedEvent.allDay && selectedEvent.end
+                                ? dayjs(selectedEvent.end).subtract(1, "day")
+                                : selectedEvent.end || selectedEvent.start,
+                          })
+                    }
+                  />
+                  {selectedEvent.extendedProps?.startTime && (
                     <MeetingTimeDetails
-                      gap="w-[30%]"
                       startTime={selectedEvent.start}
                       endTime={selectedEvent.extendedProps.endTime}
                       extendTime={selectedEvent.extendedProps.extendTime}
@@ -613,171 +632,113 @@ const Calender = () => {
                       bookingSlots={selectedEvent.extendedProps.bookingSlots}
                     />
                   )}
-                  {selectedEvent.extendedProps.meetingStatus && (
-                    <div>
-                      <span className="text-content flex  items-start ">
-                        <span className="w-[30%]">Status</span>
-                        <span>:</span>
-
-                        <span className="text-content   w-full justify-start pl-4">
-                          {getMeetingDisplayStatus(selectedEvent.extendedProps)}
-                        </span>
-                      </span>{" "}
-                    </div>
+                  {selectedEvent.extendedProps?.meetingStatus && (
+                    <DetalisFormatted
+                      title="Status"
+                      detail={getMeetingDisplayStatus(selectedEvent.extendedProps)}
+                    />
                   )}
-                  {selectedEvent.extendedProps?.client && (
-                    <div>
-                      <span className="text-content flex items-start">
-                        <span className="w-[30%]">Company</span>
-                        <span>:</span>
-                        <span className="text-content   w-full justify-start pl-4">
-                          {selectedEvent.extendedProps.client}
-                        </span>
-                      </span>
-                    </div>
-                  )}
-                  {selectedEvent.extendedProps?.externalClient && (
-                    <div>
-                      <span className="text-content flex items-start">
-                        <span className="w-[30%]">Company</span>
-                        <span>:</span>
-                        <span className="text-content   w-full justify-start pl-4">
-                          {selectedEvent.extendedProps.externalClient}
-                        </span>
-                      </span>
-                    </div>
-                  )}
-                  {selectedEvent.extendedProps.description && (
-                    <div>
-                      <span className="text-content flex  items-start ">
-                        <span className="w-[30%]"> Description</span>
-                        <span>:</span>
-
-                        <span className="text-content   w-full justify-start pl-4">
-                          {selectedEvent.extendedProps.description}
-                        </span>
-                      </span>{" "}
-                    </div>
-                  )}
-                  {selectedEvent?.extendedProps?.type.toLowerCase() ===
-                    "meeting" && (
-                    <>
-                      <br />
-                      <div className="font-bold">People Involved</div>
-                    </>
-                  )}
-                  {selectedEvent.extendedProps?.participants?.length > 0 && (
-                    <div>
-                      <span className="text-content flex items-start">
-                        <span className="w-[30%]">Participants</span>
-                        <span>:</span>
-                        <span className="text-content   w-full justify-start pl-4">
-                          {selectedEvent.extendedProps.participants
-                            .map((p) => p)
-                            .join(",")}
-                        </span>
-                      </span>
-                    </div>
-                  )}
-                  {selectedEvent.extendedProps?.bookedBy && (
-                    <div>
-                      <span className="text-content flex items-start">
-                        <span className="w-[30%]">Booked By</span>
-                        <span>:</span>
-                        <span className="text-content   w-full justify-start pl-4">
-                          {selectedEvent.extendedProps.bookedBy}
-                        </span>
-                      </span>
-                    </div>
-                  )}
-                  {selectedEvent.extendedProps?.receptionist && (
-                    <div>
-                      <span className="text-content flex items-start">
-                        <span className="w-[30%]">Receptionist</span>
-                        <span>:</span>
-                        <span className="text-content   w-full justify-start pl-4 ">
-                          {selectedEvent.extendedProps.receptionist || "N/A"}
-                        </span>
-                      </span>
-                    </div>
-                  )}
-                  {selectedEvent.extendedProps?.department && (
-                    <div>
-                      <span className="text-content flex items-start">
-                        <span className="w-[30%]">Department</span>
-                        <span>:</span>
-                        <span className="text-content   w-full justify-start pl-4">
-                          {selectedEvent.extendedProps.department?.map(
-                            (item) => item.name
-                          )}
-                        </span>
-                      </span>
-                    </div>
-                  )}
-                  {selectedEvent?.extendedProps?.type.toLowerCase() ===
-                    "meeting" && (
-                    <>
-                      <br />
-                      <div className="font-bold">Venue Details</div>
-                    </>
-                  )}
-                  {selectedEvent.extendedProps?.roomName && (
-                    <div>
-                      <span className="text-content flex items-start">
-                        <span className="w-[30%]">Room</span>
-                        <span>:</span>
-                        <span className="text-content   w-full justify-start pl-4">
-                          {selectedEvent.extendedProps.roomName}
-                        </span>
-                      </span>
-                    </div>
-                  )}
-                  {selectedEvent.extendedProps?.location && (
-                    <>
-                      {selectedEvent.extendedProps.location?.unitNo &&
-                        selectedEvent.extendedProps.location?.unitName && (
-                          <div>
-                            <span className="text-content flex items-start">
-                              <span className="w-[30%]">Location</span>
-                              <span>:</span>
-                              <span className="text-content   w-full justify-start pl-4">
-                                {`${selectedEvent.extendedProps.location.unitNo} (${selectedEvent.extendedProps.location.unitName})`}
-                              </span>
-                            </span>
-                          </div>
-                        )}
-                      {selectedEvent.extendedProps.location?.building
-                        ?.buildingName && (
-                        <div>
-                          <span className="text-content flex items-start">
-                            <span className="w-[30%]">Building</span>
-                            <span>:</span>
-                            <span className="text-content   w-full justify-start pl-4">
-                              {
-                                selectedEvent.extendedProps.location.building
-                                  .buildingName
-                              }
-                            </span>
-                          </span>
-                        </div>
+                  {(selectedEvent.extendedProps?.client ||
+                    selectedEvent.extendedProps?.externalClient) && (
+                    <DetalisFormatted
+                      title="Company"
+                      detail={getDisplayName(
+                        selectedEvent.extendedProps.client ||
+                          selectedEvent.extendedProps.externalClient,
                       )}
-                    </>
+                    />
                   )}
-                  {selectedEvent.extendedProps?.housekeepingStatus && (
-                    <div>
-                      <span className="text-content flex items-start">
-                        <span className="w-[30%]">Housekeeping Status</span>
-                        <span>:</span>
-                        <span className="text-content   w-full justify-start pl-4">
-                          {selectedEvent.extendedProps.housekeepingStatus}
-                        </span>
-                      </span>
-                    </div>
+                  {selectedEvent.extendedProps?.description && (
+                    <DetalisFormatted
+                      title="Description"
+                      detail={selectedEvent.extendedProps.description}
+                    />
                   )}
-                </div>
+                </FormSection>
+
+                {normalize(selectedEvent.extendedProps?.type) === "meeting" && (
+                  <>
+                    <FormSection
+                      title="People Involved"
+                      icon={MdOutlineGroups}
+                      bodyClassName="!flex !flex-col !gap-3 !p-4"
+                      fullWidth
+                    >
+                      {selectedEvent.extendedProps?.participants?.length > 0 && (
+                        <DetalisFormatted
+                          title="Participants"
+                          detail={selectedEvent.extendedProps.participants.join(", ")}
+                          detailClassName="min-w-0 !block !whitespace-normal break-words"
+                        />
+                      )}
+                      {selectedEvent.extendedProps?.bookedBy && (
+                        <DetalisFormatted
+                          title="Booked By"
+                          detail={getDisplayName(
+                            selectedEvent.extendedProps.bookedBy,
+                          )}
+                        />
+                      )}
+                      {selectedEvent.extendedProps?.receptionist && (
+                        <DetalisFormatted
+                          title="Receptionist"
+                          detail={getDisplayName(
+                            selectedEvent.extendedProps.receptionist,
+                          )}
+                        />
+                      )}
+                      {selectedEvent.extendedProps?.department && (
+                        <DetalisFormatted
+                          title="Department"
+                          detail={selectedEvent.extendedProps.department
+                            .map((item) => item.name)
+                            .filter(Boolean)
+                            .join(", ")}
+                        />
+                      )}
+                    </FormSection>
+
+                    <FormSection
+                      title="Venue Details"
+                      icon={MdOutlineBusinessCenter}
+                      bodyClassName="!flex !flex-col !gap-3 !p-4"
+                      fullWidth
+                    >
+                      {selectedEvent.extendedProps?.roomName && (
+                        <DetalisFormatted
+                          title="Room"
+                          detail={selectedEvent.extendedProps.roomName}
+                        />
+                      )}
+                      {selectedEvent.extendedProps?.location?.unitNo &&
+                        selectedEvent.extendedProps?.location?.unitName && (
+                          <DetalisFormatted
+                            title="Location"
+                            detail={`${selectedEvent.extendedProps.location.unitNo} (${selectedEvent.extendedProps.location.unitName})`}
+                          />
+                        )}
+                      {selectedEvent.extendedProps?.location?.building
+                        ?.buildingName && (
+                        <DetalisFormatted
+                          title="Building"
+                          detail={
+                            selectedEvent.extendedProps.location.building
+                              .buildingName
+                          }
+                        />
+                      )}
+                      {selectedEvent.extendedProps?.housekeepingStatus && (
+                        <DetalisFormatted
+                          title="Housekeeping Status"
+                          detail={selectedEvent.extendedProps.housekeepingStatus}
+                        />
+                      )}
+                    </FormSection>
+                  </>
+                )}
               </div>
             )}
-          </MuiModal>
+          </CommonManageModal>
           </>
       ) : (
           <div className="flex min-h-[560px] items-center justify-center">

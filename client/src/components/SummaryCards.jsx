@@ -11,7 +11,7 @@ const getCardSubtitle = (label) => {
   const normalizedLabel = String(label || "").trim().toLowerCase();
   if (normalizedLabel.includes("total booking") || normalizedLabel.includes("total meeting")) return "All Meetings";
   if (normalizedLabel.includes("upcoming")) return "Upcoming Meetings";
-  if (normalizedLabel.includes("ongoing") || normalizedLabel.includes("in progress")) return "In Progress";
+  if (normalizedLabel.includes("ongoing") || normalizedLabel.includes("in progress")) return "Ongoing Meetings";
   if (normalizedLabel.includes("cancel")) return "Cancelled Meetings";
   if (normalizedLabel.includes("complete")) return "Completed Meetings";
   if (normalizedLabel.includes("monthly") && normalizedLabel.includes("credit")) return "Monthly Credit";
