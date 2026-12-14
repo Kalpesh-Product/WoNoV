@@ -5,9 +5,15 @@ import TabLayout from "../../../components/Tabs/TabLayout";
 
 const TotalRevenueLayout = () => {
   const location = useLocation();
-   const isFinance1Route = location.pathname.includes("/finance-dashboard1/");
-   const isFinanceRoute = isFinance1Route || location.pathname.includes("/finance-dashboard/");
+  const isFinance1Route = location.pathname.includes("/finance-dashboard1/");
+  const isFinanceRoute =
+    isFinance1Route || location.pathname.includes("/finance-dashboard/");
   const isMixBagRoute = location.pathname.includes("/mix-bag/");
+  const entityMatch = location.pathname.match(
+    /\/finance-dashboard1?\/(mustaro|dempo|stc|dtc)(?=\/|$)/,
+  );
+  const financeEntity = entityMatch?.[1] || null;
+  const isDtcFinance = (financeEntity === "dtc" || financeEntity === "dempo");
   // const basePath = isMixBagRoute
   //   ? "/app/dashboard/sales-dashboard/mix-bag/revenue"
   //   : "/app/dashboard/sales-dashboard/revenue";
@@ -46,10 +52,11 @@ const TotalRevenueLayout = () => {
   //   },
   // ];
 
+  const entityPrefix = financeEntity ? `/${financeEntity}` : "";
   const basePath = isFinance1Route
-    ? "/app/dashboard/finance-dashboard1/mix-bag/revenue"
+    ? `/app/dashboard/finance-dashboard1${entityPrefix}/mix-bag/revenue`
     : isFinanceRoute
-    ? "/app/dashboard/finance-dashboard/mix-bag/revenue"
+    ? `/app/dashboard/finance-dashboard${entityPrefix}/mix-bag/revenue`
     : isMixBagRoute
       ? "/app/dashboard/sales-dashboard/mix-bag/revenue"
       : "/app/dashboard/sales-dashboard/revenue";
@@ -115,7 +122,15 @@ const TotalRevenueLayout = () => {
       path: "alt-revenue",
       permission: revenuePermissions.altRevenue.value,
     },
-  ];
+    ...(!isFinance1Route && ["mustaro", "stc"].includes(financeEntity) ? [{
+      label: "Central Management",
+      path: "compensation",
+      permission: PERMISSIONS.FINANCE_CENTRAL_MANAGEMENT_REVENUE.value,
+    }] : []),
+  ].filter((tab) => {
+    if (!isDtcFinance) return true;
+    return !["virtual-office", "workation", "alt-revenue"].includes(tab.path);
+  });
   return (
     <TabLayout
       basePath={basePath}

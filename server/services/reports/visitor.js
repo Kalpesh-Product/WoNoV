@@ -509,6 +509,7 @@ const fetchVisitorReportVisits = async ({
   parsedPage,
   parsedLimit,
   skip,
+  uniqueByVisitor = false,
 }) => {
   const normalizedSearch = String(search || "")
     .trim()
@@ -580,43 +581,61 @@ const fetchVisitorReportVisits = async ({
   }
 
   const summaryFilter = { ...visitFilter };
-  const summaryPromise = type === "day-pass"
-    ? Promise.resolve(null)
-    : Promise.all([
-        ExternalVisits.countDocuments(summaryFilter).exec(),
-        ExternalVisits.countDocuments({ ...summaryFilter, visitorType: "Walk In" }).exec(),
-        ExternalVisits.countDocuments({ ...summaryFilter, visitorType: "Scheduled" }).exec(),
-        ExternalVisits.countDocuments({ ...summaryFilter, visitorType: "Half-Day Pass" }).exec(),
-        ExternalVisits.countDocuments({ ...summaryFilter, visitorType: "Full-Day Pass" }).exec(),
-        ExternalVisits.countDocuments({ ...summaryFilter, meeting: { $ne: null } }).exec(),
-        ExternalVisits.countDocuments({
-          ...summaryFilter,
-          checkIn: { $ne: null },
-          checkOut: null,
-        }).exec(),
-        ExternalVisits.countDocuments({
-          ...summaryFilter,
-          checkOut: { $ne: null },
-        }).exec(),
-      ]).then(([
-        all,
-        walkIn,
-        scheduled,
-        halfDay,
-        fullDay,
-        meetingRoom,
-        checkedIn,
-        checkedOut,
-      ]) => ({
-        all,
-        walkIn,
-        scheduled,
-        halfDay,
-        fullDay,
-        meetingRoom,
-        checkedIn,
-        checkedOut,
-      }));
+  const summaryPromise =
+    type === "day-pass"
+      ? Promise.resolve(null)
+      : Promise.all([
+          ExternalVisits.countDocuments(summaryFilter).exec(),
+          ExternalVisits.countDocuments({
+            ...summaryFilter,
+            visitorType: "Walk In",
+          }).exec(),
+          ExternalVisits.countDocuments({
+            ...summaryFilter,
+            visitorType: "Scheduled",
+          }).exec(),
+          ExternalVisits.countDocuments({
+            ...summaryFilter,
+            visitorType: "Half-Day Pass",
+          }).exec(),
+          ExternalVisits.countDocuments({
+            ...summaryFilter,
+            visitorType: "Full-Day Pass",
+          }).exec(),
+          ExternalVisits.countDocuments({
+            ...summaryFilter,
+            meeting: { $ne: null },
+          }).exec(),
+          ExternalVisits.countDocuments({
+            ...summaryFilter,
+            checkIn: { $ne: null },
+            checkOut: null,
+          }).exec(),
+          ExternalVisits.countDocuments({
+            ...summaryFilter,
+            checkOut: { $ne: null },
+          }).exec(),
+        ]).then(
+          ([
+            all,
+            walkIn,
+            scheduled,
+            halfDay,
+            fullDay,
+            meetingRoom,
+            checkedIn,
+            checkedOut,
+          ]) => ({
+            all,
+            walkIn,
+            scheduled,
+            halfDay,
+            fullDay,
+            meetingRoom,
+            checkedIn,
+            checkedOut,
+          }),
+        );
 
   if (visitStatus === "walk-in") {
     visitFilter.visitorType = "Walk In";
@@ -635,7 +654,7 @@ const fetchVisitorReportVisits = async ({
     visitFilter.checkOut = { $ne: null };
   }
 
-  let visitsQuery = ExternalVisits.find(visitFilter)
+  const visitsQuery = ExternalVisits.find(visitFilter)
     .sort({ dateOfVisit: -1, checkIn: -1, _id: -1 })
     .populate({
       path: "visitorId",
@@ -645,15 +664,38 @@ const fetchVisitorReportVisits = async ({
     .populate(populateExternalVisitFields)
     .lean();
 
-  if (shouldPaginate) {
-    visitsQuery = visitsQuery.skip(skip).limit(parsedLimit);
+  let visits;
+  let total;
+  let summary;
+
+  if (uniqueByVisitor) {
+    const [allVisits, resolvedSummary] = await Promise.all([
+      visitsQuery.exec(),
+      summaryPromise,
+    ]);
+    summary = resolvedSummary;
+    const seen = new Set();
+    const deduped = [];
+    for (const visit of allVisits) {
+      const visitorId = visit?.visitorId?._id || visit?.visitorId;
+      const key = visitorId ? String(visitorId) : null;
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      deduped.push(visit);
+    }
+    total = deduped.length;
+    visits = shouldPaginate ? deduped.slice(skip, skip + parsedLimit) : deduped;
+  } else {
+    const pagedQuery = shouldPaginate
+      ? visitsQuery.skip(skip).limit(parsedLimit)
+      : visitsQuery;
+    [visits, total, summary] = await Promise.all([
+      pagedQuery.exec(),
+      shouldPaginate ? ExternalVisits.countDocuments(visitFilter).exec() : null,
+      summaryPromise,
+    ]);
   }
 
-  const [visits, total, summary] = await Promise.all([
-    visitsQuery.exec(),
-    shouldPaginate ? ExternalVisits.countDocuments(visitFilter).exec() : null,
-    summaryPromise,
-  ]);
   await attachMeetingPaymentDetails(visits, companyId);
   const data = visits
     .filter((visit) => visit.visitorId)
@@ -897,6 +939,7 @@ const fetchVisitorReportService = async ({
   search,
   searchContext,
   visitScope,
+  uniqueByVisitor = false,
   visitStatus = "all",
 }) => {
   try {
@@ -951,6 +994,7 @@ const fetchVisitorReportService = async ({
         parsedPage,
         parsedLimit,
         skip,
+        uniqueByVisitor,
       });
     }
 

@@ -214,9 +214,23 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
           id: 4,
           title: "Finance Dashboard",
           codeName: "Finance",
-          route: "/app/dashboard/finance-dashboard",
+          route: "/app/dashboard/finance-dashboard/mustaro",
           icon: <TbCashRegister />,
           permission: PERMISSIONS.SIDEBAR_FINANCE_DASHBOARD.value,
+          submenus: [
+            {
+              id: 401,
+              title: "Mustaro",
+              route: "/app/dashboard/finance-dashboard/mustaro",
+              permission: PERMISSIONS.SIDEBAR_FINANCE_DASHBOARD.value,
+            },
+            {
+              id: 402,
+              title: "Dempo",
+              route: "/app/dashboard/finance-dashboard/dempo",
+              permission: PERMISSIONS.SIDEBAR_FINANCE_DASHBOARD.value,
+            },
+          ],
         },
 
         {

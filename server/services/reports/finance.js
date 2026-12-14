@@ -12,6 +12,8 @@ const ExternalVisits = require("../../models/visitor/ExternalVisits");
 const dayjs = require("dayjs");
 const utc = require("dayjs/plugin/utc");
 const timezone = require("dayjs/plugin/timezone");
+const compensationExpenseType = require("../../utils/compensationExpenseType");
+const dempoTradeCentreExpense = require("../../utils/dempoTradeCentreExpense");
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -28,8 +30,18 @@ const fetchBudgetVoucherService = async ({
   profitLossView = false,
   includeDeleted = false,
   invoiceUploadedOnly = false,
+  expenseTypeGroup,
 }) => {
   const query = { company };
+
+  if (["centre-management"].includes(expenseTypeGroup)) {
+    query.$and = [{
+      $or: [
+        { expanseType: compensationExpenseType },
+        { expanseName: dempoTradeCentreExpense },
+      ],
+    }];
+  }
 
   if (!includeDeleted) {
     query.isDeleted = { $ne: true };
@@ -200,40 +212,55 @@ const fetchBudgetVoucherService = async ({
         { path: "vendor", select: "name companyName status departmentId" },
         { path: "unit", select: "unitNo" },
         ...(includeDeleted
-          ? [{ path: "deletedBy", select: "firstName lastName employeeName name email" }]
+          ? [
+              {
+                path: "deletedBy",
+                select: "firstName lastName employeeName name email",
+              },
+            ]
           : []),
       ]
     : isFilteredBudget
-    ? [
-        { path: "department", select: "name" },
-        { path: "vendor", select: "name companyName status departmentId" },
-        {
-          path: "unit",
-          select: "unitNo unitName building",
-          populate: {
-            path: "building",
-            select: "buildingName",
-            model: "Building",
+      ? [
+          { path: "department", select: "name" },
+          { path: "vendor", select: "name companyName status departmentId" },
+          {
+            path: "unit",
+            select: "unitNo unitName building",
+            populate: {
+              path: "building",
+              select: "buildingName",
+              model: "Building",
+            },
           },
-        },
-        ...(includeDeleted
-          ? [{ path: "deletedBy", select: "firstName lastName employeeName name email" }]
-          : []),
-      ]
-    : [
-        { path: "department", select: "name" },
-        { path: "vendor", select: "name companyName status departmentId" },
-        {
-          path: "unit",
-          populate: {
-            path: "building",
-            model: "Building",
+          ...(includeDeleted
+            ? [
+                {
+                  path: "deletedBy",
+                  select: "firstName lastName employeeName name email",
+                },
+              ]
+            : []),
+        ]
+      : [
+          { path: "department", select: "name" },
+          { path: "vendor", select: "name companyName status departmentId" },
+          {
+            path: "unit",
+            populate: {
+              path: "building",
+              model: "Building",
+            },
           },
-        },
-        ...(includeDeleted
-          ? [{ path: "deletedBy", select: "firstName lastName employeeName name email" }]
-          : []),
-      ];
+          ...(includeDeleted
+            ? [
+                {
+                  path: "deletedBy",
+                  select: "firstName lastName employeeName name email",
+                },
+              ]
+            : []),
+        ];
 
   const budgets = await budgetQuery
     .populate(populateOptions)

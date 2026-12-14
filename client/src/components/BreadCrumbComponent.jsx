@@ -44,6 +44,9 @@ const BreadCrumbComponent = () => {
   )?.[1];
 
   const formatLabel = (value) => {
+    if (value.toLowerCase() === "compensation" && /\/finance-dashboard\/(mustaro|stc)\//i.test(location.pathname)) {
+      return "Central Management";
+    }
     if (value === logsModuleSegment) {
       return getModuleDisplayName(value);
     }
@@ -61,6 +64,11 @@ const BreadCrumbComponent = () => {
 
     if (value.toLowerCase() === "sales-dashboard1") {
       return "Sales Dashboard";
+    }
+
+    if (location.pathname.toLowerCase().startsWith("/app/dashboard/finance-dashboard/")) {
+      if (["stc", "mustaro"].includes(value.toLowerCase())) return "Mustaro";
+      if (["dtc", "dempo"].includes(value.toLowerCase())) return "Dempo";
     }
 
     if (value.toLowerCase() === "repeat-day-pass") {

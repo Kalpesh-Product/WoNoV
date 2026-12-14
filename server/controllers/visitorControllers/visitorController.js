@@ -213,6 +213,7 @@ async function fetchVisitors(req, res, next) {
       visitStatus: req.query?.visitStatus,
       multipleVisits: req.query?.multipleVisits === "true",
       includeVisitCounts: req.query?.includeVisitCounts === "true",
+      uniqueByVisitor: req.query?.uniqueByVisitor === "true",
       dateFilter: buildDateFilter({
         startDate: requestFilters?.startDate,
         endDate: requestFilters?.endDate,

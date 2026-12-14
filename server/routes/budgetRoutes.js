@@ -1,6 +1,7 @@
 const router = require("express").Router();
 const upload = require("../config/multerConfig");
 const checkRequestBudgetPermission = require("../middlewares/checkRequestBudgetPermission");
+const checkCentralManagementAccess = require("../middlewares/checkCentralManagementAccess");
 
 const {
   requestBudget,
@@ -45,7 +46,7 @@ router.patch(
  upload.array("invoice", 15),
   uploadInvoice
 );
-router.get("/company-budget", fetchBudget);
+router.get("/company-budget", checkCentralManagementAccess, fetchBudget);
 router.get("/landlord-payments", fetchLandlordPayments);
 router.post(
   "/bulk-insert-budget/:departmentId",

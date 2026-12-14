@@ -848,7 +848,7 @@ const updateFinanceAmount = async (req, res, next) => {
 
 const fetchBudget = async (req, res, next) => {
   try {
-    const { departmentId, view, includeDeleted, invoiceUploaded } = req.query;
+    const { departmentId, view, includeDeleted, invoiceUploaded, expenseTypeGroup } = req.query;
     const { company } = req;
     const user = await User.findById(req.user)
       .populate("departments", "name")
@@ -923,6 +923,7 @@ const fetchBudget = async (req, res, next) => {
       profitLossView: view === "profit-loss",
       includeDeleted: canViewDeleted,
       invoiceUploadedOnly: invoiceUploaded === "true",
+      expenseTypeGroup,
     });
 
     const approver = await fetchBudgetApprover(req.user);

@@ -351,23 +351,7 @@ const Maintenance = () => {
               )}
             />
 
- {/* Payment Type */}
- <Controller
-            name="paymentType"
-            control={control}
-            rules={{ required: "Payment type is required" }}
-            render={({ field, fieldState }) => (
-              <FormControl fullWidth error={!!fieldState.error}>
-                <Select {...field} size="small" displayEmpty>
-                  <MenuItem value="" disabled>
-                    Select Payment Type
-                  </MenuItem>
-                  <MenuItem value="One Time">One Time</MenuItem>
-                  <MenuItem value="Recurring">Recurring</MenuItem>
-                </Select>
-              </FormControl>
-            )}
-          />
+
             {/* Amount */}
             <Controller
               name="amount"

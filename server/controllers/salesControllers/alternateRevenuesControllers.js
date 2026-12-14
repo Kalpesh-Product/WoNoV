@@ -1,4 +1,5 @@
 const AlternateRevenue = require("../../models/sales/AlternateRevenue");
+const centralManagementParticulars = require("../../utils/centralManagementParticulars");
 const AlternateClient = require("../../models/sales/AlternateClients");
 const Company = require("../../models/hr/Company");
 const mongoose = require("mongoose");
@@ -314,6 +315,14 @@ const createAlternateRevenue = async (req, res, next) =>
 
 const getAlternateRevenues = async (req, res, next) => {
   try {
+    if (req.query.particularsGroup === "centre-management") {
+      const records = await AlternateRevenue.find({
+        company: req.company,
+        particulars: centralManagementParticulars,
+      }).populate({ path: "invoiceUploadedBy", select: "firstName middleName lastName employeeName name" })
+        .sort({ invoiceCreationDate: -1 }).lean().exec();
+      return res.status(200).json(records);
+    }
     const payload = await fetchAlternateRevenueReportService({
       company: req.company,
     });
