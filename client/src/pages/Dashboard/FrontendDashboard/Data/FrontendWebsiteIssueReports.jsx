@@ -261,10 +261,10 @@ const FrontendWebsiteIssueReports = () => {
         );
 
   return (
-    <div className="flex min-w-0 w-full max-w-full flex-col gap-5">
+    <div className="flex min-w-0 w-full max-w-full flex-col gap-8">
       <SummaryCards cards={issueSummaryCards} columns={6} />
       <AgTable
-        containerClassName="meeting-reports-table book-meetings-table"
+        containerClassName="meeting-reports-table book-meetings-table [&_.table-toolbar-filter-select]:!bg-transparent [&_.table-toolbar-filter-select_.MuiOutlinedInput-root]:!rounded-xl [&_.table-toolbar-filter-select_.MuiOutlinedInput-root]:!bg-white"
         search
         searchAlignment="left"
         searchColumn="clientName"
