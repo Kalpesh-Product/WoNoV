@@ -1,17 +1,23 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import React from "react";
+import React, { useState } from "react";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
-import YearWiseTable from "../../../../components/Tables/YearWiseTable";
+import AgTable from "../../../../components/AgTable";
 import StatusChip from "../../../../components/StatusChip";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import { toast } from "sonner";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
 import { queryClient } from "../../../../main";
 import { useNavigate } from "react-router-dom";
 
+const WEBSITE_TABS = [
+  { label: "All", value: "all" },
+  { label: "Active", value: "active" },
+  { label: "Inactive", value: "inactive" },
+];
+
 const InActiveWebsites = () => {
   const axios = useAxiosPrivate();
-  const navigate = useNavigate()
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState("all");
   const { data = [], isPending } = useQuery({
     queryKey: ["inactive-websites"],
     queryFn: async () => {
@@ -40,11 +46,17 @@ const InActiveWebsites = () => {
       console.error(error);
     },
   });
-  const tableData = isPending
+  const allRows = isPending
     ? []
-    : data.map((item) => ({
+    : data.map((item, index) => ({
         ...item,
+        srNo: index + 1,
       }));
+
+  const tableData = allRows.filter((item) => {
+    if (activeTab === "all") return true;
+    return activeTab === "active" ? item.isActive : !item.isActive;
+  });
 
   const tableColumns = [
     { headerName: "SrNo", field: "srNo", flex: 1 },
@@ -95,14 +107,25 @@ const InActiveWebsites = () => {
   ];
 
   return (
-    <PageFrame>
-      <YearWiseTable
+    <div className="flex min-w-0 w-full max-w-full flex-col gap-5">
+      <AgTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        search
+        searchAlignment="left"
+        searchColumn="companyName"
+        tableTitle="Inactive Websites"
+        titleDivider
         data={tableData}
         columns={tableColumns}
-        dateColumn={"createdAt"}
-        tableTitle={"Inactive Websites"}
+        loading={isPending || isActivePending}
+        exportData
+        exportButtonVariant="light"
+        hideFilter={false}
+        toolbarTabs={WEBSITE_TABS}
+        activeToolbarTab={activeTab}
+        onToolbarTabChange={setActiveTab}
       />
-    </PageFrame>
+    </div>
   );
 };
 

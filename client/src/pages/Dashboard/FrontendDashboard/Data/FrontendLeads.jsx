@@ -11,11 +11,11 @@ import {
   Chip,
 } from "@mui/material";
 import { IoIosArrowDown } from "react-icons/io";
+import { FaHandshake } from "react-icons/fa";
 import AgTable from "../../../../components/AgTable";
 import WidgetSection from "../../../../components/WidgetSection";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
-import PageFrame from "../../../../components/Pages/PageFrame";
 
 const FrontendLeads = () => {
   const axios = useAxiosPrivate();
@@ -509,24 +509,50 @@ const FrontendLeads = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-8">
-      <PageFrame>
-        <div>
-          {/* Accordion Section for Domain-wise Revenue Breakdown */}
-          <div className="flex flex-col gap-4 justify-between">
-            <span className="font-pmedium text-title text-primary">
-              New Leads - April 2025
-            </span>
-            <hr />
+    <div className="flex min-w-0 w-full max-w-full flex-col gap-5">
+      <section className="overflow-hidden rounded-2xl border border-[#d8e2f0] bg-white shadow-[0_4px_12px_rgba(30,61,115,0.12)]">
+        <header className="flex min-h-[58px] items-center gap-3 bg-[#FAFAFB] px-5 py-3 text-[#0A2472]">
+          <div
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0A2472] text-xl text-white shadow-[0_4px_10px_rgba(10,36,114,0.28)]"
+            aria-hidden="true"
+          >
+            <FaHandshake />
           </div>
-          <div>
-            {selectedMonthData.domains.map((domain, index) => {
+          <h1 className="text-title font-pmedium uppercase text-primary">
+            New Leads - {selectedMonth} 2025
+          </h1>
+        </header>
+        <hr className="m-0 border-0 border-t border-[#e5ebf3]" />
+        {/* Accordion Section for Domain-wise Revenue Breakdown */}
+        <div className="flex flex-col gap-4 bg-white p-4">
+          {selectedMonthData.domains.map((domain, index) => {
               return (
-                <Accordion key={index} className="py-4">
+                <Accordion
+                  key={index}
+                  disableGutters
+                  sx={{
+                    border: "1px solid #dfe6ef",
+                    borderRadius: "14px !important",
+                    boxShadow: "0 2px 7px rgba(30, 61, 115, 0.07)",
+                    overflow: "hidden",
+                    "&::before": { display: "none" },
+                    "&.Mui-expanded": { margin: 0 },
+                  }}
+                >
                   <AccordionSummary
                     expandIcon={<IoIosArrowDown />}
                     aria-controls={`panel-${index}-content`}
-                    id={`panel-${index}-header`}>
+                    id={`panel-${index}-header`}
+                    sx={{
+                      minHeight: 62,
+                      backgroundColor: "#FFFFFF",
+                      "&.Mui-expanded": { minHeight: 62 },
+                      "& .MuiAccordionSummary-content": { margin: "12px 0" },
+                      "& .MuiAccordionSummary-content.Mui-expanded": {
+                        margin: "12px 0",
+                      },
+                    }}
+                  >
                     <div className="flex justify-between items-center w-full px-4">
                       <span className="text-subtitle font-pmedium">
                         {domain.name}
@@ -536,11 +562,20 @@ const FrontendLeads = () => {
                       </span>
                     </div>
                   </AccordionSummary>
-                  <AccordionDetails sx={{ borderTop: "1px solid  #d1d5db" }}>
+                  <AccordionDetails
+                    sx={{
+                      borderTop: "1px solid #dfe6ef",
+                      backgroundColor: "#FFFFFF",
+                      padding: "8px 16px 16px",
+                    }}
+                  >
                     <AgTable
-                      data={[]}
+                      containerClassName="meeting-reports-table book-meetings-table"
+                      data={domain.clients}
                       // hideFilter
                       search
+                      hideHeaderDivider
+                      searchAlignment="left"
                       columns={[
                         { header: "Sr. No.", field: "srNo", flex: 0.5 },
                         { header: "Date", field: "date", flex: 1 },
@@ -551,14 +586,14 @@ const FrontendLeads = () => {
                       ]}
                       tableHeight={400}
                       exportData
+                      exportButtonVariant="light"
                     />
                   </AccordionDetails>
                 </Accordion>
               );
-            })}
-          </div>
+          })}
         </div>
-      </PageFrame>
+      </section>
     </div>
   );
 };
