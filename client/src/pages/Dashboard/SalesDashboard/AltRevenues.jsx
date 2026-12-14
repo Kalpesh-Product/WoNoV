@@ -3,7 +3,14 @@ import { Controller, useForm } from "react-hook-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MenuItem, TextField } from "@mui/material";
 import SalesDashboardPageSkeleton from "./SalesDashboardPageSkeleton";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import {
+  MdAdd,
+  MdBusiness,
+  MdOutlineRemoveRedEye,
+  MdPayments,
+  MdReceiptLong,
+  MdSave,
+} from "react-icons/md";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import { toast } from "sonner";
@@ -11,13 +18,20 @@ import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import WidgetTable from "../../../components/Tables/WidgetTable";
 import StatusChip from "../../../components/StatusChip";
 import FyBarGraph from "../../../components/graphs/FyBarGraph";
-import MuiModal from "../../../components/MuiModal";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import UploadFileInput from "../../../components/UploadFileInput";
 import PrimaryButton from "../../../components/PrimaryButton";
 import ThreeDotMenu from "../../../components/ThreeDotMenu";
 import { inrFormat } from "../../../utils/currencyFormat";
 import { queryClient } from "../../../main";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../components/Forms/FormLayout";
+
+const ALTERNATE_INVOICE_FILTERS = [
+  { label: "All", value: "all" },
+  { label: "Paid", value: "paid" },
+  { label: "Unpaid", value: "unpaid" },
+];
 
 const getNormalizedStatus = (status) =>
   String(status || "").trim().toLowerCase();
@@ -109,6 +123,7 @@ const AltRevenues = ({ showChart = true }) => {
   const [viewRow, setViewRow] = useState(null);
   const [editRow, setEditRow] = useState(null);
   const [modalMode, setModalMode] = useState(null);
+  const [invoiceStatusFilter, setInvoiceStatusFilter] = useState("all");
   const [selectedFY, setSelectedFY] = useState(getCurrentFinancialYearLabel());
   const isBillingView = !showChart;
 
@@ -194,6 +209,15 @@ const AltRevenues = ({ showChart = true }) => {
         };
       }),
     [alternateRevenueRows],
+  );
+  const filteredTableData = useMemo(
+    () =>
+      isBillingView && invoiceStatusFilter !== "all"
+        ? tableData.filter(
+            (item) => item.normalizedStatus === invoiceStatusFilter,
+          )
+        : tableData,
+    [invoiceStatusFilter, isBillingView, tableData],
   );
 
   const clientOptions = useMemo(
@@ -598,12 +622,17 @@ const AltRevenues = ({ showChart = true }) => {
         <SalesDashboardPageSkeleton tableTitle={isBillingView ? "Alternate Revenue Source Invoicing" : "Monthly Revenue with Source Details"} />
       ) : (
         <WidgetTable
+          standardTableStyle={isBillingView}
+          centerDateControls={isBillingView}
+          toolbarTabs={isBillingView ? ALTERNATE_INVOICE_FILTERS : []}
+          activeToolbarTab={invoiceStatusFilter}
+          onToolbarTabChange={setInvoiceStatusFilter}
           tableTitle={
             isBillingView
               ? "Alternate Revenue Source Invoicing"
               : "Monthly Revenue with Source Details"
           }
-          data={tableData}
+          data={filteredTableData}
           dateColumn="invoiceCreationDate"
           totalKey="taxableAmount"
           exportData
@@ -636,6 +665,9 @@ const AltRevenues = ({ showChart = true }) => {
               <PrimaryButton
                 type="button"
                 title="Add Alternate"
+                icon={MdAdd}
+                iconSize={22}
+                variant="toolbar"
                 handleSubmit={openCreate}
               />
             ) : null
@@ -645,13 +677,23 @@ const AltRevenues = ({ showChart = true }) => {
       )}
 
       {viewRow && (
-        <MuiModal
+        <CommonManageModal
           open
           onClose={() => setViewRow(null)}
-          title="View Alternate Revenue Details"
+          title="Alternate Revenue Details"
+          mode="view"
+          headerIcon={MdReceiptLong}
+          viewWidthClass="w-[min(94vw,650px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
         >
-          <div className="grid grid-cols-1 gap-4 w-full">
-            <div className="font-bold text-lg">Client Details</div>
+          <div className="flex w-full flex-col gap-4">
+            <FormSection
+              title="Client Details"
+              icon={MdBusiness}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
             <DetalisFormatted
               title="Client Name"
               detail={viewRow.name || viewRow.clientName || "-"}
@@ -664,8 +706,16 @@ const AltRevenues = ({ showChart = true }) => {
               title="Particulars"
               detail={viewRow.particulars || "-"}
             />
+              </div>
+            </FormSection>
 
-            <div className="font-bold text-lg pt-4">Payment Details</div>
+            <FormSection
+              title="Payment Details"
+              icon={MdPayments}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
             <DetalisFormatted
               title="Taxable Amount"
               detail={`INR ${inrFormat(viewRow.taxableAmount || 0)}`}
@@ -694,8 +744,16 @@ const AltRevenues = ({ showChart = true }) => {
                   : "-"
               }
             />
+              </div>
+            </FormSection>
 
-            <div className="font-bold text-lg pt-4">Finance Invoice Details</div>
+            <FormSection
+              title="Finance Invoice Details"
+              icon={MdReceiptLong}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
             <DetalisFormatted
               title="Invoice Attached"
               detail={viewRow.invoice?.link ? "Yes" : "No"}
@@ -733,21 +791,39 @@ const AltRevenues = ({ showChart = true }) => {
               title="Paid/Rent Status"
               detail={viewRow.status || "Unpaid"}
             />
+              </div>
+            </FormSection>
           </div>
-        </MuiModal>
+        </CommonManageModal>
       )}
 
       {modalMode && (
-        <MuiModal
+        <CommonManageModal
           open
           onClose={closeFormModal}
           title={modalMode === "edit" ? "Edit Alternate" : "Add Alternate"}
+          mode="edit"
+          headerIcon={MdReceiptLong}
+          sectionIcon={MdReceiptLong}
+          formSectionTitle="Alternate Revenue Information"
+          formId="alternate-revenue-form"
+          submitLabel={modalMode === "edit" ? "Update Alternate" : "Add Alternate"}
+          submitIcon={modalMode === "edit" ? MdSave : MdAdd}
+          submitDisabled={isSavingAlternateRevenue}
+          submitLoading={isSavingAlternateRevenue}
+          onReset={() =>
+            modalMode === "edit" ? openEdit(editRow) : openCreate()
+          }
+          editWidthClass="w-[min(94vw,650px)]"
+          editMaxWidth={650}
+          footerAlignWithContent
         >
           <form
+            id="alternate-revenue-form"
             onSubmit={handleSubmit(saveAlternateRevenue)}
-            className="grid grid-cols-2 gap-4"
+            className="grid grid-cols-1 gap-4 md:grid-cols-2"
           >
-            <div className="col-span-2 grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-2">
               <Controller
                 name="selectedClient"
                 control={control}
@@ -834,7 +910,7 @@ const AltRevenues = ({ showChart = true }) => {
               )}
             />
 
-            <div className="col-span-2 grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-3">
               <Controller
                 name="taxableAmount"
                 control={control}
@@ -887,7 +963,7 @@ const AltRevenues = ({ showChart = true }) => {
               />
             </div>
 
-            <div className="col-span-2 grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-3">
               <Controller
                 name="invoiceCreationDate"
                 control={control}
@@ -941,7 +1017,7 @@ const AltRevenues = ({ showChart = true }) => {
               name="invoiceFile"
               control={control}
               render={({ field }) => (
-                <div className="col-span-2">
+                <div className="md:col-span-2">
                   <UploadFileInput
                     value={field.value}
                     onChange={field.onChange}
@@ -952,17 +1028,8 @@ const AltRevenues = ({ showChart = true }) => {
               )}
             />
 
-            <div className="col-span-2">
-              <PrimaryButton
-                type="submit"
-                title={modalMode === "edit" ? "Update Alternate" : "Add Alternate"}
-                disabled={isSavingAlternateRevenue}
-                isLoading={isSavingAlternateRevenue}
-                className="w-full"
-              />
-            </div>
           </form>
-        </MuiModal>
+        </CommonManageModal>
       )}
     </div>
   );

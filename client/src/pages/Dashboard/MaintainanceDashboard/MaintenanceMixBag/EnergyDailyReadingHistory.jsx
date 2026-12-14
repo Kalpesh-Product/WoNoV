@@ -3,7 +3,6 @@ import { useLocation, useParams } from "react-router-dom";
 import dayjs from "dayjs";
 import { toast } from "sonner";
 import AgTable from "../../../../components/AgTable";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 
 const formatDateTime = (value) =>
@@ -54,32 +53,65 @@ const EnergyDailyReadingHistory = () => {
   );
 
   const columns = [
-    { field: "srNo", headerName: "Sr. No.", minWidth: 90, flex: 0.6 ,sort: "desc",},
-    { field: "unitNo", headerName: "Unit No.", minWidth: 130, flex: 1 },
-    { field: "meterNo", headerName: "Meter No.", minWidth: 130, flex: 1 },
-    { field: "previousReading", headerName: "Last Reading", minWidth: 160, flex: 1 },
-    { field: "currentReading", headerName: "New Reading", minWidth: 160, flex: 1 },
-    { field: "addedBy", headerName: "Added By", minWidth: 140, flex: 1 },
-    { field: "addedAtDisplay", headerName: "Added At", minWidth: 180, flex: 1 },
-    { field: "editedBy", headerName: "Modified By", minWidth: 140, flex: 1 },
-    { field: "editedAtDisplay", headerName: "Modified At", minWidth: 180, flex: 1 },
+    {
+      field: "srNo",
+      headerName: "Sr No",
+      minWidth: 105,
+      flex: 0.7,
+      sort: "desc",
+    },
+    { field: "unitNo", headerName: "Unit No.", minWidth: 82, flex: 0.7 },
+    { field: "meterNo", headerName: "Meter No.", minWidth: 90, flex: 0.8 },
+    {
+      field: "previousReading",
+      headerName: "Last Reading",
+      minWidth: 100,
+      flex: 0.9,
+    },
+    {
+      field: "currentReading",
+      headerName: "New Reading",
+      minWidth: 100,
+      flex: 0.9,
+    },
+    { field: "addedBy", headerName: "Added By", minWidth: 100, flex: 0.9 },
+    {
+      field: "addedAtDisplay",
+      headerName: "Added At",
+      minWidth: 130,
+      flex: 1.15,
+    },
+    {
+      field: "editedBy",
+      headerName: "Modified By",
+      minWidth: 105,
+      flex: 0.95,
+    },
+    {
+      field: "editedAtDisplay",
+      headerName: "Modified At",
+      minWidth: 130,
+      flex: 1.15,
+    },
   ];
 
   const selectedUnitName = data[0]?.unitNo || (module?.startsWith("dtc") ? "DTC" : "ST");
 
   return (
-    <div className="p-4">
-      <PageFrame>
-        <AgTable
-          loading={isLoading}
-          data={data}
-          columns={columns}
-          search
-          exportData
-          hideFilter={false}
-          tableTitle={`${selectedUnitName} - ENERGY READING HISTORY`}
-        />
-      </PageFrame>
+    <div className="min-w-0 w-full max-w-full p-4">
+      <AgTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        loading={isLoading}
+        data={data}
+        columns={columns}
+        search
+        searchAlignment="left"
+        exportData
+        exportButtonVariant="light"
+        hideFilter={false}
+        titleDivider
+        tableTitle={`${selectedUnitName} - ENERGY READING HISTORY`}
+      />
     </div>
   );
 };

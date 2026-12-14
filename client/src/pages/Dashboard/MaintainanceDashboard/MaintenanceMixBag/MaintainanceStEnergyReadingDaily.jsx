@@ -1,16 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { FaChevronLeft, FaChevronRight, FaEye } from "react-icons/fa";
-import { Chip, IconButton, MenuItem, Modal, TextField } from "@mui/material";
+import { Chip, IconButton, MenuItem, TextField } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers";
 import dayjs from "dayjs";
-import { AnimatePresence, motion } from "motion/react";
-import { IoMdClose } from "react-icons/io";
+import { HiOutlinePencilSquare } from "react-icons/hi2";
+import {
+  MdAddCircleOutline,
+  MdOutlineRemoveRedEye,
+  MdOutlineSend,
+} from "react-icons/md";
 import AgTable from "../../../../components/AgTable";
-import PageFrame from "../../../../components/Pages/PageFrame";
-import MuiModal from "../../../../components/MuiModal";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
+import { Add } from "@mui/icons-material";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
 
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import useAuth from "../../../../hooks/useAuth";
@@ -124,42 +128,6 @@ const editFieldSx = {
   "& .MuiInputBase-input.Mui-disabled": {
     WebkitTextFillColor: "#8e8e8e",
   },
-};
-
-const DailyReadingModal = ({ open, onClose, title, children }) => {
-  return (
-    <AnimatePresence>
-      <Modal open={open} onClose={onClose}>
-        <div className="fixed inset-0 flex items-center justify-center px-3 py-5">
-          <motion.div
-            initial={{ y: 26, opacity: 0, scale: 0.985 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 26, opacity: 0, scale: 0.985 }}
-            className="flex max-h-[92vh] w-[88vw] max-w-[820px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_28px_80px_rgba(15,23,42,0.28)] outline-none"
-          >
-            <div className="relative flex items-center justify-center border-b border-slate-200 bg-white px-4 py-2.5 md:px-5">
-              <div className="text-center text-[1.05rem] font-medium uppercase tracking-[0.03em] text-[#1f3f7a]">
-                {title}
-              </div>
-
-              <IconButton
-                onClick={onClose}
-                sx={{ position: "absolute", right: 14, top: "50%", p: 0 }}
-                style={{ transform: "translateY(-50%)" }}
-                aria-label="close-modal"
-              >
-                <IoMdClose className="text-[22px] text-black" />
-              </IconButton>
-            </div>
-
-            <div className="overflow-y-auto px-4 pb-4 pt-3 md:px-5">
-              {children}
-            </div>
-          </motion.div>
-        </div>
-      </Modal>
-    </AnimatePresence>
-  );
 };
 
 const MaintainanceStEnergyReadingDaily = () => {
@@ -489,15 +457,18 @@ const MaintainanceStEnergyReadingDaily = () => {
 
   return (
     <div className="p-4">
-      <PageFrame>
-        <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5">
           <AgTable
+            containerClassName="meeting-reports-table book-meetings-table"
             loading={isLoading}
             data={tableData}
             search={true}
+            searchAlignment="left"
             columns={columns}
             tableTitle={tableTitle}
+            titleDivider
             buttonTitle="Add Reading"
+            buttonIcon={Add}
             handleClick={openAddModal}
             disabled={isAddReadingDisabled}
             titleRightContent={
@@ -508,19 +479,23 @@ const MaintainanceStEnergyReadingDaily = () => {
                     backgroundColor: "#dfe8ff",
                     color: "#1f3f7a",
                     border: "1px solid #b8cbff",
-                    fontWeight: 700,
-                    fontSize: "0.9rem",
+                    fontFamily: "Poppins-SemiBold, serif",
+                    fontWeight: 600,
+                    fontSize: "0.875rem",
+                    textTransform: "uppercase",
                     height: "40px",
                     borderRadius: "10px",
                     px: 1.5,
                     "& .MuiChip-label": {
                       px: 1,
+                      fontFamily: "Poppins-SemiBold, serif",
                     },
                   }}
                 />
               </div>
             }
             exportData
+            exportButtonVariant="light"
             hideFilter={false}
             showDateControls={false}
             toolbarDateControls={
@@ -586,16 +561,43 @@ const MaintainanceStEnergyReadingDaily = () => {
               </div>
             }
           />
-        </div>
-      </PageFrame>
+      </div>
 
       {modalMode === "add" && (
-        <DailyReadingModal
+        <CommonManageModal
           open={modalOpen}
           onClose={closeModal}
           title="ADD ST ENERGY READING - DAILY"
+          mode="edit"
+          headerIcon={MdAddCircleOutline}
+          sectionIcon={MdAddCircleOutline}
+          formSectionTitle="Reading Information"
+          formId="st-energy-daily-add-form"
+          submitLabel="Add Reading"
+          submitIcon={MdAddCircleOutline}
+          submitDisabled={saving}
+          submitLoading={saving}
+          editWidthClass="w-[min(94vw,740px)]"
+          editMaxWidth={740}
+          onReset={() => {
+            setCurrentReadingErrors({});
+            setDailyReadings((current) =>
+              current.map((row) => ({
+                ...row,
+                currentReading: "",
+                consumption: 0,
+              })),
+            );
+          }}
         >
-          <div className="w-full space-y-4">
+          <form
+            id="st-energy-daily-add-form"
+            className="w-full space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleAddDailyReadings();
+            }}
+          >
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <TextField
                 label="Name"
@@ -721,34 +723,44 @@ const MaintainanceStEnergyReadingDaily = () => {
               </table>
             </div>
 
-            <div className="pt-1">
-              <motion.button
-                type="button"
-                onClick={handleAddDailyReadings}
-                disabled={saving}
-                whileHover={{
-                  scale: 1.035,
-                  y: -4,
-                  boxShadow: "0 18px 38px rgba(31, 63, 122, 0.38)",
-                }}
-                whileTap={{ scale: 0.97, y: 0 }}
-                transition={{ type: "spring", stiffness: 650, damping: 24 }}
-                className="w-full rounded-xl bg-primary py-3 text-base font-medium text-white shadow-[0_10px_20px_rgba(31,63,122,0.22)] transition-[filter] duration-150 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              >
-                    {saving ? "Saving..." : "Add Reading"}
-              </motion.button>
-            </div>
-          </div>
-        </DailyReadingModal>
+          </form>
+        </CommonManageModal>
       )}
 
       {modalMode === "edit" && (
-        <DailyReadingModal
+        <CommonManageModal
           open={modalOpen}
           onClose={closeModal}
           title="EDIT ST ENERGY READING - DAILY"
+          mode="edit"
+          headerIcon={HiOutlinePencilSquare}
+          sectionIcon={HiOutlinePencilSquare}
+          formSectionTitle="Reading Information"
+          formId="st-energy-daily-edit-form"
+          submitLabel="Save Changes"
+          submitIcon={MdOutlineSend}
+          submitDisabled={saving}
+          submitLoading={saving}
+          editWidthClass="w-[min(94vw,820px)]"
+          editMaxWidth={820}
+          onReset={() => {
+            if (!selectedReading) return;
+            reset({
+              meterNo: selectedReading.meterNo,
+              unitNo: selectedReading.unitNo,
+              previousReading: selectedReading.previousReading,
+              currentReading: selectedReading.currentReading,
+              date: selectedReading.date,
+              addedBy: selectedReading.addedBy,
+              hasPreviousReading: selectedReading.hasPreviousReading,
+            });
+          }}
         >
-          <form className="space-y-3.5" onSubmit={handleSubmit(handleAddOrUpdate)}>
+          <form
+            id="st-energy-daily-edit-form"
+            className="space-y-3.5"
+            onSubmit={handleSubmit(handleAddOrUpdate)}
+          >
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <Controller
                 name="addedBy"
@@ -864,30 +876,23 @@ const MaintainanceStEnergyReadingDaily = () => {
               />
             </div>
 
-            <div className="pt-1">
-              <motion.button
-                type="submit"
-                 disabled={saving}
-                whileHover={{ scale: 1.01, y: -1 }}
-                whileTap={{ scale: 0.99, y: 0 }}
-                transition={{ type: "spring", stiffness: 500, damping: 26 }}
-                className="w-full rounded-[4px] bg-primary py-[10px] text-[14px] font-medium text-white shadow-[0_10px_18px_rgba(31,63,122,0.18)] transition-[filter,box-shadow] duration-150 hover:brightness-110 hover:shadow-[0_14px_24px_rgba(31,63,122,0.26)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              >
-                {saving ? "Saving..." : "Save Changes"}
-              </motion.button>
-            </div>
           </form>
-        </DailyReadingModal>
+        </CommonManageModal>
       )}
 
-      <MuiModal
+      <CommonManageModal
         open={detailOpen}
         onClose={closeDetailModal}
         title="VIEW READING DETAILS"
+        mode="view"
+        headerIcon={MdOutlineRemoveRedEye}
+        sectionIcon={MdOutlineRemoveRedEye}
+        viewSectionTitle="Reading Information"
+        viewWidthClass="w-[min(94vw,620px)]"
+        viewHeightClass="h-auto max-h-[90vh]"
       >
         {selectedReading && (
-          <div className="px-2 py-2">
-            <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4">
               <DetalisFormatted title="Sr. No" detail={selectedReading.srNo ?? "-"} />
               <DetalisFormatted title="Unit No" detail={selectedReading.unitNo || "-"} />
               <DetalisFormatted title="Meter No" detail={selectedReading.meterNo || "-"} />
@@ -916,10 +921,9 @@ const MaintainanceStEnergyReadingDaily = () => {
                 title="Modified At"
                 detail={selectedReading.editedAt ? formatDateTime(selectedReading.editedAt) : "-"}
               />
-            </div>
           </div>
         )}
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

@@ -36,7 +36,17 @@ const TeamMemberDetails = () => {
   const isAdminMixBagSchedule = location.pathname.includes(
     "/admin-dashboard/mix-bag/team-members-schedule",
   );
-  const SchedulePageFrame = isAdminMixBagSchedule ? Fragment : PageFrame;
+  const isItMixBagSchedule = location.pathname
+    .toLowerCase()
+    .includes("/it-dashboard/mix-bag/team-members-schedule");
+  const isMaintenanceMixBagSchedule = location.pathname
+    .toLowerCase()
+    .includes("/maintenance-dashboard/mix-bag/team-members-schedule");
+  const usesModernScheduleCalendar =
+    isAdminMixBagSchedule ||
+    isItMixBagSchedule ||
+    isMaintenanceMixBagSchedule;
+  const SchedulePageFrame = usesModernScheduleCalendar ? Fragment : PageFrame;
   const passedData = location.state;
   useEffect(() => {
     queryClient.invalidateQueries({ queryKey: ["schedule"] });
@@ -300,9 +310,19 @@ const TeamMemberDetails = () => {
   const scheduleCalendar = isLoading || isFetching ? (
     <CalendarLoadingSkeleton label="team member schedule" />
   ) : (
-    <div className={`w-full h-full overflow-y-auto ${isAdminMixBagSchedule ? "admin-team-member-calendar meeting-calendar" : ""}`}>
+    <div
+      className={`w-full h-full overflow-y-auto ${
+        usesModernScheduleCalendar
+          ? "admin-team-member-calendar meeting-calendar"
+          : ""
+      }`}
+    >
       <FullCalendar
-        className={isAdminMixBagSchedule ? "admin-team-member-calendar__fullcalendar" : ""}
+        className={
+          usesModernScheduleCalendar
+            ? "admin-team-member-calendar__fullcalendar"
+            : ""
+        }
         allDayText="All Day"
         headerToolbar={{
           left: "today",
@@ -323,7 +343,7 @@ const TeamMemberDetails = () => {
   return (
     <div className="flex flex-col gap-4 bg-white p-4">
       <SchedulePageFrame>
-        {!isAdminMixBagSchedule && (
+        {!usesModernScheduleCalendar && (
           <div className="mb-4">
             <span className="text-title font-pmedium text-primary">
               {`${passedData?.name || "USER"} SCHEDULE`}
@@ -331,7 +351,7 @@ const TeamMemberDetails = () => {
           </div>
         )}
 
-        {isAdminMixBagSchedule ? (
+        {usesModernScheduleCalendar ? (
           <FormSection
             title="Calendar"
             icon={MdCalendarMonth}

@@ -294,6 +294,101 @@ button[data-export-action="true"] {
   padding: 12px;
   box-shadow: 0 3px 10px rgba(30, 61, 115, 0.09);
 }
+.standard-widget-table {
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(30, 61, 115, 0.09);
+}
+.standard-widget-table > div:first-child {
+  min-height: 66px;
+  border: 0 !important;
+  border-bottom: 1px solid #e5ebf3 !important;
+  border-radius: 0;
+  padding: 0 24px;
+}
+.standard-widget-table > div:last-child {
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+.standard-widget-table .table-toolbar {
+  margin-top: 0;
+  border-top: 0;
+  border-radius: 0;
+  padding: 16px 24px;
+}
+.standard-widget-table .table-toolbar:not([data-stacked="true"]) {
+  grid-template-columns: minmax(180px, 280px) minmax(0, 1fr) auto !important;
+}
+.standard-widget-table .table-toolbar:not([data-stacked="true"]) .table-toolbar-search {
+  grid-column: 1 !important;
+  width: 100%;
+  justify-self: start;
+}
+.standard-widget-table .table-toolbar:not([data-stacked="true"]) .table-toolbar-dates {
+  grid-column: 2 !important;
+  justify-self: center;
+}
+.standard-widget-table .table-toolbar:not([data-stacked="true"]) .table-toolbar-actions {
+  grid-column: 3 !important;
+  justify-self: end;
+}
+.standard-widget-table .ag-theme-quartz {
+  width: 100%;
+}
+@media (min-width: 1024px) {
+  .standard-widget-table--center-dates .table-toolbar:not([data-stacked="true"]) .table-toolbar-dates {
+    position: absolute;
+    left: 50%;
+    grid-column: auto !important;
+    justify-self: auto;
+    transform: translateX(-50%);
+  }
+}
+@media (min-width: 1280px) {
+  .standard-widget-table--single-line-header > div:first-child {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+  .standard-widget-table--single-line-header > div:first-child > div {
+    flex-flow: row nowrap;
+    gap: 12px;
+  }
+  .standard-widget-table--single-line-header > div:first-child > div > div:first-child {
+    flex: 0 1 auto;
+    min-width: 0;
+    align-items: flex-start;
+  }
+  .standard-widget-table--single-line-header > div:first-child > div > div:first-child > span {
+    white-space: nowrap;
+    text-align: left;
+    font-size: clamp(1.15rem, 1.45vw, 1.4rem);
+  }
+  .standard-widget-table--single-line-header > div:first-child > div > div:last-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-flow: row nowrap;
+    justify-content: flex-end;
+  }
+  .standard-widget-table--single-line-header > div:first-child > div > div:last-child > div {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .standard-widget-table--single-line-header > div:first-child > div > div:last-child > div > span > div {
+    padding-right: 10px;
+    padding-left: 10px;
+    white-space: nowrap;
+    font-size: clamp(0.7rem, 0.82vw, 0.875rem);
+  }
+  .standard-widget-table--single-line-header .table-toolbar:not([data-stacked="true"]) .table-toolbar-dates {
+    position: absolute;
+    left: 50%;
+    grid-column: auto !important;
+    justify-self: auto;
+    transform: translateX(-50%);
+  }
+}
 .meeting-table-card:not(.meeting-table-card--no-toolbar)::before {
   content: "";
   position: absolute;
@@ -403,6 +498,29 @@ button[data-export-action="true"] {
 }
 .meeting-table-card .table-toolbar-search .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline,
 .meeting-table-card .table-toolbar-actions > .MuiFormControl-root .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: #0a2472;
+}
+.standard-table-controls .table-toolbar-search .MuiOutlinedInput-root,
+.standard-table-controls .table-toolbar-actions > .MuiFormControl-root .MuiOutlinedInput-root {
+  min-height: 38px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+.standard-table-controls .table-toolbar-actions > .MuiFormControl-root {
+  border-radius: 12px;
+  background: transparent !important;
+}
+.standard-table-controls .table-toolbar-search .MuiOutlinedInput-notchedOutline,
+.standard-table-controls .table-toolbar-actions > .MuiFormControl-root .MuiOutlinedInput-notchedOutline {
+  border-color: #e2e8f0;
+}
+.standard-table-controls .table-toolbar-search .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline,
+.standard-table-controls .table-toolbar-actions > .MuiFormControl-root .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
+  border-color: #cbd5e1;
+}
+.standard-table-controls .table-toolbar-search .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline,
+.standard-table-controls .table-toolbar-actions > .MuiFormControl-root .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
   border-color: #0a2472;
 }
 .meeting-table-card .table-toolbar-actions > button,

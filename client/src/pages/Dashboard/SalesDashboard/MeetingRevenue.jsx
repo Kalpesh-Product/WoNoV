@@ -7,13 +7,19 @@ import { useMemo, useState } from "react";
 import { inrFormat } from "../../../utils/currencyFormat";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
-import { Chip, MenuItem, TextField } from "@mui/material";
+import { MenuItem, TextField } from "@mui/material";
 import SalesDashboardPageSkeleton from "./SalesDashboardPageSkeleton";
 import WidgetTable from "../../../components/Tables/WidgetTable";
 import StatusChip from "../../../components/StatusChip";
 import FyBarGraph from "../../../components/graphs/FyBarGraph";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
-import MuiModal from "../../../components/MuiModal";
+import {
+  MdInfoOutline,
+  MdMeetingRoom,
+  MdOutlineRemoveRedEye,
+  MdPayments,
+  MdReceiptLong,
+  MdSave,
+} from "react-icons/md";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import MeetingTimeDetails from "../../../components/MeetingTimeDetails";
 import { formatMeetingDateRange } from "../../../utils/formatMeetingDateRange";
@@ -26,6 +32,8 @@ import {
   isDayPassRevenue,
   isPaidDayPassRevenue,
 } from "../../../utils/dayPassRevenue";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../components/Forms/FormLayout";
 
 const BiznestHeaderLogo = () => (
   <span
@@ -86,6 +94,15 @@ const getNormalizedPaymentStatus = (status) =>
   String(status || "")
     .trim()
     .toLowerCase();
+
+const MEETING_INVOICE_FILTERS = [
+  { label: "All", value: "all" },
+  { label: "Paid", value: "paid" },
+  { label: "Unpaid", value: "unpaid" },
+  { label: "Verified", value: "verified" },
+  { label: "Upload Invoice", value: "upload invoice" },
+  { label: "Pending", value: "pending" },
+];
 
 const getNumericAmount = (value) =>
   parseFloat(String(value || "0").replace(/,/g, "")) || 0;
@@ -576,6 +593,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
   const [editingRevenue, setEditingRevenue] = useState(null);
   const [invoiceFile, setInvoiceFile] = useState(null);
   const [financeStatus, setFinanceStatus] = useState("Pending");
+  const [invoiceStatusFilter, setInvoiceStatusFilter] = useState("all");
   const [adminPaidTaxable, setAdminPaidTaxable] = useState(0);
  // const [financeStatus, setFinanceStatus] = useState("Upload Invoice");
 
@@ -699,6 +717,16 @@ const DayPassInvoiceFields = ({ revenue }) => {
     : selectedRevenueData.filter(
         (item) => item?.source !== "day-pass" || isPaidRow(item),
       );
+  const filteredVisibleRevenueData =
+    !showChart && invoiceStatusFilter !== "all"
+      ? visibleRevenueData.filter((item) => {
+          if (invoiceStatusFilter === "paid" || invoiceStatusFilter === "unpaid") {
+            return item.normalizedStatus === invoiceStatusFilter;
+          }
+
+          return (item.normalizedFinanceStatus || "pending") === invoiceStatusFilter;
+        })
+      : visibleRevenueData;
   const updateInvoice = useMutation({
     mutationFn: async () => {
       const formData = new FormData();
@@ -1221,33 +1249,27 @@ const DayPassInvoiceFields = ({ revenue }) => {
           )}
 
           {!graphOnly && <WidgetTable
-            data={visibleRevenueData}
-            summaryContent={
-              !showChart ? (
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  <Chip
-                    label={`ADMIN PAID : INR ${inrFormat(adminPaidTaxable)}`}
-                    sx={{
-                      backgroundColor: "#d8f0df",
-                      color: "#16784d",
-                      border: "1px solid #a9ddba",
-                      fontWeight: 800,
-                      fontSize: "0.84rem",
-                      height: "36px",
-                      borderRadius: "8px",
-                      px: 1.15,
-                      "& .MuiChip-label": {
-                        px: 0.9,
-                        fontWeight: 800,
-                      },
-                    }}
-                  />
-                </div>
-              ) : null
+            standardTableStyle={!showChart}
+            singleLineHeader={!showChart}
+            toolbarTabs={!showChart ? MEETING_INVOICE_FILTERS : []}
+            activeToolbarTab={invoiceStatusFilter}
+            onToolbarTabChange={setInvoiceStatusFilter}
+            data={filteredVisibleRevenueData}
+            trailingSummaryChips={
+              !showChart
+                ? [
+                    {
+                      title: "Admin Paid",
+                      value: `INR ${inrFormat(adminPaidTaxable)}`,
+                      variant: "green",
+                    },
+                  ]
+                : []
             }
             headerActions={!showChart ? (
               <PrimaryButton
-                title="Manage Meeting"
+                title={revenueKind === "day-pass" ? "Manage Day Pass" : "Manage Meeting"}
+                variant="toolbar"
                 handleSubmit={() =>
                   navigate(
                     `/app/dashboard/finance-dashboard/mix-bag/manage-meetings/${revenueKind === "day-pass" ? "day-pass" : "external-clients"}`,
@@ -1465,21 +1487,33 @@ const DayPassInvoiceFields = ({ revenue }) => {
               },
             ]}
           />}
-          <MuiModal
-           // title="Meeting Revenue Details" 
+          <CommonManageModal
             title={selectedRevenue?.source === "day-pass" ? "Visitor Revenue Detail" :
               selectedRevenue?.meetingIds?.length ? "Meeting Credit Payment" : "Meeting Revenue Details"}
             open={Boolean(selectedRevenue)}
             onClose={() => setSelectedRevenue(null)}
-             widthClass={selectedRevenue?.meetingIds?.length ? "w-[94vw] max-w-[1050px]" : undefined}
+            mode="view"
+            headerIcon={MdReceiptLong}
+            viewWidthClass={
+              selectedRevenue?.meetingIds?.length
+                ? "w-[min(94vw,1050px)]"
+                : "w-[min(94vw,680px)]"
+            }
+            viewHeightClass="h-auto max-h-[90vh]"
           >
             {selectedRevenue && (selectedRevenue.source === "day-pass" ? (
               <DayPassRevenueDetails revenue={selectedRevenue} />
             ) : selectedRevenue.meetingIds?.length ? (
               <MeetingCreditPaymentDetails key={selectedRevenue.id} revenue={selectedRevenue} />
             ) : (
-              <div className="grid grid-cols-1 gap-4 w-full">
-                <div className="font-bold text-lg">Basic Info</div>
+              <div className="flex w-full flex-col gap-4">
+                <FormSection
+                  title="Basic Information"
+                  icon={MdInfoOutline}
+                  fullWidth
+                  bodyClassName="!block !p-4"
+                >
+                  <div className="flex flex-col gap-2">
                 <DetalisFormatted
                   title="Title"
                   detail={selectedRevenue.meetingTitle || "N/A"}
@@ -1529,7 +1563,15 @@ const DayPassInvoiceFields = ({ revenue }) => {
                   title="Client"
                   detail={selectedRevenue.clientName || "N/A"}
                 />
-                <div className="font-bold text-lg pt-4">Venue Details</div>
+                  </div>
+                </FormSection>
+                <FormSection
+                  title="Venue Details"
+                  icon={MdMeetingRoom}
+                  fullWidth
+                  bodyClassName="!block !p-4"
+                >
+                  <div className="flex flex-col gap-2">
                 <DetalisFormatted
                   title="Room"
                   detail={selectedRevenue.meetingRoomName || "N/A"}
@@ -1546,19 +1588,60 @@ const DayPassInvoiceFields = ({ revenue }) => {
                   title="Housekeeping Status"
                   detail={selectedRevenue.meetingHousekeepingStatus || "N/A"}
                 />
-                <MeetingPaymentDetails revenue={selectedRevenue} />
+                  </div>
+                </FormSection>
+                <FormSection
+                  title="Payment Details"
+                  icon={MdPayments}
+                  fullWidth
+                  bodyClassName="!block !p-4"
+                >
+                  <div className="flex flex-col gap-2">
+                    <MeetingPaymentDetails
+                      revenue={selectedRevenue}
+                      showFinanceDetails={false}
+                      showSectionHeadings={false}
+                    />
+                  </div>
+                </FormSection>
+                <FormSection
+                  title="Finance Invoice Details"
+                  icon={MdReceiptLong}
+                  fullWidth
+                  bodyClassName="!block !p-4"
+                >
+                  <div className="flex flex-col gap-2">
+                    <MeetingPaymentDetails
+                      revenue={selectedRevenue}
+                      showPaymentDetails={false}
+                      showSectionHeadings={false}
+                    />
+                  </div>
+                </FormSection>
               </div>
             ))}
-          </MuiModal>
-          <MuiModal
-         // title="Edit Meeting Invoice"
-          title={editingRevenue?.source === "day-pass" ? "Edit Visitor Invoice" : "Edit Meeting Invoice"}
+          </CommonManageModal>
+          <CommonManageModal
+            title={editingRevenue?.source === "day-pass" ? "Edit Visitor Invoice" : "Edit Meeting Invoice"}
             open={Boolean(editingRevenue)}
             onClose={() => setEditingRevenue(null)}
-            widthClassName="w-[94vw] max-w-[920px]"
+            mode="edit"
+            headerIcon={MdReceiptLong}
+            sectionIcon={MdReceiptLong}
+            formSectionTitle="Invoice Information"
+            formId="edit-meeting-invoice-form"
+            submitLabel="Update Invoice"
+            submitIcon={MdSave}
+            submitDisabled={isUpdateDisabled}
+            submitLoading={updateInvoice.isPending}
+            onReset={() => openEditModal(editingRevenue)}
+            editWidthClass="w-[min(94vw,700px)]"
+            editMaxWidth={700}
+            footerAlignWithContent
           >
             {editingRevenue && (
               <form
+                id="edit-meeting-invoice-form"
                 className="grid grid-cols-1 gap-4"
                 onSubmit={(event) => {
                   event.preventDefault();
@@ -1780,17 +1863,9 @@ const DayPassInvoiceFields = ({ revenue }) => {
                   </p>
                 )}
 
-                <PrimaryButton
-                  type="submit"
-                  title="Update Invoice"
-                  className="w-full py-3 text-[15px]"
-                  disabled={isUpdateDisabled}
-                  isLoading={updateInvoice.isPending}
-                >
-                </PrimaryButton>
               </form>
             )}
-          </MuiModal>
+          </CommonManageModal>
         </>
       )}
     </div>

@@ -12,7 +12,7 @@ import { DateRange } from "react-date-range";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import DetalisFormatted from "../../components/DetalisFormatted";
-import { HiOutlinePencilSquare } from "react-icons/hi2";
+import { HiOutlinePencilSquare, HiPencilSquare } from "react-icons/hi2";
 import { MdOutlineRemoveRedEye, MdOutlineSend } from "react-icons/md";
 import humanDate from "../../utils/humanDateForamt";
 import { queryClient } from "../../main";
@@ -27,6 +27,17 @@ const TeamMembersSchedule = () => {
   const isAdminMixBagSchedule = location.pathname.includes(
     "/admin-dashboard/mix-bag/team-members-schedule",
   );
+  const isItMixBagSchedule = location.pathname
+    .toLowerCase()
+    .includes("/it-dashboard/mix-bag/team-members-schedule");
+  const isMaintenanceMixBagSchedule = location.pathname
+    .toLowerCase()
+    .includes("/maintenance-dashboard/mix-bag/team-members-schedule");
+  const usesModernScheduleTable =
+    isAdminMixBagSchedule ||
+    isItMixBagSchedule ||
+    isMaintenanceMixBagSchedule;
+  const usesCompactScheduleEdit = usesModernScheduleTable;
   const axios = useAxiosPrivate();
   const { auth } = useAuth();
   const [modalMode, setModalMode] = useState("add");
@@ -405,7 +416,7 @@ const TeamMembersSchedule = () => {
             onClick={() => handleEditUser(params.data)}
             className="text-subtitle hover:bg-gray-300 rounded-full cursor-pointer p-1"
           >
-            <HiOutlinePencilSquare />
+            <HiPencilSquare size={24} />
           </span>
         </div>
       ),
@@ -533,28 +544,43 @@ const TeamMembersSchedule = () => {
     <AgTable
       loading={isUnitAssignees || isUnitsPending}
       search
-      containerClassName={isAdminMixBagSchedule ? "meeting-reports-table book-meetings-table" : ""}
-      searchAlignment={isAdminMixBagSchedule ? "left" : "right"}
-      titleDivider={isAdminMixBagSchedule}
-      tableTitle={isAdminMixBagSchedule ? "Team Members Schedule" : "Weekly Rotation Schedule"}
+      containerClassName={
+        usesModernScheduleTable
+          ? "meeting-reports-table book-meetings-table"
+          : ""
+      }
+      searchAlignment={usesModernScheduleTable ? "left" : "right"}
+      titleDivider={usesModernScheduleTable}
+      tableTitle={
+        usesModernScheduleTable
+          ? "Team Members Schedule"
+          : "Weekly Rotation Schedule"
+      }
       buttonTitle="Assign Member"
-      buttonIcon={isAdminMixBagSchedule ? Add : undefined}
-      exportData={isAdminMixBagSchedule}
-      exportButtonVariant={isAdminMixBagSchedule ? "light" : "primary"}
+      buttonIcon={usesModernScheduleTable ? Add : undefined}
+      exportData={usesModernScheduleTable}
+      exportButtonVariant={usesModernScheduleTable ? "light" : "primary"}
       data={unitsData}
       columns={unitColumns}
       handleClick={handleAddUser}
     />
   );
 
-  const ScheduleModal = isAdminMixBagSchedule ? CommonManageModal : MuiModal;
+  const scheduleFormPrefix = isItMixBagSchedule
+    ? "it"
+    : isMaintenanceMixBagSchedule
+      ? "maintenance"
+      : "admin";
+  const scheduleAddFormId = `${scheduleFormPrefix}-team-schedule-add-form`;
+  const scheduleEditFormId = `${scheduleFormPrefix}-team-schedule-edit-form`;
+  const ScheduleModal = usesModernScheduleTable ? CommonManageModal : MuiModal;
   const scheduleModalTitle =
     modalMode === "add"
       ? "Assign Weekly Schedule"
       : modalMode === "view"
         ? "Schedule Details"
         : "Assign Primary Unit";
-  const scheduleModalProps = isAdminMixBagSchedule
+  const scheduleModalProps = usesModernScheduleTable
     ? {
         open: isModalOpen,
         onClose: () => setIsModalOpen(false),
@@ -564,7 +590,8 @@ const TeamMembersSchedule = () => {
         viewSectionTitle: "Schedule Information",
         formSectionTitle:
           modalMode === "add" ? "Assign Weekly Schedule" : "Assign Primary Unit",
-        formId: modalMode === "add" ? "admin-team-schedule-add-form" : "admin-team-schedule-edit-form",
+        formId:
+          modalMode === "add" ? scheduleAddFormId : scheduleEditFormId,
         submitLabel: "Submit",
         submitIcon: MdOutlineSend,
         submitDisabled: modalMode === "add" ? isAssignMemberPending : isAssignPrimary,
@@ -587,18 +614,28 @@ const TeamMembersSchedule = () => {
 
   return (
     <div className="p-4">
-      {isAdminMixBagSchedule ? scheduleTable : <PageFrame>{scheduleTable}</PageFrame>}
+      {usesModernScheduleTable ? (
+        scheduleTable
+      ) : (
+        <PageFrame>{scheduleTable}</PageFrame>
+      )}
 
       <ScheduleModal {...scheduleModalProps}>
         {modalMode === "add" && (
           <div>
             <form
-              id={isAdminMixBagSchedule ? "admin-team-schedule-add-form" : undefined}
+              id={usesModernScheduleTable ? scheduleAddFormId : undefined}
               onSubmit={handleSubmit(handleFormSubmit)}
               className="flex flex-col gap-4"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="col-span-2">
+              <div
+                className={`grid grid-cols-1 gap-4 ${
+                  usesModernScheduleTable
+                    ? "sm:grid-cols-2"
+                    : "lg:grid-cols-2"
+                }`}
+              >
+                <div className={usesModernScheduleTable ? "min-w-0" : "lg:col-span-2"}>
                   <Controller
                     name="location"
                     rules={{ required: "Unit is required" }}
@@ -629,7 +666,7 @@ const TeamMembersSchedule = () => {
                     )}
                   />
                 </div>
-                <div className="col-span-2">
+                <div className={usesModernScheduleTable ? "min-w-0" : "lg:col-span-2"}>
                   <Controller
                     name="employee"
                     rules={{ required: "Select a Member" }}
@@ -660,7 +697,11 @@ const TeamMembersSchedule = () => {
                     )}
                   />
                 </div>
-                <div className="col-span-2 w-full ">
+                <div
+                  className={`w-full ${
+                    usesModernScheduleTable ? "sm:col-span-2" : "lg:col-span-2"
+                  }`}
+                >
                   {/* Show already scheduled ranges as compact badges */}
 
                   {/* Actual DateRange calendar */}
@@ -747,7 +788,7 @@ const TeamMembersSchedule = () => {
                   )}
                 </div>
               </div>
-              {!isAdminMixBagSchedule && (
+              {!usesModernScheduleTable && (
                 <div className=" w-full">
                   <PrimaryButton
                     title="Submit"
@@ -868,9 +909,11 @@ const TeamMembersSchedule = () => {
         {modalMode === "edit" && selectedUser && (
           <>
             <form
-              id={isAdminMixBagSchedule ? "admin-team-schedule-edit-form" : undefined}
+              id={usesModernScheduleTable ? scheduleEditFormId : undefined}
               onSubmit={handleAddPrimary(onSubmit)}
-              className="grid grid-cols-1 gap-4"
+              className={`grid grid-cols-1 gap-4 ${
+                usesCompactScheduleEdit ? "sm:grid-cols-2" : ""
+              }`}
             >
               <Controller
                 name="location"
@@ -882,6 +925,7 @@ const TeamMembersSchedule = () => {
                     value={field.value}
                     disabled
                     label="Select Location"
+                    fullWidth
                   />
                 )}
               />
@@ -895,6 +939,7 @@ const TeamMembersSchedule = () => {
                     label="Select Unit"
                     disabled
                     value={field.value}
+                    fullWidth
                     onChange={(event) => field.onChange(event.target.value)}
                   >
                     <MenuItem value="">Select Unit</MenuItem>
@@ -914,37 +959,39 @@ const TeamMembersSchedule = () => {
                 )}
               />
 
-              <Controller
-                name="employee"
-                rules={{ required: "Select a Member" }}
-                control={primaryControl}
-                render={({ field }) => (
-                  <TextField
-                    {...field}
-                    label="Select Member"
-                    fullWidth
-                    size="small"
-                    select
-                    error={!!errors.employee}
-                    helperText={errors.employee?.message}
-                  >
-                    <MenuItem value="" disabled>
-                      Select a Member
-                    </MenuItem>
-                    {!isEmployeesLoading ? (
-                      employees.map((item) => (
-                        <MenuItem key={item._id} value={item._id}>
-                          {item.firstName} {item.lastName}
-                        </MenuItem>
-                      ))
-                    ) : (
-                      <AdminLoadingSkeleton variant="option" />
-                    )}
-                  </TextField>
-                )}
-              />
+              <div className={usesCompactScheduleEdit ? "sm:col-span-2" : ""}>
+                <Controller
+                  name="employee"
+                  rules={{ required: "Select a Member" }}
+                  control={primaryControl}
+                  render={({ field }) => (
+                    <TextField
+                      {...field}
+                      label="Select Member"
+                      fullWidth
+                      size="small"
+                      select
+                      error={!!errors.employee}
+                      helperText={errors.employee?.message}
+                    >
+                      <MenuItem value="" disabled>
+                        Select a Member
+                      </MenuItem>
+                      {!isEmployeesLoading ? (
+                        employees.map((item) => (
+                          <MenuItem key={item._id} value={item._id}>
+                            {item.firstName} {item.lastName}
+                          </MenuItem>
+                        ))
+                      ) : (
+                        <AdminLoadingSkeleton variant="option" />
+                      )}
+                    </TextField>
+                  )}
+                />
+              </div>
 
-              {!isAdminMixBagSchedule && (
+              {!usesModernScheduleTable && (
                 <PrimaryButton
                   type={"submit"}
                   title={"Submit"}

@@ -54,11 +54,18 @@ const WidgetTable = ({
   totalTitle,
   summaryChipVariant,
   greenChipClassName,
+  trailingSummaryChips = [],
   preserveCurrentMonthRange = false,
   showCalendarWhenEmpty = true,
   getMissingRangeData,
   getVisibleColumns,
   loading = false,
+  standardTableStyle = false,
+  singleLineHeader = false,
+  centerDateControls = false,
+  toolbarTabs = [],
+  activeToolbarTab,
+  onToolbarTabChange,
 }) => {
   const agGridRef = useRef(null);
   const [exportTable, setExportTable] = useState(false);
@@ -451,7 +458,13 @@ const WidgetTable = ({
       {/* Header */}
 
       <WidgetSection
+        className={[
+          standardTableStyle ? "standard-widget-table" : "",
+          singleLineHeader ? "standard-widget-table--single-line-header" : "",
+          centerDateControls ? "standard-widget-table--center-dates" : "",
+        ].filter(Boolean).join(" ")}
         border={border}
+        flushBody={standardTableStyle}
         title={tableTitle}
         TitleAmount={resolveSummaryValue(
           titleAmountOverride,
@@ -465,17 +478,28 @@ const WidgetTable = ({
         totalTitle={totalTitle}
         summaryChipVariant={summaryChipVariant}
         greenChipClassName={greenChipClassName}
+        trailingSummaryChips={trailingSummaryChips}
       >
         <>
           <AgTable
+              containerClassName={standardTableStyle ? "meeting-reports-table book-meetings-table" : ""}
+              useMeetingTableCard={!standardTableStyle}
+              standardToolbarStyle={standardTableStyle}
+              searchAlignment={standardTableStyle ? "left" : "right"}
+              compactToolbar={standardTableStyle}
+              toolbarTabs={toolbarTabs}
+              activeToolbarTab={activeToolbarTab}
+              onToolbarTabChange={onToolbarTabChange}
               toolbarDateControls={dateControls}
               toolbarActions={toolbarButtons}
               summaryContent={summaryContent}
-              exportAction={exportControls}
+              exportAction={standardTableStyle && exportAction === undefined ? undefined : exportControls}
               key={key}
               enableCheckbox={checkbox}
               tableRef={agGridRef}
-              exportData={exportTable}
+              exportData={standardTableStyle ? exportData : exportTable}
+              exportButtonVariant={standardTableStyle ? "light" : "primary"}
+              processExportCell={processExportCell}
               dropdownColumns={dropdownColumns}
               checkAll={checkAll}
               tableTitle={tableTitle}

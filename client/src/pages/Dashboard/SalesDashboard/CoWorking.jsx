@@ -4,7 +4,14 @@ import {
   TextField,
 } from "@mui/material";
 import SalesDashboardPageSkeleton from "./SalesDashboardPageSkeleton";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import {
+  MdBusiness,
+  MdDateRange,
+  MdOutlineRemoveRedEye,
+  MdPayments,
+  MdReceiptLong,
+  MdSave,
+} from "react-icons/md";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -17,15 +24,21 @@ import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import WidgetTable from "../../../components/Tables/WidgetTable";
 import StatusChip from "../../../components/StatusChip";
 import FyBarGraph from "../../../components/graphs/FyBarGraph";
-import MuiModal from "../../../components/MuiModal";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import UploadFileInput from "../../../components/UploadFileInput";
-import PrimaryButton from "../../../components/PrimaryButton";
 import ThreeDotMenu from "../../../components/ThreeDotMenu";
 import { queryClient } from "../../../main";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../components/Forms/FormLayout";
 
 const getNormalizedRentStatus = (status) =>
   String(status || "").trim().toLowerCase();
+
+const INVOICE_STATUS_FILTERS = [
+  { label: "All", value: "all" },
+  { label: "Paid", value: "paid" },
+  { label: "Unpaid", value: "unpaid" },
+];
 
 const getNumericAmount = (value) =>
   parseFloat(String(value || "0").replace(/,/g, "")) || 0;
@@ -300,6 +313,7 @@ const getUnpaidInvoiceRowsForMonth = (
 // const CoWorking = () => {
   // const CoWorking = ({ showChart = true }) => {
 const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSegment = "all" }) => {
+  const [invoiceStatusFilter, setInvoiceStatusFilter] = useState("all");
   const axios = useAxiosPrivate();
   const [viewRow, setViewRow] = useState(null);
   const [editRow, setEditRow] = useState(null);
@@ -567,7 +581,12 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
 
       return isActiveClient;
     });
-  const flattenedRevenueData = baseRevenueData;
+  const flattenedRevenueData =
+    showInvoiceProjections && invoiceStatusFilter !== "all"
+      ? baseRevenueData.filter(
+          (row) => row.normalizedRentStatus === invoiceStatusFilter,
+        )
+      : baseRevenueData;
 
   return (
     <div className="flex flex-col gap-4">
@@ -598,6 +617,10 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
 
       {!isCoWorkingLoading ? (
         <WidgetTable
+          standardTableStyle={showInvoiceProjections}
+          toolbarTabs={showInvoiceProjections ? INVOICE_STATUS_FILTERS : []}
+          activeToolbarTab={invoiceStatusFilter}
+          onToolbarTabChange={setInvoiceStatusFilter}
           data={flattenedRevenueData}
           dateColumn={"rentDate"}
           exportData
@@ -637,7 +660,7 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
          preserveCurrentMonthRange={showInvoiceProjections}
           showCalendarWhenEmpty
           getMissingRangeData={
-            showInvoiceProjections
+            showInvoiceProjections && invoiceStatusFilter !== "paid"
               // ? (selectedDate) =>
               //     getUnpaidInvoiceRowsForMonth(baseRevenueData, selectedDate)
                ? (selectedDate, existingMonthRows) =>
@@ -787,16 +810,23 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
       )}
 
       {viewRow && (
-        <MuiModal
+        <CommonManageModal
           open
           onClose={() => setViewRow(null)}
-          // title={viewRow.clientName || "View Invoice Details"}
-            title="View Invoice Details"
+          title="Invoice Details"
+          mode="view"
+          headerIcon={MdReceiptLong}
+          viewWidthClass="w-[min(94vw,620px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
         >
-          <div className="grid grid-cols-1 gap-6">
-            <div>
-              <div className="text-subtitle font-pmedium mb-4">Client Info</div>
-              <div className="grid grid-cols-1 gap-2 mt-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <FormSection
+              title="Client Information"
+              icon={MdBusiness}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
                 <DetalisFormatted title="Client Name" detail={viewRow.clientName || "-"} />
                 <DetalisFormatted
                   title="Client Invoice Name"
@@ -804,11 +834,15 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
                 />
                 <DetalisFormatted title="Channel" detail={viewRow.channel || "-"} />
               </div>
-            </div>
+            </FormSection>
 
-            <div>
-              <div className="text-subtitle font-pmedium mb-4">Financials</div>
-              <div className="grid grid-cols-1 gap-2 mt-2">
+            <FormSection
+              title="Financial Information"
+              icon={MdPayments}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
                 <DetalisFormatted title="No. of Desks" detail={viewRow.noOfDesks ?? "-"} />
                 <DetalisFormatted title="Desk Rate" detail={`INR ${inrFormat(normalizeAmount(viewRow.deskRate))}`} />
                 <DetalisFormatted title="Revenue" detail={`INR ${inrFormat(normalizeAmount(viewRow.revenue))}`} />
@@ -816,11 +850,15 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
                 <DetalisFormatted title="Billing Frequency" detail={viewRow.billingFrequency || "-"} />
                 <DetalisFormatted title="Client Type" detail={viewRow.clientType || "-"} />
               </div>
-            </div>
+            </FormSection>
 
-            <div>
-              <div className="text-subtitle font-pmedium mb-4">Rental Terms</div>
-              <div className="grid grid-cols-1 gap-2 mt-2">
+            <FormSection
+              title="Rental Terms"
+              icon={MdDateRange}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
                 <DetalisFormatted
                   title="Rent Date"
                   detail={viewRow.rentDate ? dayjs(viewRow.rentDate).format("DD-MM-YYYY") : "-"}
@@ -836,11 +874,16 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
                   detail={viewRow.pastDueDate ? dayjs(viewRow.pastDueDate).format("DD-MM-YYYY") : "-"}
                 />
               </div>
-            </div>
+            </FormSection>
 
-            <div>
-              <div className="text-subtitle font-pmedium mb-4">Finance Invoice Details</div>
-              <div className="grid grid-cols-1 gap-2 mt-2">
+            <FormSection
+              title="Finance Invoice Details"
+              icon={MdReceiptLong}
+              fullWidth
+              className="md:col-span-2"
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
                 <DetalisFormatted
                   title="Invoice Link"
                   detail={
@@ -871,19 +914,33 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
                   detail={viewRow.invoiceUploadedByName || "-"}
                 />
               </div>
-            </div>
+            </FormSection>
           </div>
-        </MuiModal>
+        </CommonManageModal>
       )}
 {editRow && (
-  <MuiModal
+  <CommonManageModal
     open
     onClose={() => setEditRow(null)}
     title="Edit Invoice"
+    mode="edit"
+    headerIcon={MdReceiptLong}
+    sectionIcon={MdReceiptLong}
+    formSectionTitle="Invoice Information"
+    formId="edit-coworking-invoice-form"
+    submitLabel="Update Invoice"
+    submitIcon={MdSave}
+    submitDisabled={isSavingInvoice}
+    submitLoading={isSavingInvoice}
+    onReset={() => openEdit(editRow)}
+    editWidthClass="w-[min(94vw,700px)]"
+    editMaxWidth={700}
+    footerAlignWithContent
   >
     <form
+      id="edit-coworking-invoice-form"
       onSubmit={handleSubmit((values) => saveInvoice(values))}
-      className="grid grid-cols-2 gap-4"
+      className="grid grid-cols-1 gap-4 md:grid-cols-2"
     >
       <Controller
         name="clients"
@@ -1002,7 +1059,7 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
         name="invoiceFile"
         control={control}
         render={({ field }) => (
-          <div className="col-span-2">
+          <div className="md:col-span-2">
             <UploadFileInput
               value={field.value}
               onChange={field.onChange}
@@ -1011,18 +1068,8 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
           </div>
         )}
       />
-
-      <div className="col-span-2">
-        <PrimaryButton
-          type="submit"
-          title="Update Invoice"
-          disabled={isSavingInvoice}
-          isLoading={isSavingInvoice}
-          className="w-full"
-        />
-      </div>
     </form>
-  </MuiModal>
+  </CommonManageModal>
 )}
     </div>
   );

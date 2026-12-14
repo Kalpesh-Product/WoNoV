@@ -18,8 +18,10 @@ const PrimaryButton = ({
   iconColor,
   style,
   titleStyle,
+  variant = "primary",
   isLoading, // New prop for showing the spinner
 }) => {
+  const isToolbarVariant = variant === "toolbar";
 
   return (
     <motion.button
@@ -31,10 +33,14 @@ const PrimaryButton = ({
       type={type}
       form={form}
       className={` flex items-center justify-center gap-2 ${
-        disabled || isLoading ? "bg-gray-400 cursor-not-allowed" : "bg-primary"
-      } motion-preset-slide-up-sm text-white rounded-md ${
+        disabled || isLoading
+          ? "bg-gray-400 cursor-not-allowed text-white"
+          : isToolbarVariant
+            ? "min-h-[38px] border border-[#1E3D73] bg-[#1E3D73] text-white shadow-[0_1px_3px_rgba(15,23,42,0.16)] hover:border-[#16345f] hover:bg-[#16345f]"
+            : "bg-primary text-white"
+      } motion-preset-slide-up-sm ${isToolbarVariant ? "rounded-xl" : "rounded-md"} ${
         fontSize ? fontSize : "text-content leading-5"
-      } ${externalStyles} ${padding ? padding : "px-8 py-2"} ${className}`}
+      } ${externalStyles} ${padding ? padding : isToolbarVariant ? "px-4 py-2" : "px-8 py-2"} ${className}`}
       style={style}
       onClick={handleSubmit}>
       {Icon && iconPosition !== "end" ? <Icon aria-hidden="true" style={iconSize || iconColor ? { ...(iconSize ? { fontSize: iconSize } : {}), ...(iconColor ? { color: iconColor } : {}) } : undefined} /> : null}

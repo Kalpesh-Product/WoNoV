@@ -5,7 +5,15 @@ import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { useQuery } from "@tanstack/react-query";
 import { IconButton, MenuItem, TextField } from "@mui/material";
 import SalesDashboardPageSkeleton from "./SalesDashboardPageSkeleton";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import {
+  MdAdd,
+  MdBusiness,
+  MdDateRange,
+  MdOutlineRemoveRedEye,
+  MdPayments,
+  MdReceiptLong,
+  MdSave,
+} from "react-icons/md";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { useMutation } from "@tanstack/react-query";
 import dayjs from "dayjs";
@@ -13,15 +21,22 @@ import { toast } from "sonner";
 import WidgetTable from "../../../components/Tables/WidgetTable";
 import StatusChip from "../../../components/StatusChip";
 import FyBarGraph from "../../../components/graphs/FyBarGraph";
-import MuiModal from "../../../components/MuiModal";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import UploadFileInput from "../../../components/UploadFileInput";
 import PrimaryButton from "../../../components/PrimaryButton";
 import ThreeDotMenu from "../../../components/ThreeDotMenu";
 import { queryClient } from "../../../main";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../components/Forms/FormLayout";
 
 const VIRTUAL_OFFICE_MONTHLY_PROJECTION = 500000;
 const VIRTUAL_OFFICE_MONTHLY_CLIENT_PROJECTION = 35;
+
+const VIRTUAL_OFFICE_INVOICE_FILTERS = [
+  { label: "All", value: "all" },
+  { label: "Paid", value: "paid" },
+  { label: "Unpaid", value: "unpaid" },
+];
 
 const BiznestHeaderLogo = () => (
   <span
@@ -208,6 +223,7 @@ const getUserDisplayName = (user) => {
   const [viewRow, setViewRow] = useState(null);
   const [editRow, setEditRow] = useState(null);
   const [addRow, setAddRow] = useState(false);
+  const [invoiceStatusFilter, setInvoiceStatusFilter] = useState("all");
   const [addedRevenueIds, setAddedRevenueIds] = useState([]);
  const { control, handleSubmit, reset, watch } = useForm();
   const {
@@ -681,6 +697,15 @@ const getUserDisplayName = (user) => {
           : item.isHistoricalBilling === true || item.normalizedStatus === "paid",
       ),
     [addedRevenueIds, showInvoiceProjections, tableData],
+  );
+  const filteredVisibleTableData = useMemo(
+    () =>
+      showInvoiceProjections && invoiceStatusFilter !== "all"
+        ? visibleTableData.filter(
+            (item) => item.normalizedStatus === invoiceStatusFilter,
+          )
+        : visibleTableData,
+    [invoiceStatusFilter, showInvoiceProjections, visibleTableData],
   );
 
   const graphData = useMemo(
@@ -1445,12 +1470,17 @@ const getUserDisplayName = (user) => {
 
       {!isLoadingVirtualOfficeRevenue ? (
         <WidgetTable
+          standardTableStyle={showInvoiceProjections}
+          centerDateControls={showInvoiceProjections}
+          toolbarTabs={showInvoiceProjections ? VIRTUAL_OFFICE_INVOICE_FILTERS : []}
+          activeToolbarTab={invoiceStatusFilter}
+          onToolbarTabChange={setInvoiceStatusFilter}
           tableTitle={
             showInvoiceProjections
               ? "Virtual Office Revenue Client Invoicing"
               : "Monthly Revenue with Client Details"
           }
-          data={visibleTableData}
+          data={filteredVisibleTableData}
           totalKey="reportingAmount"
           exportData
           dateColumn={"rentDate"}
@@ -1487,7 +1517,13 @@ const getUserDisplayName = (user) => {
           showCalendarWhenEmpty
           headerActions={
             showInvoiceProjections ? (
-              <PrimaryButton title="Add Virtual" handleSubmit={openAdd} />
+              <PrimaryButton
+                title="Add Virtual"
+                icon={MdAdd}
+                iconSize={22}
+                variant="toolbar"
+                handleSubmit={openAdd}
+              />
             ) : null
           }
           columns={
@@ -1503,12 +1539,26 @@ const getUserDisplayName = (user) => {
         <SalesDashboardPageSkeleton tableTitle={showInvoiceProjections ? "Virtual Office Revenue Client Invoicing" : "Monthly Revenue with Client Details"} columns={showInvoiceProjections ? billingTableColumns : revenueTableColumns} />
       )}
       {addRow && (
-        <MuiModal
+        <CommonManageModal
           open
           title="Add Virtual"
           onClose={() => setAddRow(false)}
+          mode="edit"
+          headerIcon={MdReceiptLong}
+          sectionIcon={MdReceiptLong}
+          formSectionTitle="Virtual Office Invoice Information"
+          formId="add-virtual-office-invoice-form"
+          submitLabel="Add Virtual"
+          submitIcon={MdAdd}
+          submitDisabled={isAddingVirtualInvoice}
+          submitLoading={isAddingVirtualInvoice}
+          onReset={openAdd}
+          editWidthClass="w-[min(94vw,650px)]"
+          editMaxWidth={650}
+          footerAlignWithContent
         >
           <form
+            id="add-virtual-office-invoice-form"
             onSubmit={handleAddSubmit((values) => {
               if (isAddMonthlyReceivedAmountLocked) {
                 toast.error(monthlyPaidMessage);
@@ -1522,7 +1572,7 @@ const getUserDisplayName = (user) => {
               }
               addVirtualInvoice(values);
             })}
-            className="grid grid-cols-2 gap-4"
+            className="grid grid-cols-1 gap-4 md:grid-cols-2"
           >
             <Controller
               name="client"
@@ -1619,7 +1669,7 @@ const getUserDisplayName = (user) => {
               )}
             />
             <div
-              className={`col-span-2 grid grid-cols-1 gap-4 ${
+              className={`md:col-span-2 grid grid-cols-1 gap-4 ${
                 addPaymentState.previousTotalAmount > 0
                   ? "md:grid-cols-5"
                   : "md:grid-cols-4"
@@ -1730,7 +1780,7 @@ const getUserDisplayName = (user) => {
               name="invoiceFile"
               control={addControl}
               render={({ field }) => (
-                <div className="col-span-2">
+                <div className="md:col-span-2">
                   <UploadFileInput
                     value={field.value}
                     onChange={field.onChange}
@@ -1739,28 +1789,27 @@ const getUserDisplayName = (user) => {
                 </div>
               )}
             />
-            <div className="col-span-2">
-              <PrimaryButton
-                type="submit"
-                title="Add Virtual"
-                disabled={isAddingVirtualInvoice}
-                isLoading={isAddingVirtualInvoice}
-                className="w-full"
-              />
-            </div>
           </form>
-        </MuiModal>
+        </CommonManageModal>
       )}
       {viewRow && (
-        <MuiModal
+        <CommonManageModal
           open
           onClose={() => setViewRow(null)}
-          title="View Invoice Details"
+          title="Invoice Details"
+          mode="view"
+          headerIcon={MdReceiptLong}
+          viewWidthClass="w-[min(94vw,650px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
         >
-          <div className="grid grid-cols-1 gap-6">
-            <div>
-              <div className="text-subtitle font-pmedium mb-4">Client Info</div>
-              <div className="grid grid-cols-1 gap-2 mt-2">
+          <div className="flex flex-col gap-4">
+            <FormSection
+              title="Client Information"
+              icon={MdBusiness}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
                 <DetalisFormatted title="Client Name" detail={viewRow.clientName || "-"} />
                 <DetalisFormatted
                   title="Client Invoice Name"
@@ -1768,11 +1817,15 @@ const getUserDisplayName = (user) => {
                 />
                 <DetalisFormatted title="Channel" detail={viewRow.channel || "-"} />
               </div>
-            </div>
+            </FormSection>
 
-            <div>
-              <div className="text-subtitle font-pmedium mb-4">Financials</div>
-              <div className="grid grid-cols-1 gap-2 mt-2">
+            <FormSection
+              title="Financial Information"
+              icon={MdPayments}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
                 <DetalisFormatted
                   title="No. of Desks"
                   detail={viewRow.noOfDesks ?? "-"}
@@ -1803,12 +1856,10 @@ const getUserDisplayName = (user) => {
                           ),
                         )}`}
                       />
-                      {showInvoiceProjections && viewPreviousTotalAmount > 0 && (
-                        <DetalisFormatted
-                          title="Previous Total Amount"
-                          detail={`INR ${inrFormat(viewPreviousTotalAmount)}`}
-                        />
-                      )}
+                      <DetalisFormatted
+                        title="Previous Total Amount"
+                        detail={`INR ${inrFormat(viewPreviousTotalAmount)}`}
+                      />
                       <DetalisFormatted
                         title="Remaining Amount"
                         detail={`INR ${inrFormat(
@@ -1831,11 +1882,15 @@ const getUserDisplayName = (user) => {
                   }
                 />
               </div>
-            </div>
+            </FormSection>
 
-            <div>
-              <div className="text-subtitle font-pmedium mb-4">Rental Terms</div>
-              <div className="grid grid-cols-1 gap-2 mt-2">
+            <FormSection
+              title="Rental Terms"
+              icon={MdDateRange}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
                 <DetalisFormatted
                   title="Security Deposit"
                   detail={viewRow.securityDeposit ?? viewRow.client?.securityDeposit ?? "-"}
@@ -1877,13 +1932,15 @@ const getUserDisplayName = (user) => {
                   }
                 />
               </div>
-            </div>
+            </FormSection>
 
-            <div>
-              <div className="text-subtitle font-pmedium mb-4">
-                Finance Invoice Details
-              </div>
-              <div className="grid grid-cols-1 gap-2 mt-2">
+            <FormSection
+              title="Finance Invoice Details"
+              icon={MdReceiptLong}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
                 <DetalisFormatted
                   title="Invoice Link"
                   detail={
@@ -1918,20 +1975,34 @@ const getUserDisplayName = (user) => {
                   }
                 />
               </div>
-            </div>
+            </FormSection>
           </div>
-        </MuiModal>
+        </CommonManageModal>
 )}
 
 {editRow && (
-  <MuiModal
+  <CommonManageModal
     open
     title="Edit Invoice"
     onClose={() => setEditRow(null)}
+    mode="edit"
+    headerIcon={MdReceiptLong}
+    sectionIcon={MdReceiptLong}
+    formSectionTitle="Virtual Office Invoice Information"
+    formId="edit-virtual-office-invoice-form"
+    submitLabel="Update Invoice"
+    submitIcon={MdSave}
+    submitDisabled={isPending}
+    submitLoading={isPending}
+    onReset={() => openEdit(editRow)}
+    editWidthClass="w-[min(94vw,650px)]"
+    editMaxWidth={650}
+    footerAlignWithContent
   >
     <form
+      id="edit-virtual-office-invoice-form"
       onSubmit={handleSubmit(saveInvoice)}
-      className="grid grid-cols-2 gap-4"
+      className="grid grid-cols-1 gap-4 md:grid-cols-2"
     >
       <Controller
         name="client"
@@ -2064,7 +2135,7 @@ const getUserDisplayName = (user) => {
         />
       ))}
 
-      <div className="col-span-2">
+      <div className="md:col-span-2">
         <Controller
           name="invoiceUploadedAt"
           control={control}
@@ -2087,7 +2158,7 @@ const getUserDisplayName = (user) => {
       </div>
 
       <div
-        className={`col-span-2 grid grid-cols-1 gap-4 ${
+        className={`md:col-span-2 grid grid-cols-1 gap-4 ${
           editPreviousTotalAmount > 0 ? "md:grid-cols-5" : "md:grid-cols-4"
         }`}
       >
@@ -2191,7 +2262,7 @@ const getUserDisplayName = (user) => {
         name="invoiceFile"
         control={control}
         render={({ field }) => (
-          <div className="col-span-2">
+          <div className="md:col-span-2">
             <UploadFileInput
               value={field.value}
               onChange={field.onChange}
@@ -2205,17 +2276,8 @@ const getUserDisplayName = (user) => {
         )}
       />
 
-      <div className="col-span-2">
-        <PrimaryButton
-          type="submit"
-          title="Update Invoice"
-          disabled={isPending}
-          isLoading={isPending}
-          className="w-full"
-        />
-      </div>
     </form>
-  </MuiModal>
+  </CommonManageModal>
 )}
     </div>
   );

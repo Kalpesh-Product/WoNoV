@@ -1,8 +1,31 @@
+import { useState } from "react";
 import AgTable from "../../../../components/AgTable";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import PrimaryButton from "../../../../components/PrimaryButton";
+import SummaryCards from "../../../../components/SummaryCards";
+import {
+  AssignmentOutlined,
+  CancelOutlined,
+  PauseCircleOutlined,
+  PersonOutline,
+  ReportProblemOutlined,
+} from "@mui/icons-material";
+import { FaRegFolderOpen } from "react-icons/fa6";
+
+const ISSUE_TABS = [
+  { label: "All", value: "all" },
+  { label: "Open", value: "open" },
+  { label: "Assigned", value: "assigned" },
+  { label: "Unassigned", value: "unassigned" },
+  { label: "Paused", value: "paused" },
+  { label: "Closed", value: "closed" },
+  { label: "High", value: "high" },
+  { label: "Medium", value: "medium" },
+  { label: "Low", value: "low" },
+];
 
 const FrontendWebsiteIssueReports = () => {
+  const [activeTab, setActiveTab] = useState("all");
+
   const websiteIssueReportsColumn = [
     { field: "id", headerName: "Sr No", width: 100 },
     { field: "dueBy", headerName: "Due By" },
@@ -166,20 +189,96 @@ const FrontendWebsiteIssueReports = () => {
     },
   ];
 
+  const normalize = (value) => String(value || "").trim().toLowerCase();
+
+  const countByStatus = (status) =>
+    rows.filter((row) => normalize(row.status) === status).length;
+
+  const issueSummaryCards = [
+    {
+      id: "total-issues",
+      label: "Total Issue",
+      value: rows.length,
+      subtitle: "All Website Issues",
+      color: "#1E3D73",
+      icon: ReportProblemOutlined,
+      iconBackground: "#E8EEF9",
+    },
+    {
+      id: "open-issues",
+      label: "Open",
+      value: countByStatus("open"),
+      subtitle: "Open Issues",
+      color: "#1E3D73",
+      icon: FaRegFolderOpen,
+      iconBackground: "#E8EEF9",
+    },
+    {
+      id: "assigned-issues",
+      label: "Assigned",
+      value: countByStatus("assigned"),
+      subtitle: "Assigned Issues",
+      color: "#1E3D73",
+      icon: AssignmentOutlined,
+      iconBackground: "#E8EEF9",
+    },
+    {
+      id: "unassigned-issues",
+      label: "Unassigned",
+      value: countByStatus("unassigned"),
+      subtitle: "Unassigned Issues",
+      color: "#1E3D73",
+      icon: PersonOutline,
+      iconBackground: "#E8EEF9",
+    },
+    {
+      id: "paused-issues",
+      label: "Paused",
+      value: countByStatus("paused"),
+      subtitle: "Paused Issues",
+      color: "#1E3D73",
+      icon: PauseCircleOutlined,
+      iconBackground: "#E8EEF9",
+    },
+    {
+      id: "closed-issues",
+      label: "Closed",
+      value: countByStatus("closed"),
+      subtitle: "Closed Issues",
+      color: "#1E3D73",
+      icon: CancelOutlined,
+      iconBackground: "#E8EEF9",
+    },
+  ];
+
+  const filteredRows =
+    activeTab === "all"
+      ? rows
+      : rows.filter(
+          (row) =>
+            normalize(row.status) === activeTab ||
+            normalize(row.priority) === activeTab,
+        );
+
   return (
-    <div className="flex flex-col gap-8">
-      <PageFrame>
-        <div>
-          <AgTable
-            search={true}
-            searchColumn={"clientName"}
-            tableTitle={"Website Issue Reports"}
-            data={[]}
-            columns={websiteIssueReportsColumn}
-            exportData
-          />
-        </div>
-      </PageFrame>
+    <div className="flex min-w-0 w-full max-w-full flex-col gap-5">
+      <SummaryCards cards={issueSummaryCards} columns={6} />
+      <AgTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        search
+        searchAlignment="left"
+        searchColumn="clientName"
+        tableTitle="Website Issue Reports"
+        titleDivider
+        data={filteredRows}
+        columns={websiteIssueReportsColumn}
+        exportData
+        exportButtonVariant="light"
+        hideFilter={false}
+        toolbarTabs={ISSUE_TABS}
+        activeToolbarTab={activeTab}
+        onToolbarTabChange={setActiveTab}
+      />
     </div>
   );
 };

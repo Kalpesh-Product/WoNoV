@@ -1,7 +1,7 @@
-import { Chip, Skeleton } from "@mui/material";
+import { Chip, MenuItem, Skeleton, TextField } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useDispatch } from "react-redux";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import AgTable from "../../../../components/AgTable";
 import PageFrame from "../../../../components/Pages/PageFrame";
@@ -15,6 +15,10 @@ const BiometricAccessClients = () => {
     const location = useLocation();
     const axios = useAxiosPrivate();
     const dispatch = useDispatch();
+    const [selectedStatusFilter, setSelectedStatusFilter] = useState("all");
+    const isItDashboard = location.pathname
+        .toLowerCase()
+        .includes("/it-dashboard/");
 
     const dashboardSegment = location.pathname.includes("/IT-dashboard/")
         ? "IT-dashboard"
@@ -40,7 +44,13 @@ const BiometricAccessClients = () => {
     };
 
     const columns = [
-        { field: "id", headerName: "ID" },
+        {
+            field: "srNo",
+            headerName: "Sr No",
+            width: 100,
+            sortable: false,
+            valueGetter: (params) => (params.node?.rowIndex ?? -1) + 1,
+        },
         {
             field: "clientName",
             headerName: "Client Name",
@@ -100,39 +110,77 @@ const BiometricAccessClients = () => {
         return { total, active, inactive };
     }, [data]);
 
+    const filteredData = useMemo(() => {
+        const statusFilteredData = selectedStatusFilter === "all"
+            ? data
+            : data.filter((client) =>
+                selectedStatusFilter === "active"
+                    ? client.isActive === true
+                    : client.isActive !== true,
+            );
+
+        return statusFilteredData;
+    }, [data, selectedStatusFilter]);
+
+    const biometricAccessTable = (
+        <AgTable
+            containerClassName={
+                isItDashboard ? "meeting-reports-table book-meetings-table" : ""
+            }
+            searchAlignment={isItDashboard ? "left" : "right"}
+            titleDivider={isItDashboard}
+            exportButtonVariant={isItDashboard ? "light" : "primary"}
+            search
+            tableTitle="Biometric Access"
+            key={`${selectedStatusFilter}-${filteredData.length}`}
+            data={filteredData}
+            columns={columns}
+            loading={isClientsPending}
+            toolbarActions={
+                isItDashboard ? (
+                    <TextField
+                        select
+                        size="small"
+                        label="Select Filter"
+                        value={selectedStatusFilter}
+                        onChange={(event) => setSelectedStatusFilter(event.target.value)}
+                        className="table-toolbar-filter-select shrink-0"
+                        sx={{ width: 190, backgroundColor: "#fff" }}
+                    >
+                        <MenuItem value="all">All</MenuItem>
+                        <MenuItem value="active">Active</MenuItem>
+                        <MenuItem value="inactive">Inactive</MenuItem>
+                    </TextField>
+                ) : undefined
+            }
+            titleRightContent={
+                isClientsPending ? (
+                    <div className="flex items-center gap-2 flex-wrap" aria-busy="true">
+                        <Skeleton variant="rounded" width={96} height={38} />
+                        <Skeleton variant="rounded" width={96} height={38} />
+                        <Skeleton variant="rounded" width={104} height={38} />
+                    </div>
+                ) : (
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <StatusChip status="Total" count={clientStats.total} variant="count" />
+                        <StatusChip status="Active" count={clientStats.active} variant="count" />
+                        <StatusChip status="Inactive" count={clientStats.inactive} variant="count" />
+                    </div>
+                )
+            }
+            exportData
+        />
+    );
+
     return (
         <div className="p-4">
-            
-                <div className="w-full ">
-                    <PageFrame>
-                    <AgTable
-                        search
-                        tableTitle="Biometric Access"
-                        key={data.length}
-                        data={data}
-                        columns={columns}
-                        loading={isClientsPending}
-                        titleRightContent={
-                            isClientsPending ? (
-                                <div className="flex items-center gap-2 flex-wrap" aria-busy="true">
-                                    <Skeleton variant="rounded" width={96} height={38} />
-                                    <Skeleton variant="rounded" width={96} height={38} />
-                                    <Skeleton variant="rounded" width={104} height={38} />
-                                </div>
-                            ) : (
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <StatusChip status="Total" count={clientStats.total} variant="count" />
-                                    <StatusChip status="Active" count={clientStats.active} variant="count" />
-                                    <StatusChip status="Inactive" count={clientStats.inactive} variant="count" />
-                                </div>
-                            )
-                        }
-                        exportData
-                       // hideFilter
-                    />
-                    </PageFrame>
-                </div>
-            
+            <div className="w-full">
+                {isItDashboard ? (
+                    biometricAccessTable
+                ) : (
+                    <PageFrame>{biometricAccessTable}</PageFrame>
+                )}
+            </div>
         </div>
     );
 };

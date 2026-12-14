@@ -8,6 +8,7 @@ import { FaArrowTrendDown } from "react-icons/fa6";
 const WidgetSection = ({
   layout = 1,
   children,
+  className = "",
   title,
   titleClassName = "",
   titleStyle,
@@ -34,8 +35,10 @@ const WidgetSection = ({
   fun,
   normalCase,
   summaryChipVariant,
+  summaryChipsClassName = "",
   greenChipClassName,
   additionalSummaryChips = [],
+  trailingSummaryChips = [],
   headerRightContent,
   headerContentClassName = "",
   headerCenterContent,
@@ -86,7 +89,7 @@ const WidgetSection = ({
   return (
     <div
       style={containerStyle}
-      className={`py-0 motion-preset-slide-up-sm ${fillHeight ? "flex h-full min-h-0 flex-col" : ""} ${height ? height : ""}`}>
+      className={`py-0 motion-preset-slide-up-sm ${className} ${fillHeight ? "flex h-full min-h-0 flex-col" : ""} ${height ? height : ""}`}>
       {title && (
         <div
           style={
@@ -171,7 +174,9 @@ const WidgetSection = ({
                       {TitleAmount}{" "}
                     </span>
                   ) : null}
-                  <div className="flex gap-2 flex-wrap justify-end">
+                  <div
+                    className={`flex gap-2 flex-wrap justify-end ${summaryChipsClassName}`}
+                  >
                     {additionalSummaryChips.map((chip) => (
                       <span
                         key={chip.title}
@@ -228,6 +233,27 @@ const WidgetSection = ({
                         </div>
                       </span>
                     )}
+                    {trailingSummaryChips.map((chip) => (
+                      <span
+                        key={chip.title}
+                        className="text-body font-pmedium"
+                      >
+                        <div
+                          className={
+                            chip.className ||
+                            (chip.variant === "green"
+                              ? greenChipClasses
+                              : chip.variant === "red"
+                                ? redChipClasses
+                                : totalChipClasses)
+                          }
+                          style={chip.style}
+                        >
+                          <div>{chip.title} : </div>
+                          <div>{chip.value}</div>
+                        </div>
+                      </span>
+                    ))}
                   </div>
                 </>
               )}

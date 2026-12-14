@@ -5,6 +5,7 @@ import PrimaryButton from "../../../../components/PrimaryButton";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
 import { Controller, useForm } from "react-hook-form";
 import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
@@ -14,7 +15,6 @@ import useAuth from "../../../../hooks/useAuth";
 import dayjs from "dayjs";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
-import PageFrame from "../../../../components/Pages/PageFrame";
 
 const MaintenanceAmcRecords = (disabled) => {
   const { auth } = useAuth();
@@ -253,25 +253,27 @@ const MaintenanceAmcRecords = (disabled) => {
 
   return (
     <>
-      <PageFrame>
-        <AgTable
-          key={assetsList.length}
-          search={true}
-          searchColumn={"Asset Number"}
-          tableTitle={"AMC Records"}
-          buttonTitle={"Add Record"}
-          disabled={disabled}
-          data={[]}
-          columns={assetColumns}
-          handleClick={handleAddAsset}
-          exportData
-        />
-      </PageFrame>
+      <AgTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        searchAlignment="left"
+        titleDivider
+        exportButtonVariant="light"
+        key={assetsList.length}
+        search={true}
+        searchColumn={"Asset Number"}
+        tableTitle={"AMC Records"}
+        buttonTitle={"Add Record"}
+        disabled={disabled}
+        data={assetsList}
+        columns={assetColumns}
+        handleClick={handleAddAsset}
+        exportData
+      />
 
       <MuiModal
-        open={isModalOpen}
+        open={isModalOpen && modalMode === "add"}
         onClose={() => setIsModalOpen(false)}
-        title={modalMode === "view" ? "View Details" : "Add Record"}
+        title="Add Record"
       >
         {modalMode === "add" && (
           <div>
@@ -564,40 +566,59 @@ const MaintenanceAmcRecords = (disabled) => {
             </form>
           </div>
         )}
-        {modalMode === "view" && selectedAsset && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3 px-2 py-4">
-            <DetalisFormatted
-              title="Department"
-              detail={selectedAsset.department}
-            />
-            <DetalisFormatted
-              title="Inventory Number"
-              detail={selectedAsset.inventoryNumber}
-            />
-            <DetalisFormatted
-              title="Category"
-              detail={selectedAsset.category}
-            />
-            <DetalisFormatted title="Brand" detail={selectedAsset.brand} />
-            <DetalisFormatted
-              title="Price"
-              detail={`INR ${selectedAsset.price}`}
-            />
-            <DetalisFormatted
-              title="Quantity"
-              detail={selectedAsset.quantity}
-            />
-            <DetalisFormatted
-              title="Purchase Date"
-              detail={selectedAsset.purchaseDate}
-            />
-            <DetalisFormatted
-              title="Warranty (Months)"
-              detail={selectedAsset.warranty}
-            />
-          </div>
-        )}
       </MuiModal>
+
+      <CommonManageModal
+        open={isModalOpen && modalMode === "view"}
+        onClose={() => {
+          setIsModalOpen(false);
+          setSelectedAsset(null);
+        }}
+        title="AMC Details"
+        mode="view"
+        headerIcon={MdOutlineRemoveRedEye}
+        viewSectionTitle="AMC Information"
+        viewWidthClass="w-[min(94vw,760px)]"
+      >
+        <div className="space-y-3">
+          <DetalisFormatted
+            title="Department"
+            detail={selectedAsset?.department || "-"}
+          />
+          <DetalisFormatted
+            title="Inventory Number"
+            detail={selectedAsset?.inventoryNumber || "-"}
+          />
+          <DetalisFormatted
+            title="Category"
+            detail={selectedAsset?.category || "-"}
+          />
+          <DetalisFormatted
+            title="Brand"
+            detail={selectedAsset?.brand || "-"}
+          />
+          <DetalisFormatted
+            title="Price"
+            detail={
+              selectedAsset?.price != null
+                ? `INR ${Number(selectedAsset.price).toLocaleString("en-IN")}`
+                : "-"
+            }
+          />
+          <DetalisFormatted
+            title="Quantity"
+            detail={selectedAsset?.quantity ?? "-"}
+          />
+          <DetalisFormatted
+            title="Purchase Date"
+            detail={selectedAsset?.purchaseDate || "-"}
+          />
+          <DetalisFormatted
+            title="Warranty (Months)"
+            detail={selectedAsset?.warranty ?? "-"}
+          />
+        </div>
+      </CommonManageModal>
     </>
   );
 };

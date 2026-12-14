@@ -20,6 +20,7 @@ const Card = ({
   iconBackgroundColor,
   modernDesign = false,
   descriptionColor = "#64748b",
+  titleFontSize,
 }) => {
   const navigate = useNavigate();
 
@@ -62,7 +63,10 @@ const Card = ({
 
         <h3
           className="text-title font-bold whitespace-nowrap"
-          style={{ color: titleColor || accentColor }}
+          style={{
+            color: titleColor || accentColor,
+            fontSize: titleFontSize,
+          }}
         >
           {title}
         </h3>

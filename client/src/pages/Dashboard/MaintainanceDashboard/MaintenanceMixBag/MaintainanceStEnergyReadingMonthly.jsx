@@ -1,21 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Chip, IconButton, Modal, TextField } from "@mui/material";
+import { Chip, IconButton, TextField } from "@mui/material";
+import { Add } from "@mui/icons-material";
+import { DatePicker } from "@mui/x-date-pickers";
 import dayjs from "dayjs";
-import { AnimatePresence, motion } from "motion/react";
-import Chart from "react-apexcharts";
 import SalesDashboardChartSkeleton from "../../SalesDashboard/SalesDashboardChartSkeleton";
-import { IoMdClose } from "react-icons/io";
 import { MdNavigateBefore, MdNavigateNext } from "react-icons/md";
 import { FaEye } from "react-icons/fa";
+import { HiOutlinePencilSquare } from "react-icons/hi2";
+import {
+  MdAddCircleOutline,
+  MdOutlineRemoveRedEye,
+  MdOutlineSend,
+} from "react-icons/md";
 
-import PrimaryButton from "../../../../components/PrimaryButton";
 import WidgetSection from "../../../../components/WidgetSection";
-import PageFrame from "../../../../components/Pages/PageFrame";
-import MuiModal from "../../../../components/MuiModal";
+import YearlyGraph from "../../../../components/graphs/YearlyGraph";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
-import YearWiseTable from "../../../../components/Tables/YearWiseTable";
+import AgTable from "../../../../components/AgTable";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
 import useAuth from "../../../../hooks/useAuth";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { toast } from "sonner";
@@ -157,43 +161,7 @@ const modalFieldSx = {
   },
 };
 
-const editFieldSx = {
-  "& .MuiInputLabel-root": {
-    fontSize: "0.88rem",
-    color: "#8f8f8f",
-    top: "0px",
-    fontWeight: 400,
-  },
-  "& .MuiInputLabel-root.Mui-focused": {
-    color: "#1f3f7a",
-  },
-  "& .MuiInputLabel-root.MuiInputLabel-shrink": {
-    backgroundColor: "#fff",
-    padding: "0 4px",
-  },
-  "& .MuiOutlinedInput-root": {
-    borderRadius: "4px",
-    backgroundColor: "#ffffff",
-    minHeight: "40px",
-    "& fieldset": {
-      borderColor: "#cfcfcf",
-    },
-    "&:hover fieldset": {
-      borderColor: "#b8b8b8",
-    },
-    "&.Mui-disabled": {
-      backgroundColor: "#ffffff",
-    },
-  },
-  "& .MuiInputBase-input": {
-    padding: "10px 12px",
-    fontSize: "0.95rem",
-    color: "#4b4b4b",
-  },
-  "& .MuiInputBase-input.Mui-disabled": {
-    WebkitTextFillColor: "#8e8e8e",
-  },
-};
+const editFieldSx = modalFieldSx;
 
 const currentBillFieldSx = {
   ...modalFieldSx,
@@ -207,42 +175,6 @@ const currentBillFieldSx = {
     fontSize: "0.72rem",
     whiteSpace: "nowrap",
   },
-};
-
-const MonthlyBillModal = ({ open, onClose, title, children }) => {
-  return (
-    <AnimatePresence>
-      <Modal open={open} onClose={onClose}>
-        <div className="fixed inset-0 flex items-center justify-center px-3 py-5">
-          <motion.div
-            initial={{ y: 26, opacity: 0, scale: 0.985 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 26, opacity: 0, scale: 0.985 }}
-            className="flex max-h-[92vh] w-[88vw] max-w-[820px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_28px_80px_rgba(15,23,42,0.28)] outline-none"
-          >
-            <div className="relative flex items-center justify-center border-b border-slate-200 bg-white px-4 py-2.5 md:px-5">
-              <div className="text-center text-[1.05rem] font-medium uppercase tracking-[0.03em] text-[#1f3f7a]">
-                {title}
-              </div>
-
-              <IconButton
-                onClick={onClose}
-                sx={{ position: "absolute", right: 14, top: "50%", p: 0 }}
-                style={{ transform: "translateY(-50%)" }}
-                aria-label="close-modal"
-              >
-                <IoMdClose className="text-[22px] text-black" />
-              </IconButton>
-            </div>
-
-            <div className="overflow-y-auto px-4 pb-4 pt-3 md:px-5">
-              {children}
-            </div>
-          </motion.div>
-        </div>
-      </Modal>
-    </AnimatePresence>
-  );
 };
 
 const emptyEditValues = {
@@ -315,9 +247,26 @@ const MaintainanceStEnergyReadingMonthly = () => {
     [graphRecords],
   );
 
+  const tableTotalConsumption = useMemo(
+    () =>
+      records.reduce(
+        (sum, row) => sum + Number(row.totalConsumption || 0),
+        0,
+      ),
+    [records],
+  );
+
+  const tableTotalBillAmount = useMemo(
+    () =>
+      records.reduce(
+        (sum, row) => sum + Number(row.totalBillAmount || 0),
+        0,
+      ),
+    [records],
+  );
+
   const graphSelectedMonthLabel =
     graphSelectedMonth.format("MMMM").toUpperCase();
-  const graphMonthNavigationLabel = graphSelectedMonth.format("MMMM");
   const graphUnitLabels = useMemo(
     () =>
       graphRecords.length > 0
@@ -529,15 +478,6 @@ const MaintainanceStEnergyReadingMonthly = () => {
   const monthBillDate = selectedMonthKey === currentMonthKey
     ? todayDateKey
     : selectedMonth.endOf("month").format("YYYY-MM-DD");
-  const monthRange = useMemo(
-    () => ({
-      startDate: selectedMonth.startOf("month").toDate(),
-      endDate: selectedMonth.endOf("month").toDate(),
-      key: "selection",
-    }),
-    [selectedMonth],
-  );
-
   useEffect(() => {
     let active = true;
     setIsRecordsLoading(true);
@@ -901,134 +841,235 @@ const MaintainanceStEnergyReadingMonthly = () => {
   return (
     <div className="p-4">
       <div className="flex flex-col gap-4">
-        <WidgetSection
-          title={`SUNTECK BUILDING – UNIT WISE ENERGY CONSUMPTION & BILLING - ${graphSelectedMonthLabel}`}
-          border
-          headerRightContent={
-            <>
-              <Chip
-                label={`CONSUMPTION : ${formatWholeNumber(totalConsumption)}`}
-                sx={{
-                  backgroundColor: "#dfe8ff",
-                  color: "#1f3f7a",
-                  border: "1px solid #b8cbff",
-                  fontWeight: 800,
-                  fontSize: "0.84rem",
-                  height: "36px",
-                  borderRadius: "8px",
-                  px: 1.15,
-                  "& .MuiChip-label": {
-                    px: 0.9,
-                    fontWeight: 800,
-                  },
-                }}
-              />
-
-              <Chip
-                label={`BILL AMOUNT : ${formatAmount(totalBillAmount)}`}
-                sx={{
-                  backgroundColor: "#eef7ef",
-                  color: "#17693a",
-                  border: "1px solid #c7e6d0",
-                  fontWeight: 800,
-                  fontSize: "0.84rem",
-                  height: "36px",
-                  borderRadius: "8px",
-                  px: 1.15,
-                  "& .MuiChip-label": {
-                    px: 0.9,
-                    fontWeight: 800,
-                  },
-                }}
-              />
-            </>
-          }
+        {isGraphLoading ? (
+          <WidgetSection
+            normalCase
+            border
+            title={`SUNTECK BUILDING – UNIT WISE ENERGY CONSUMPTION & BILLING - ${graphSelectedMonthLabel}`}
+            summaryChipVariant="budget"
+            summaryChipsClassName="!flex-nowrap [&>span>div]:!whitespace-nowrap"
+            TitleAmountTotal={formatWholeNumber(totalConsumption)}
+            totalTitle="Consumption"
+            TitleAmountGreen={formatAmount(totalBillAmount)}
+            greenTitle="Bill Amount"
           >
-          <div className="flex flex-col gap-4">
-            {isGraphLoading ? <SalesDashboardChartSkeleton title="Sunteck Building Energy Consumption" height={450} /> : <Chart
-              options={chartOptions}
-              series={chartSeries}
-              type="bar"
-              height={450}
-            />}
-
-            <div className="flex items-center justify-center gap-2 pb-1">
-              <button
-                type="button"
-                onClick={() =>
-                  setGraphSelectedMonth((current) =>
-                    current.subtract(1, "month"),
-                  )
-                }
-                className="flex h-8 w-[78px] items-center justify-center rounded-[6px] bg-[#d1d5db] text-[1rem] leading-none text-[#1f2937] transition-colors hover:bg-[#c7cdd8]"
-                aria-label="previous-graph-month"
-              >
-                <MdNavigateBefore />
-              </button>
-
-              <span className="min-w-[90px] text-center text-[1rem] font-semibold text-[#1f3f7a]">
-                {graphMonthNavigationLabel}
-              </span>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setGraphSelectedMonth((current) => current.add(1, "month"))
-                }
-                className="flex h-8 w-[78px] items-center justify-center rounded-[6px] bg-[#d1d5db] text-[1rem] leading-none text-[#1f2937] transition-colors hover:bg-[#c7cdd8]"
-                aria-label="next-graph-month"
-              >
-                <MdNavigateNext />
-              </button>
-            </div>
-          </div>
-          </WidgetSection>
-        <PageFrame>
-          <div className="flex flex-col gap-5">
-            <YearWiseTable
+              <SalesDashboardChartSkeleton
+                title="Sunteck Building Energy Consumption"
+                height={450}
+              />
+        </WidgetSection>
+        ) : (
+          <YearlyGraph
+            chartId="st-monthly-energy-consumption-billing"
+            data={chartSeries}
+            options={chartOptions}
+            categories={graphUnitLabels}
+            rawData
+            responsiveResize
+            refreshOnDataChange
+            chartHeight={350}
+            title={`SUNTECK BUILDING – UNIT WISE ENERGY CONSUMPTION & BILLING - ${graphSelectedMonthLabel}`}
+            summaryChipVariant="budget"
+            summaryChipsClassName="!flex-nowrap [&>span>div]:!whitespace-nowrap"
+            TitleAmountTotal={formatWholeNumber(totalConsumption)}
+            totalTitle="Consumption"
+            TitleAmountGreen={formatAmount(totalBillAmount)}
+            greenTitle="Bill Amount"
+            navigationDisplayValue={graphSelectedMonthLabel}
+            uniformNavigationButtons
+            sectionBorderColor="#e5ebf3"
+            sectionBodyBorderColor="#e5ebf3"
+            headerStyle={{
+              boxSizing: "border-box",
+              width: "calc(100% + 24px)",
+              minHeight: "66px",
+              marginLeft: "-12px",
+              marginRight: "-12px",
+              padding: "0 24px",
+              border: 0,
+              borderBottom: "1px solid #e5ebf3",
+              borderRadius: 0,
+              background: "#fff",
+            }}
+            bodyStyle={{
+              border: 0,
+              borderTop: 0,
+              borderRadius: 0,
+            }}
+            containerStyle={{
+              boxSizing: "border-box",
+              padding: "12px",
+              border: "1px solid #e5e7eb",
+              borderRadius: "16px",
+              background: "#fff",
+              boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+            }}
+            titleClassName="!whitespace-nowrap !text-left !text-[clamp(0.875rem,1.1vw,1.05rem)] min-[1800px]:!text-[1.375rem]"
+            onPreviousNavigation={() =>
+              setGraphSelectedMonth((current) => current.subtract(1, "month"))
+            }
+            onNextNavigation={() =>
+              setGraphSelectedMonth((current) => current.add(1, "month"))
+            }
+          />
+        )}
+          <div className="flex min-w-0 w-full max-w-full flex-col gap-5">
+            <AgTable
+              containerClassName="meeting-reports-table book-meetings-table"
               loading={isRecordsLoading}
               data={records}
               columns={columns}
               tableTitle="Sunteck Building - Energy Consumption Bill"
-              hideTitle={true}
-              tableHeight={450}
-              dateColumn="date"
-              initialDateRange={monthRange}
-              preserveCurrentMonthRange
-              onDateFilterChange={({ selectedRange }) => {
-                if (selectedRange?.startDate) {
-                  const nextMonth = dayjs(selectedRange.startDate).startOf("month");
-                  const nextMonthKey = monthKeyFromValue(nextMonth);
-                  if (nextMonthKey !== selectedMonthKey) {
-                    setSelectedMonth(nextMonth);
-                  }
-                }
-              }}
-              headerActions={
-                <div className="ml-auto flex flex-nowrap items-center justify-end gap-2 self-center">
-                  <PrimaryButton
-                    title="Add Bill"
-                    handleSubmit={openAddModal}
-                    padding="px-4 py-2"
-                    className="shrink-0 whitespace-nowrap"
+              titleDivider
+              titleRightContent={
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <Chip
+                    label={`TOTAL CONSUMPTION : ${formatWholeNumber(tableTotalConsumption)}`}
+                    sx={{
+                      backgroundColor: "#dfe8ff",
+                      color: "#1f3f7a",
+                      border: "1px solid #b8cbff",
+                      fontFamily: "Poppins-SemiBold, serif",
+                      fontWeight: 600,
+                      fontSize: "0.875rem",
+                      textTransform: "uppercase",
+                      height: "40px",
+                      borderRadius: "10px",
+                      px: 1.5,
+                      "& .MuiChip-label": {
+                        px: 1,
+                        fontFamily: "Poppins-SemiBold, serif",
+                      },
+                    }}
+                  />
+                  <Chip
+                    label={`TOTAL BILL AMOUNT : ${formatAmount(tableTotalBillAmount)}`}
+                    sx={{
+                      backgroundColor: "#eef7ef",
+                      color: "#17693a",
+                      border: "1px solid #c7e6d0",
+                      fontFamily: "Poppins-SemiBold, serif",
+                      fontWeight: 600,
+                      fontSize: "0.875rem",
+                      textTransform: "uppercase",
+                      height: "40px",
+                      borderRadius: "10px",
+                      px: 1.5,
+                      "& .MuiChip-label": {
+                        px: 1,
+                        fontFamily: "Poppins-SemiBold, serif",
+                      },
+                    }}
                   />
                 </div>
               }
+              search
+              searchAlignment="left"
+              tableHeight={450}
+              showDateControls={false}
+              toolbarDateControls={
+                <div className="flex items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedMonth((current) =>
+                        current.subtract(1, "month").startOf("month"),
+                      )
+                    }
+                    className="flex h-[38px] w-[38px] items-center justify-center rounded-md bg-[#1e3d73] text-white transition hover:bg-[#16305d]"
+                    aria-label="Previous month"
+                  >
+                    <MdNavigateBefore size={22} />
+                  </button>
+
+                  <DatePicker
+                    views={["year", "month"]}
+                    format="MMMM YYYY"
+                    value={selectedMonth}
+                    onChange={(value) => {
+                      if (value?.isValid?.()) {
+                        setSelectedMonth(value.startOf("month"));
+                      }
+                    }}
+                    slotProps={{
+                      textField: {
+                        size: "small",
+                        sx: {
+                          width: 305,
+                          "& .MuiOutlinedInput-root": {
+                            borderRadius: "10px",
+                            height: 46,
+                            backgroundColor: "#fff",
+                          },
+                          "& .MuiOutlinedInput-notchedOutline": {
+                            borderColor: "#d8e0ea",
+                          },
+                          "& .MuiInputBase-input": {
+                            color: "#111827",
+                            fontSize: "0.95rem",
+                            fontWeight: 500,
+                          },
+                          "& .MuiSvgIcon-root": { color: "#1e3d73" },
+                        },
+                      },
+                    }}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedMonth((current) =>
+                        current.add(1, "month").startOf("month"),
+                      )
+                    }
+                    className="flex h-[38px] w-[38px] items-center justify-center rounded-md bg-[#1e3d73] text-white transition hover:bg-[#16305d]"
+                    aria-label="Next month"
+                  >
+                    <MdNavigateNext size={22} />
+                  </button>
+                </div>
+              }
+              buttonTitle="Add Bill"
+              buttonIcon={Add}
+              handleClick={openAddModal}
               exportData
+              exportButtonVariant="light"
               hideFilter={false}
-              taskExportDateTimeFormatting
             />
           </div>
-        </PageFrame>
       </div>
 
       {modalMode === "add" && (
-        <MonthlyBillModal
+        <CommonManageModal
           open={modalOpen}
           onClose={closeModal}
           title="ADD ST ENERGY CONSUMPTION BILL - MONTHLY"
+          mode="edit"
+          headerIcon={MdAddCircleOutline}
+          sectionIcon={MdAddCircleOutline}
+          formSectionTitle="Bill Information"
+          formId="st-energy-monthly-add-form"
+          submitLabel="Add Bill"
+          submitIcon={MdAddCircleOutline}
+          submitDisabled={saving}
+          submitLoading={saving}
+          editWidthClass="w-[min(94vw,780px)]"
+          editMaxWidth={780}
+          onReset={() => {
+            setBillErrors({});
+            setBillRows((current) =>
+              current.map((row) => ({ ...row, totalBillAmount: "" })),
+            );
+          }}
         >
-          <div className="w-full space-y-4">
+          <form
+            id="st-energy-monthly-add-form"
+            className="w-full space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleAddBills();
+            }}
+          >
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <TextField
                 label="Name"
@@ -1134,34 +1175,37 @@ const MaintainanceStEnergyReadingMonthly = () => {
               </table>
             </div>
 
-            <div className="pt-1">
-              <motion.button
-                type="button"
-                onClick={handleAddBills}
-                disabled={saving}
-                whileHover={{
-                  scale: 1.035,
-                  y: -4,
-                  boxShadow: "0 18px 38px rgba(31, 63, 122, 0.38)",
-                }}
-                whileTap={{ scale: 0.97, y: 0 }}
-                transition={{ type: "spring", stiffness: 650, damping: 24 }}
-                className="w-full rounded-xl bg-primary py-3 text-base font-medium text-white shadow-[0_10px_20px_rgba(31,63,122,0.22)] transition-[filter] duration-150 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              >
-                {saving ? "Saving..." : "Add Bill"}
-              </motion.button>
-            </div>
-          </div>
-        </MonthlyBillModal>
+          </form>
+        </CommonManageModal>
       )}
 
       {modalMode === "edit" && (
-        <MonthlyBillModal
+        <CommonManageModal
           open={modalOpen}
           onClose={closeModal}
           title="EDIT CONSUMPTION BILL"
+          mode="edit"
+          headerIcon={HiOutlinePencilSquare}
+          sectionIcon={HiOutlinePencilSquare}
+          formSectionTitle="Bill Information"
+          formId="st-energy-monthly-edit-form"
+          submitLabel="Save Changes"
+          submitIcon={MdOutlineSend}
+          submitDisabled={saving}
+          submitLoading={saving}
+          editWidthClass="w-[min(94vw,780px)]"
+          editMaxWidth={780}
+          onReset={() =>
+            reset({
+              totalBillAmount: selectedRecord?.totalBillAmount ?? "",
+            })
+          }
         >
-          <form className="space-y-3.5" onSubmit={handleSubmit(handleEditBill)}>
+          <form
+            id="st-energy-monthly-edit-form"
+            className="space-y-3.5"
+            onSubmit={handleSubmit(handleEditBill)}
+          >
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <TextField
                 label="Name"
@@ -1240,30 +1284,23 @@ const MaintainanceStEnergyReadingMonthly = () => {
 
             </div>
 
-            <div className="pt-1">
-              <motion.button
-                type="submit"
-                disabled={saving}
-                whileHover={{ scale: 1.01, y: -1 }}
-                whileTap={{ scale: 0.99, y: 0 }}
-                transition={{ type: "spring", stiffness: 500, damping: 26 }}
-                className="w-full rounded-[4px] bg-primary py-[10px] text-[14px] font-medium text-white shadow-[0_10px_18px_rgba(31,63,122,0.18)] transition-[filter,box-shadow] duration-150 hover:brightness-110 hover:shadow-[0_14px_24px_rgba(31,63,122,0.26)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              >
-                {saving ? "Saving..." : "Save Changes"}
-              </motion.button>
-            </div>
           </form>
-        </MonthlyBillModal>
+        </CommonManageModal>
       )}
 
-      <MuiModal
+      <CommonManageModal
         open={detailOpen}
         onClose={closeDetailModal}
         title="VIEW CONSUMPTION BILL DETAILS"
+        mode="view"
+        headerIcon={MdOutlineRemoveRedEye}
+        sectionIcon={MdOutlineRemoveRedEye}
+        viewSectionTitle="Bill Information"
+        viewWidthClass="w-[min(94vw,620px)]"
+        viewHeightClass="h-auto max-h-[90vh]"
       >
         {selectedRecord && (
-          <div className="px-2 py-2">
-            <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4">
               <DetalisFormatted title="Sr. No" detail={selectedRecord.srNo ?? "-"} />
               <DetalisFormatted title="Unit No" detail={selectedRecord.unitNo || "-"} />
               <DetalisFormatted title="Meter No" detail={selectedRecord.meterNo || "-"} />
@@ -1290,10 +1327,9 @@ const MaintainanceStEnergyReadingMonthly = () => {
                 title="Modified At"
                 detail={formatDateTime(selectedRecord.editedAt)}
               />
-            </div>
           </div>
         )}
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

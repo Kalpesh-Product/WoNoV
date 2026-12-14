@@ -2,7 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MenuItem, TextField } from "@mui/material";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import {
+  MdAdd,
+  MdBusiness,
+  MdOutlineRemoveRedEye,
+  MdPayments,
+  MdReceiptLong,
+  MdSave,
+} from "react-icons/md";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import { toast } from "sonner";
@@ -10,13 +17,20 @@ import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import WidgetTable from "../../../components/Tables/WidgetTable";
 import StatusChip from "../../../components/StatusChip";
 import FyBarGraph from "../../../components/graphs/FyBarGraph";
-import MuiModal from "../../../components/MuiModal";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import UploadFileInput from "../../../components/UploadFileInput";
 import PrimaryButton from "../../../components/PrimaryButton";
 import ThreeDotMenu from "../../../components/ThreeDotMenu";
 import { inrFormat } from "../../../utils/currencyFormat";
 import { queryClient } from "../../../main";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../components/Forms/FormLayout";
+
+const WORKATION_INVOICE_FILTERS = [
+  { label: "All", value: "all" },
+  { label: "Paid", value: "paid" },
+  { label: "Unpaid", value: "unpaid" },
+];
 
 const getNormalizedStatus = (status) =>
   String(status || "").trim().toLowerCase();
@@ -112,6 +126,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
   const [viewRow, setViewRow] = useState(null);
   const [editRow, setEditRow] = useState(null);
   const [modalMode, setModalMode] = useState(null);
+  const [invoiceStatusFilter, setInvoiceStatusFilter] = useState("all");
   const [selectedFY, setSelectedFY] = useState(getCurrentFinancialYearLabel());
 
   const { control, handleSubmit, reset, setValue, watch } = useForm({
@@ -200,6 +215,15 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
           })
           .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)),
     [isWorkationLoading, workationRevenue],
+  );
+  const filteredTableData = useMemo(
+    () =>
+      showInvoiceProjections && invoiceStatusFilter !== "all"
+        ? tableData.filter(
+            (item) => item.normalizedStatus === invoiceStatusFilter,
+          )
+        : tableData,
+    [invoiceStatusFilter, showInvoiceProjections, tableData],
   );
 
   const graphData = useMemo(
@@ -569,7 +593,12 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
       ) : null}
 
       <WidgetTable
-        data={tableData}
+        standardTableStyle={showInvoiceProjections}
+        centerDateControls={showInvoiceProjections}
+        toolbarTabs={showInvoiceProjections ? WORKATION_INVOICE_FILTERS : []}
+        activeToolbarTab={invoiceStatusFilter}
+        onToolbarTabChange={setInvoiceStatusFilter}
+        data={filteredTableData}
         tableTitle={
           showInvoiceProjections
             ? "Workation Revenue Client Invoicing"
@@ -608,6 +637,9 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
             <PrimaryButton
               type="button"
               title="Add Workation"
+              icon={MdAdd}
+              iconSize={22}
+              variant="toolbar"
               handleSubmit={openCreate}
             />
           ) : null
@@ -616,13 +648,23 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
       />
 
       {viewRow && (
-        <MuiModal
+        <CommonManageModal
           open
           onClose={() => setViewRow(null)}
-          title="View Workation Invoice Details"
+          title="Workation Invoice Details"
+          mode="view"
+          headerIcon={MdReceiptLong}
+          viewWidthClass="w-[min(94vw,650px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
         >
-          <div className="grid grid-cols-1 gap-4 w-full">
-            <div className="font-bold text-lg">Client Details</div>
+          <div className="flex w-full flex-col gap-4">
+            <FormSection
+              title="Client Details"
+              icon={MdBusiness}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
             <DetalisFormatted
               title="Client Name"
               detail={viewRow.nameOfClient || viewRow.clientName || "-"}
@@ -635,8 +677,16 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
               title="Particulars"
               detail={viewRow.particulars || "-"}
             />
+              </div>
+            </FormSection>
 
-            <div className="font-bold text-lg pt-4">Payment Details</div>
+            <FormSection
+              title="Payment Details"
+              icon={MdPayments}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
             <DetalisFormatted
               title="Taxable Amount"
               detail={`INR ${inrFormat(viewRow.taxableAmount || 0)}`}
@@ -663,8 +713,16 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
                 viewRow.date ? dayjs(viewRow.date).format("DD-MM-YYYY") : "-"
               }
             />
+              </div>
+            </FormSection>
 
-            <div className="font-bold text-lg pt-4">Finance Invoice Details</div>
+            <FormSection
+              title="Finance Invoice Details"
+              icon={MdReceiptLong}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
             <DetalisFormatted
               title="Invoice Attached"
               detail={viewRow.invoice?.link ? "Yes" : "No"}
@@ -702,19 +760,37 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
               title="Paid/Rent Status"
               detail={viewRow.status || "Unpaid"}
             />
+              </div>
+            </FormSection>
           </div>
-        </MuiModal>
+        </CommonManageModal>
       )}
 
       {modalMode && (
-        <MuiModal
+        <CommonManageModal
           open
           onClose={closeFormModal}
           title={modalMode === "edit" ? "Edit Workation" : "Add Workation"}
+          mode="edit"
+          headerIcon={MdReceiptLong}
+          sectionIcon={MdReceiptLong}
+          formSectionTitle="Workation Invoice Information"
+          formId="workation-invoice-form"
+          submitLabel={modalMode === "edit" ? "Update Invoice" : "Add Workation"}
+          submitIcon={modalMode === "edit" ? MdSave : MdAdd}
+          submitDisabled={isSavingInvoice}
+          submitLoading={isSavingInvoice}
+          onReset={() =>
+            modalMode === "edit" ? openEdit(editRow) : openCreate()
+          }
+          editWidthClass="w-[min(94vw,650px)]"
+          editMaxWidth={650}
+          footerAlignWithContent
         >
           <form
+            id="workation-invoice-form"
             onSubmit={handleSubmit(saveInvoice)}
-            className="grid grid-cols-2 gap-4"
+            className="grid grid-cols-1 gap-4 md:grid-cols-2"
           >
             <Controller
               name="selectedClient"
@@ -785,7 +861,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
               )}
             />
 
-            <div className="col-span-2 grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-2">
               <Controller
                 name="clientInvoiceName"
                 control={control}
@@ -813,7 +889,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
               />
             </div>
 
-            <div className="col-span-2 grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-3">
               <Controller
                 name="taxableAmount"
                 control={control}
@@ -866,7 +942,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
               />
             </div>
 
-            <div className="col-span-2 grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-3">
               <Controller
                 name="date"
                 control={control}
@@ -928,7 +1004,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
               name="invoiceFile"
               control={control}
               render={({ field }) => (
-                <div className="col-span-2">
+                <div className="md:col-span-2">
                   <UploadFileInput
                     value={field.value}
                     onChange={field.onChange}
@@ -939,17 +1015,8 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
               )}
             />
 
-            <div className="col-span-2">
-              <PrimaryButton
-                type="submit"
-                title={modalMode === "edit" ? "Update Invoice" : "Add Workation"}
-                disabled={isSavingInvoice}
-                isLoading={isSavingInvoice}
-                className="w-full"
-              />
-            </div>
           </form>
-        </MuiModal>
+        </CommonManageModal>
       )}
     </div>
   );

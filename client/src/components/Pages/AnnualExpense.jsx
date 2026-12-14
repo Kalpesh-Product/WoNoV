@@ -32,6 +32,9 @@ const AnnualExpense = () => {
   const isItAnnualExpensesRoute = normalizedPathname.includes(
     "/it-dashboard/annual-expenses",
   );
+  const usesDashboardAnnualExpensesTable =
+    isAdminAnnualExpensesRoute ||
+    isItAnnualExpensesRoute;
   const department = usePageDepartment();
   const queryClient = useQueryClient(); 
   const [selectedFiscalYear, setSelectedFiscalYear] = useState("FY 2025-26");
@@ -374,16 +377,18 @@ const totalUtilised =
         annaualExpense={true}
         exportData
         isLoading={isHrLoading}
-        searchAlignment={isAdminAnnualExpensesRoute ? "left" : "right"}
-        exportButtonVariant={isAdminAnnualExpensesRoute ? "light" : "primary"}
-        tableCardHeader={isAdminAnnualExpensesRoute}
+        searchAlignment={usesDashboardAnnualExpensesTable ? "left" : "right"}
+        exportButtonVariant={
+          usesDashboardAnnualExpensesTable ? "light" : "primary"
+        }
+        tableCardHeader={usesDashboardAnnualExpensesTable}
         tableFilterOptions={
-          isAdminAnnualExpensesRoute
+          usesDashboardAnnualExpensesTable
             ? ["All", "Approved", "Pending", "Projected", "Actual"]
             : []
         }
         tableContainerClassName={
-          isAdminAnnualExpensesRoute
+          usesDashboardAnnualExpensesTable
             ? "meeting-reports-table book-meetings-table"
             : ""
         }

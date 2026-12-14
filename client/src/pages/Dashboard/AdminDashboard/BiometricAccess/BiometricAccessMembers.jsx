@@ -7,8 +7,11 @@ import { Chip, MenuItem, Skeleton, TextField } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers";
 import dayjs from "dayjs";
 import { toast } from "sonner";
+import { HiOutlinePencilSquare } from "react-icons/hi2";
+import { MdOutlineSend } from "react-icons/md";
 import AgTable from "../../../../components/AgTable";
 import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
 import PageFrame from "../../../../components/Pages/PageFrame";
 import PrimaryButton from "../../../../components/PrimaryButton";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
@@ -71,6 +74,7 @@ const BiometricAccessMembers = () => {
     const [members, setMembers] = useState([]);
     const [openEditModal, setOpenEditModal] = useState(false);
     const [selectedMemberId, setSelectedMemberId] = useState(null);
+    const [selectedMemberFilter, setSelectedMemberFilter] = useState("all");
     const canViewDisabledMembers = useMemo(
         () => canViewDeletedMembers(auth?.user),
         [auth?.user],
@@ -374,12 +378,40 @@ const BiometricAccessMembers = () => {
         return { total, active, inactive, disabled };
     }, [memberData]);
 
+    const filteredMemberData = useMemo(() => {
+        if (selectedMemberFilter === "all") return memberData;
+
+        if (selectedMemberFilter === "active") {
+            return memberData.filter((member) => !member.isDeleted && member.status);
+        }
+
+        if (selectedMemberFilter === "inactive") {
+            return memberData.filter((member) => !member.isDeleted && !member.status);
+        }
+
+        if (selectedMemberFilter === "disabled") {
+            return memberData.filter((member) => member.isDeleted);
+        }
+
+        return memberData.filter(
+            (member) =>
+                normalizeBiometricStatus(member.biometricStatus).toLowerCase() ===
+                selectedMemberFilter,
+        );
+    }, [memberData, selectedMemberFilter]);
+
     const isMembersLoading =
         (isClientQueryEnabled && isClientPending) ||
         (isMembersQueryEnabled && isMembersPending);
 
     const columns = [
-        { field: "srNo", headerName: "SR No" },
+        {
+            field: "srNo",
+            headerName: "Sr No",
+            width: 100,
+            sortable: false,
+            valueGetter: (params) => (params.node?.rowIndex ?? -1) + 1,
+        },
         { field: "clientName", headerName: "Company Name", flex: 1,hide:true },
         { field: "employeeName", headerName: "Member Name", flex: 1 },
         {field:"gender", headerName: "Gender",hide:true},
@@ -442,60 +474,144 @@ const BiometricAccessMembers = () => {
         },
     ];
 
+    const biometricMembersTable = (
+        <AgTable
+            containerClassName={
+                isItDashboard ? "meeting-reports-table book-meetings-table" : ""
+            }
+            searchAlignment={isItDashboard ? "left" : "right"}
+            titleDivider={isItDashboard}
+            exportButtonVariant={isItDashboard ? "light" : "primary"}
+            titleFontSize={isItDashboard ? "1.125rem" : undefined}
+            search
+            searchColumn="Email"
+            tableTitle={`${decodedClientName || selectedClient?.clientName || "Client"} - Biometric Access Members`}
+            data={filteredMemberData}
+            columns={columns}
+            loading={isMembersLoading}
+            toolbarActions={
+                isItDashboard ? (
+                    <TextField
+                        select
+                        size="small"
+                        label="Select Filter"
+                        value={selectedMemberFilter}
+                        onChange={(event) => setSelectedMemberFilter(event.target.value)}
+                        className="table-toolbar-filter-select shrink-0"
+                        sx={{ width: 190, backgroundColor: "#fff" }}
+                    >
+                        <MenuItem value="all">All</MenuItem>
+                        <MenuItem value="active">Active</MenuItem>
+                        <MenuItem value="inactive">Inactive</MenuItem>
+                        {canViewDisabledMembers ? (
+                            <MenuItem value="disabled">Disabled</MenuItem>
+                        ) : null}
+                        <MenuItem value="pending">Pending</MenuItem>
+                        <MenuItem value="revoke">Revoke</MenuItem>
+                        <MenuItem value="approved">Approved</MenuItem>
+                    </TextField>
+                ) : undefined
+            }
+            getRowStyle={(params) =>
+                params.data?.isDeleted
+                    ? { backgroundColor: "#f4f4f4", color: "#7a7a7a" }
+                    : undefined
+            }
+            titleRightContent={
+                isMembersLoading ? (
+                    <div className="flex items-center gap-2 flex-wrap" aria-busy="true">
+                        <Skeleton variant="rounded" width={96} height={38} />
+                        <Skeleton variant="rounded" width={96} height={38} />
+                        <Skeleton variant="rounded" width={104} height={38} />
+                        {canViewDisabledMembers ? (
+                            <Skeleton variant="rounded" width={110} height={38} />
+                        ) : null}
+                    </div>
+                ) : (
+                    <div className="ml-auto flex items-center justify-end gap-2 flex-wrap">
+                        <StatusChip status="Total" count={memberStats.total} variant="count" />
+                        <StatusChip status="Active" count={memberStats.active} variant="count" />
+                        <StatusChip status="Inactive" count={memberStats.inactive} variant="count" />
+                        {canViewDisabledMembers ? (
+                            <StatusChip status="Disabled" count={memberStats.disabled} variant="count" />
+                        ) : null}
+                    </div>
+                )
+            }
+            exportData
+        />
+    );
+
+    const closeEditModal = () => {
+        setOpenEditModal(false);
+        setSelectedMemberId(null);
+    };
+
+    const resetEditMemberForm = () => {
+        const selectedMember = members.find(
+            (member) => getMemberId(member) === selectedMemberId,
+        );
+
+        if (!selectedMember) return;
+
+        reset({
+            employeeName: selectedMember.employeeName || "",
+            gender: selectedMember.gender || "",
+            email: selectedMember.email || "",
+            phone: selectedMember.mobileNo || selectedMember.phone || "",
+            dob:
+                selectedMember.dob && dayjs(selectedMember.dob).isValid()
+                    ? dayjs(selectedMember.dob)
+                    : null,
+            biometricStatus: normalizeBiometricStatus(
+                selectedMember.biometricStatus,
+            ),
+        });
+    };
+
+    const editMemberFormId = "it-biometric-member-edit-form";
+    const EditMemberModal = isItDashboard ? CommonManageModal : MuiModal;
+    const editMemberModalProps = isItDashboard
+        ? {
+            open: openEditModal,
+            onClose: closeEditModal,
+            title: "Edit Member",
+            mode: "edit",
+            headerIcon: HiOutlinePencilSquare,
+            formSectionTitle: "Member Information",
+            formId: editMemberFormId,
+            submitLabel: "Submit",
+            submitIcon: MdOutlineSend,
+            submitLoading: isSubmitting,
+            submitDisabled: isSubmitting,
+            onReset: resetEditMemberForm,
+            editWidthClass: "w-[min(94vw,760px)]",
+            editMaxWidth: 760,
+        }
+        : {
+            open: openEditModal,
+            onClose: closeEditModal,
+            title: "Edit Member",
+        };
+
     return (
         <div className="p-4">
-               
             <div className="w-full">
-                 <PageFrame>
-                    <AgTable
-                        search
-                        searchColumn="Email"
-                        tableTitle={`${decodedClientName || selectedClient?.clientName || "Client"} - Biometric Access Members`}
-                        data={memberData}
-                        columns={columns}
-                        loading={isMembersLoading}
-                        getRowStyle={(params) =>
-                            params.data?.isDeleted
-                                ? { backgroundColor: "#f4f4f4", color: "#7a7a7a" }
-                                : undefined
-                        }
-                        titleRightContent={
-                            isMembersLoading ? (
-                                <div className="flex items-center gap-2 flex-wrap" aria-busy="true">
-                                    <Skeleton variant="rounded" width={96} height={38} />
-                                    <Skeleton variant="rounded" width={96} height={38} />
-                                    <Skeleton variant="rounded" width={104} height={38} />
-                                    {canViewDisabledMembers ? (
-                                        <Skeleton variant="rounded" width={110} height={38} />
-                                    ) : null}
-                                </div>
-                            ) : (
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <StatusChip status="Total" count={memberStats.total} variant="count" />
-                                    <StatusChip status="Active" count={memberStats.active} variant="count" />
-                                    <StatusChip status="Inactive" count={memberStats.inactive} variant="count" />
-                                    {canViewDisabledMembers ? (
-                                        <StatusChip status="Disabled" count={memberStats.disabled} variant="count" />
-                                    ) : null}
-                                </div>
-                            )
-                        }
-                        exportData
-                       // hideFilter
-                    />
-                     </PageFrame>
+                {isItDashboard ? (
+                    biometricMembersTable
+                ) : (
+                    <PageFrame>{biometricMembersTable}</PageFrame>
+                )}
             </div>
-               
 
-            <MuiModal
-                open={openEditModal}
-                onClose={() => {
-                    setOpenEditModal(false);
-                    setSelectedMemberId(null);
-                }}
-                title="Edit Member"
-            >
-                <form onSubmit={handleSubmit(handleUpdateMember)} className="flex flex-col gap-4">
+            <EditMemberModal {...editMemberModalProps}>
+                <form
+                    id={isItDashboard ? editMemberFormId : undefined}
+                    onSubmit={handleSubmit(handleUpdateMember)}
+                    className={`grid grid-cols-1 gap-4 ${
+                        isItDashboard ? "sm:grid-cols-2" : ""
+                    }`}
+                >
                     <TextField label="Company Name" value={decodedClientName || ""} size="small" fullWidth disabled />
                     <Controller
                         name="employeeName"
@@ -559,34 +675,38 @@ const BiometricAccessMembers = () => {
                             />
                         )}
                     />
-                    <Controller
-                        name="biometricStatus"
-                        control={control}
-                        rules={{ required: "Biometric status is required" }}
-                        render={({ field }) => (
-                            <TextField
-                                {...field}
-                                select
-                                label="Biometric Status"
-                                size="small"
-                                fullWidth
-                                error={!!errors?.biometricStatus}
-                                helperText={errors?.biometricStatus?.message}
-                            >
-                                {BIOMETRIC_OPTIONS.map((option) => (
-                                    <MenuItem key={option} value={option}>{option}</MenuItem>
-                                ))}
-                            </TextField>
-                        )}
-                    />
+                    <div className={isItDashboard ? "sm:col-span-2" : ""}>
+                        <Controller
+                            name="biometricStatus"
+                            control={control}
+                            rules={{ required: "Biometric status is required" }}
+                            render={({ field }) => (
+                                <TextField
+                                    {...field}
+                                    select
+                                    label="Biometric Status"
+                                    size="small"
+                                    fullWidth
+                                    error={!!errors?.biometricStatus}
+                                    helperText={errors?.biometricStatus?.message}
+                                >
+                                    {BIOMETRIC_OPTIONS.map((option) => (
+                                        <MenuItem key={option} value={option}>{option}</MenuItem>
+                                    ))}
+                                </TextField>
+                            )}
+                        />
+                    </div>
 
-                    <PrimaryButton
-                        title="Submit"
-                        type="submit"
-                        isLoading={isSubmitting}
-                    />
+                    {!isItDashboard && (
+                        <PrimaryButton
+                            title="Submit"
+                            type="submit"
+                            isLoading={isSubmitting}
+                        />
+                    )}
                 </form>
-            </MuiModal>
+            </EditMemberModal>
         </div>
     );
 };

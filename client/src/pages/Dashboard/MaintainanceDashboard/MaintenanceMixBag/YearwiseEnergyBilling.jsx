@@ -1,14 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import Chart from "react-apexcharts";
 import dayjs from "dayjs";
 import { useNavigate, useParams } from "react-router-dom";
-import { Chip } from "@mui/material";
-import { MdNavigateBefore, MdNavigateNext } from "react-icons/md";
 import { toast } from "sonner";
 
-import PageFrame from "../../../../components/Pages/PageFrame";
-import YearWiseTable from "../../../../components/Tables/YearWiseTable";
+import AgTable from "../../../../components/AgTable";
 import WidgetSection from "../../../../components/WidgetSection";
+import YearlyGraph from "../../../../components/graphs/YearlyGraph";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import SalesDashboardChartSkeleton from "../../SalesDashboard/SalesDashboardChartSkeleton";
 
@@ -281,125 +278,111 @@ const YearwiseEnergyBilling = ({
       ) : null}
 
       <div className="flex flex-col gap-4">
-        <WidgetSection
-          title={graphTitle}
-          titleClassName={
-            embedded
-              ? "min-w-0 max-w-full whitespace-normal break-words text-left"
-              : ""
-          }
-          titleStyle={
-            embedded
-              ? {
-                  whiteSpace: "normal",
-                  fontSize: "14px",
-                  lineHeight: "20px",
-                  flexShrink: 1,
-                }
-              : undefined
-          }
-          headerContentClassName={
-            embedded ? "min-w-0 !flex-row !flex-nowrap !gap-2" : "min-w-0 !flex-wrap"
-          }
-          border
-          headerRightContent={
-            <div className="flex shrink-0 flex-nowrap items-center justify-end gap-2">
-              <Chip
-                label={`CONSUMPTION : ${formatNumber(totalConsumption)}`}
-                sx={{
-                  backgroundColor: "#dfe8ff",
-                  color: "#1f3f7a",
-                  border: "1px solid #b8cbff",
-                  fontWeight: 800,
-                  fontSize: embedded ? "0.625rem" : "0.75rem",
-                  flexShrink: 0,
-                  height: "auto",
-                  minHeight: embedded ? "32px" : "36px",
-                  borderRadius: "8px",
-                  px: embedded ? 0.5 : 1.15,
-                  "& .MuiChip-label": {
-                    px: 0.9,
-                    py: 0.75,
-                    fontWeight: 800,
-                    whiteSpace: "nowrap",
-                  },
-                }}
-              />
-
-              <Chip
-                label={`BILL AMOUNT : ${formatNumber(totalBillAmount)}`}
-                sx={{
-                  backgroundColor: "#eef7ef",
-                  color: "#17693a",
-                  border: "1px solid #c7e6d0",
-                  fontWeight: 800,
-                  fontSize: embedded ? "0.625rem" : "0.75rem",
-                  flexShrink: 0,
-                  height: "auto",
-                  minHeight: embedded ? "32px" : "36px",
-                  borderRadius: "8px",
-                  px: embedded ? 0.5 : 1.15,
-                  "& .MuiChip-label": {
-                    px: 0.9,
-                    py: 0.75,
-                    fontWeight: 800,
-                    whiteSpace: "nowrap",
-                  },
-                }}
-              />
-            </div>
-          }
-        >
-          {isLoading ? (
-            <SalesDashboardChartSkeleton title={graphTitle} height={embedded ? 360 : 450} />
-          ) : (
-            <div className={detailsRoute ? "cursor-pointer" : ""}>
-              <Chart
-                options={chartOptions}
-                series={series}
-                type="bar"
-                height={embedded ? 360 : 450}
-              />
-            </div>
-          )}
-
-          <div className="flex items-center justify-center gap-2 pb-1">
-            <button
-              type="button"
-              onClick={() => setSelectedFYStartYear((current) => current - 1)}
-              className="flex h-8 w-[78px] items-center justify-center rounded-[6px] bg-[#d1d5db] text-[1rem] leading-none text-[#1f2937] transition-colors hover:bg-[#c7cdd8]"
-              aria-label="previous-financial-year"
-            >
-              <MdNavigateBefore />
-            </button>
-
-            <span className="min-w-[90px] text-center text-[14px] font-semibold text-[#1f3f7a]">
-              {selectedFYLabel}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => setSelectedFYStartYear((current) => current + 1)}
-              className="flex h-8 w-[78px] items-center justify-center rounded-[6px] bg-[#d1d5db] text-[1rem] leading-none text-[#1f2937] transition-colors hover:bg-[#c7cdd8]"
-              aria-label="next-financial-year"
-            >
-              <MdNavigateNext />
-            </button>
-          </div>
-        </WidgetSection>
+        {isLoading ? (
+          <WidgetSection
+            normalCase
+            border
+            title={graphTitle}
+            summaryChipVariant="budget"
+            summaryChipsClassName="!flex-nowrap [&>span>div]:!whitespace-nowrap"
+            TitleAmountTotal={formatNumber(totalConsumption)}
+            totalTitle="Consumption"
+            TitleAmountGreen={`INR ${formatNumber(totalBillAmount)}`}
+            greenTitle="Bill Amount"
+          >
+            <SalesDashboardChartSkeleton
+              title={graphTitle}
+              height={embedded ? 360 : 350}
+            />
+          </WidgetSection>
+        ) : (
+          <YearlyGraph
+            chartId={`${building}-yearwise-energy-billing-${selectedUnit || "overall"}`}
+            data={series}
+            options={chartOptions}
+            categories={rows.map((row) => row.shortMonth)}
+            rawData
+            responsiveResize
+            refreshOnDataChange
+            chartHeight={embedded ? 360 : 350}
+            title={graphTitle}
+            summaryChipVariant="budget"
+            summaryChipsClassName={
+              embedded
+                ? "!flex-nowrap [&>span>div]:!whitespace-nowrap [&>span>div]:!text-[0.625rem] [&>span>div]:!px-2"
+                : "!flex-nowrap [&>span>div]:!whitespace-nowrap"
+            }
+            TitleAmountTotal={formatNumber(totalConsumption)}
+            totalTitle="Consumption"
+            TitleAmountGreen={`INR ${formatNumber(totalBillAmount)}`}
+            greenTitle="Bill Amount"
+            navigationDisplayValue={selectedFYLabel}
+            uniformNavigationButtons
+            sectionBorderColor={embedded ? undefined : "#e5ebf3"}
+            sectionBodyBorderColor={embedded ? undefined : "#e5ebf3"}
+            headerStyle={
+              embedded
+                ? undefined
+                : {
+                    boxSizing: "border-box",
+                    width: "calc(100% + 24px)",
+                    minHeight: "66px",
+                    marginLeft: "-12px",
+                    marginRight: "-12px",
+                    padding: "0 24px",
+                    border: 0,
+                    borderBottom: "1px solid #e5ebf3",
+                    borderRadius: 0,
+                    background: "#fff",
+                  }
+            }
+            bodyStyle={
+              embedded ? undefined : { border: 0, borderTop: 0, borderRadius: 0 }
+            }
+            containerStyle={
+              embedded
+                ? undefined
+                : {
+                    boxSizing: "border-box",
+                    padding: "12px",
+                    border: "1px solid #e5e7eb",
+                    borderRadius: "16px",
+                    background: "#fff",
+                    boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+                  }
+            }
+            titleClassName={
+              embedded
+                ? "!whitespace-normal !break-words !text-left !text-[14px]"
+                : "!whitespace-nowrap !text-left !text-[clamp(0.875rem,1.1vw,1.05rem)] min-[1800px]:!text-[1.375rem]"
+            }
+            onPreviousNavigation={() =>
+              setSelectedFYStartYear((current) => current - 1)
+            }
+            onNextNavigation={() =>
+              setSelectedFYStartYear((current) => current + 1)
+            }
+          />
+        )}
 
         {!embedded ? (
-          <PageFrame>
-            <YearWiseTable
+          <div className="flex min-w-0 w-full max-w-full flex-col gap-5">
+            <AgTable
+              containerClassName="meeting-reports-table book-meetings-table"
               loading={isLoading}
               data={rows}
               columns={columns}
               tableTitle={`${graphTitle} - ${selectedFYLabel}`}
+              titleDivider
+              search
+              searchAlignment="left"
               tableHeight={500}
-              hideFilter={false}
+              showDateControls={false}
               exportData
+              exportButtonVariant="light"
+              hideFilter={false}
             />
-          </PageFrame>
+          </div>
         ) : null}
       </div>
     </div>

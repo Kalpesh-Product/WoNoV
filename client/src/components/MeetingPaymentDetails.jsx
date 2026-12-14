@@ -2,7 +2,12 @@ import DetalisFormatted from "./DetalisFormatted";
 import { inrFormat } from "../utils/currencyFormat";
 import humanDate from "../utils/humanDateForamt";
 
-const MeetingPaymentDetails = ({ revenue, showFinanceDetails = true }) => {
+const MeetingPaymentDetails = ({
+  revenue,
+  showPaymentDetails = true,
+  showFinanceDetails = true,
+  showSectionHeadings = true,
+}) => {
   if (!revenue) {
     return (
       <>
@@ -13,7 +18,11 @@ const MeetingPaymentDetails = ({ revenue, showFinanceDetails = true }) => {
   }
   return (
     <>
-    <div className="font-bold text-lg pt-4">Payment Details</div>
+    {showPaymentDetails && (
+      <>
+        {showSectionHeadings && (
+          <div className="font-bold text-lg pt-4">Payment Details</div>
+        )}
     <DetalisFormatted
       title="Payment Date"
       detail={
@@ -79,9 +88,13 @@ const MeetingPaymentDetails = ({ revenue, showFinanceDetails = true }) => {
       title="Remarks"
       detail={revenue.remarks || "N/A"}
     />
+      </>
+    )}
     {showFinanceDetails && (
       <>
-    <div className="font-bold text-lg pt-4">Finance Invoice Details</div>
+    {showSectionHeadings && (
+      <div className="font-bold text-lg pt-4">Finance Invoice Details</div>
+    )}
     <DetalisFormatted
       title="Invoice Link"
       detail={

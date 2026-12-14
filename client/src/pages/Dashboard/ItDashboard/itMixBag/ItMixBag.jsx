@@ -7,6 +7,7 @@ import { TextField } from "@mui/material";
 import Card from "../../../../components/Card";
 import useAuth from "../../../../hooks/useAuth";
 import { PERMISSIONS } from "../../../../constants/permissions";
+import { MdEvent, MdFingerprint } from "react-icons/md";
 
 const ItMixBag = () => {
   const navigate = useNavigate();
@@ -16,11 +17,15 @@ const ItMixBag = () => {
   const routes = [
     {
       title: "Team Members Schedule",
+      description: "View and manage team member schedules.",
+      icon: <MdEvent />,
       route: "/app/dashboard/IT-dashboard/mix-bag/team-members-schedule",
       permission: PERMISSIONS.IT_TEAM_MEMBERS_SCHEDULE_MIX_BAG.value,
     },
     {
       title: "Biometric Access",
+      description: "Manage biometric access and member permissions.",
+      icon: <MdFingerprint />,
       route: "/app/dashboard/IT-dashboard/mix-bag/biometric-access",
       permission: PERMISSIONS.IT_BIOMETRIC_ACCESS_MIX_BAG.value,
     },
@@ -64,8 +69,13 @@ const ItMixBag = () => {
             return (
               <Card
                 fullHeight
+                modernDesign
+                iconBackgroundColor="#EEF1F5"
+                titleColor="#111827"
                 key={index}
                 title={route.title}
+                icon={route.icon}
+                description={route.description}
                 route={route.route}
               />
             );

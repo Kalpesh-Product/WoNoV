@@ -126,9 +126,11 @@ const AgTableComponent = React.memo(
     skeletonRowCount = 6,
     containerClassName = "",
     useMeetingTableCard = true,
+    standardToolbarStyle = false,
     searchAlignment = "right",
     exportButtonVariant = "primary",
     titleDivider = false,
+    titleFontSize,
   }) => {
     const borderedSectionTitle = useContext(TableHeaderBorderContext);
     const hideToolbarDivider = shouldHideTableHeaderDivider(
@@ -630,7 +632,7 @@ const AgTableComponent = React.memo(
 
     return (
       <div
-        className={`${useMeetingTableCard ? "meeting-table-card" : ""} ${titleDivider ? "meeting-table-card--title-divider" : ""} ${containerClassName} w-full min-w-0 max-w-full ${
+        className={`${useMeetingTableCard ? "meeting-table-card" : ""} ${standardToolbarStyle ? "standard-table-controls" : ""} ${titleDivider ? "meeting-table-card--title-divider" : ""} ${containerClassName} w-full min-w-0 max-w-full ${
           fillAvailableHeight ? "flex flex-col flex-1 min-h-0" : ""
         }`}
       >
@@ -640,7 +642,10 @@ const AgTableComponent = React.memo(
               className="meeting-table-main-heading grid grid-cols-1 items-center gap-3 pb-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
               style={titleDivider ? { borderBottom: "1px solid #e5ebf3" } : undefined}
             >
-              <span className="font-pmedium text-title uppercase text-primary">
+              <span
+                className="font-pmedium text-title uppercase text-primary"
+                style={{ fontSize: titleFontSize }}
+              >
                 {tableTitle}
               </span>
               <div className="justify-self-center">{titleCenterContent}</div>
@@ -651,7 +656,10 @@ const AgTableComponent = React.memo(
               className="meeting-table-main-heading flex flex-wrap items-center justify-between gap-3 pb-4"
               style={titleDivider ? { borderBottom: "1px solid #e5ebf3" } : undefined}
             >
-              <span className="font-pmedium text-title uppercase text-primary">
+              <span
+                className="font-pmedium text-title uppercase text-primary"
+                style={{ fontSize: titleFontSize }}
+              >
                 {tableTitle}
               </span>
               {titleRightContent}
