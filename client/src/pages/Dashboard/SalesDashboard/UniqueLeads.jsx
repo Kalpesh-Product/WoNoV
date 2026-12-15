@@ -8,7 +8,6 @@ import {
   IconButton,
 } from "@mui/material";
 import AgTable from "../../../components/AgTable";
-import WidgetSection from "../../../components/WidgetSection";
 import { useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -20,15 +19,24 @@ import dayjs from "dayjs";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import PrimaryButton from "../../../components/PrimaryButton";
 import MuiModal from "../../../components/MuiModal";
-import NormalBarGraph from "../../../components/graphs/NormalBarGraph";
+import YearlyGraph from "../../../components/graphs/YearlyGraph";
 import { HiPencilSquare } from "react-icons/hi2";
+import { LuClipboardList, LuPlus, LuRotateCcw, LuSend } from "react-icons/lu";
+import { IoMdClose } from "react-icons/io";
+import { FileDownloadOutlined } from "@mui/icons-material";
+import {
+  DetailLayout,
+  DetailRow,
+  DetailSection,
+  FormLayout,
+  FormSection,
+} from "../../../components/Forms/FormLayout";
 import { LEAD_STATUSES } from "./leadStatuses";
 import SalesEditHistory from "./SalesEditHistory";
 import WebsiteLeadEditForm from "./WebsiteLeadEditForm";
 // import CollapsibleTable from "../../../components/Tables/MuiCollapsibleTable";
 // import { MdOutlineRemove, MdOutlineRemoveRedEye } from "react-icons/md";
 // import YearWiseTable from "../../../components/Tables/YearWiseTable";
-import DetalisFormatted from "../../../components/DetalisFormatted";
 import { MdHistory, MdOutlineRemoveRedEye } from "react-icons/md";
 import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
@@ -218,6 +226,7 @@ const GRAPH_CATEGORY_COLORS = [
   "#84CC16",
   "#EC4899",
 ];
+
 const GRAPH_CATEGORY_ORDER = [
   "co working",
   "meeting",
@@ -946,33 +955,103 @@ const UniqueLeads = () => {
       data: graphDomains.map((domain) => domain.clients.length),
     },
   ];
+  const highestLeadCount = Math.max(
+    0,
+    ...graphDomains.map((domain) => domain.clients.length),
+  );
+  const leadAxisStep = 1;
+  const dynamicLeadAxisMax = Math.max(
+    leadAxisStep,
+    (Math.ceil(highestLeadCount / leadAxisStep) + 1) * leadAxisStep,
+  );
+  const selectedLeadPeriodLabel = (() => {
+    if (selectedMonth === "All") return selectedFY;
+
+    const [monthAbbreviation = "", yearSuffix = ""] = String(
+      selectedMonth || "",
+    ).split("-");
+    const fullMonth = MONTH_ORDER.find(
+      (month) =>
+        month.slice(0, 3).toLowerCase() === monthAbbreviation.toLowerCase(),
+    );
+
+    return fullMonth && yearSuffix
+      ? `${fullMonth} 20${yearSuffix}`
+      : selectedMonth;
+  })();
 
   const graphOptions = {
     chart: {
       type: "bar",
       stacked: false,
+      animations: { enabled: false },
       fontFamily: "Poppins-Regular",
-      toolbar: {
-        show: false,
-      },
+      toolbar: { show: false },
     },
-    xaxis: {
-      categories: graphCategories,
-    },
-    yaxis: { title: { text: "Leads" } },
     plotOptions: {
       bar: {
         horizontal: false,
-        columnWidth: "20%",
+        columnWidth: "38%",
         borderRadius: 3,
         distributed: true,
+        dataLabels: { position: "top" },
       },
     },
-    legend: { show: false },
-    dataLabels: { enabled: true, position: "top" },
+    dataLabels: {
+      enabled: true,
+      offsetY: -26,
+      dropShadow: { enabled: false },
+      style: {
+        fontSize: "12px",
+        fontWeight: 700,
+        colors: ["#111827"],
+      },
+      formatter: (value) => Number(value || 0).toLocaleString("en-IN"),
+    },
+    stroke: { show: true, width: 1, colors: ["transparent"] },
+    grid: {
+      borderColor: "#e5e7eb",
+      strokeDashArray: 0,
+      padding: { top: 18 },
+      xaxis: { lines: { show: false } },
+      yaxis: { lines: { show: true } },
+    },
     colors: graphCategories.map(
       (_, index) => GRAPH_CATEGORY_COLORS[index % GRAPH_CATEGORY_COLORS.length],
     ),
+    fill: { opacity: 1 },
+    legend: {
+      show: true,
+      position: "top",
+      horizontalAlign: "center",
+      markers: { width: 12, height: 12, radius: 2 },
+      itemMargin: { horizontal: 8, vertical: 4 },
+      fontSize: "13px",
+    },
+    xaxis: {
+      categories: graphCategories,
+      axisBorder: { show: false },
+      axisTicks: { show: false },
+      crosshairs: { show: false },
+      title: { text: "Verticals" },
+      labels: { style: { fontSize: "12px" } },
+    },
+    yaxis: {
+      min: 0,
+      max: dynamicLeadAxisMax,
+      tickAmount: dynamicLeadAxisMax / leadAxisStep,
+      axisBorder: { show: false },
+      axisTicks: { show: false },
+      title: { text: "Leads" },
+      labels: {
+        formatter: (value) => Math.round(value).toLocaleString("en-IN"),
+      },
+    },
+    tooltip: {
+      y: {
+        formatter: (value) => `${Number(value || 0).toLocaleString("en-IN")} Leads`,
+      },
+    },
   };
 
   // const availableMonths = useMemo(() => {
@@ -1022,37 +1101,57 @@ const UniqueLeads = () => {
         </div>
       )}
 
-      <WidgetSection
-        layout={1}
-        border
-        padding
-        title={"Unique Leads"}
-        TitleAmount={`Total Leads : ${totalLeads}`}
-      >
-        {graphCategories.length > 0 && (
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 pt-3 text-sm text-[#4B5563]">
-            {graphCategories.map((category, index) => (
-              <span key={category} className="inline-flex items-center gap-1.5">
-                <span
-                  className="h-3 w-3 shrink-0 rounded-sm"
-                  style={{
-                    backgroundColor:
-                      GRAPH_CATEGORY_COLORS[
-                        index % GRAPH_CATEGORY_COLORS.length
-                      ],
-                  }}
-                />
-                {category}
-              </span>
-            ))}
-          </div>
-        )}
-        <NormalBarGraph data={graphData} options={graphOptions} height={400} />
-      </WidgetSection>
+      <YearlyGraph
+        chartId="monthly-unique-leads"
+        data={graphData}
+        options={graphOptions}
+        categories={graphCategories}
+        rawData
+        responsiveResize
+        refreshOnDataChange
+        chartHeight={350}
+        title={`UNIQUE LEADS - ${selectedLeadPeriodLabel.toUpperCase()}`}
+        summaryChipVariant="ticket"
+        TitleAmountTotal={totalLeads}
+        totalTitle="Total Leads"
+        hideYearNavigation
+        sectionBorderColor="#e5ebf3"
+        sectionBodyBorderColor="#e5ebf3"
+        headerStyle={{
+          boxSizing: "border-box",
+          width: "calc(100% + 24px)",
+          minHeight: "66px",
+          marginLeft: "-12px",
+          marginRight: "-12px",
+          padding: "0 24px",
+          border: 0,
+          borderBottom: "1px solid #e5ebf3",
+          borderRadius: 0,
+          background: "#fff",
+        }}
+        bodyStyle={{ border: 0, borderTop: 0, borderRadius: 0 }}
+        containerStyle={{
+          boxSizing: "border-box",
+          padding: "12px",
+          border: "1px solid #e5e7eb",
+          borderRadius: "16px",
+          background: "#fff",
+          boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+        }}
+        titleClassName="!whitespace-nowrap !text-left !text-title"
+      />
 
-      <div className="flex gap-4 w-full justify-center">
-        <FormControl size="small">
-          <InputLabel>Select Financial Year</InputLabel>
+      <div className="flex w-full justify-end">
+        <div className="flex items-center gap-4 rounded-2xl border border-[#0A2472] bg-[#0A2472] p-4 shadow-[0_3px_10px_rgba(30,61,115,0.18)]">
+        <FormControl
+          size="small"
+          sx={{
+            "& .MuiInputLabel-root, & .MuiInputLabel-root.Mui-focused": {
+              color: "#fff",
+            },
+          }}
+        >
+          <InputLabel>Financial Year</InputLabel>
           <Select
             value={selectedFY}
             onChange={(e) => {
@@ -1076,8 +1175,18 @@ const UniqueLeads = () => {
                 )}`,
               );
             }}
-            label="Select Financial Year"
-            sx={{ width: 200 }}
+            label="Financial Year"
+            sx={{
+              width: 200,
+              borderRadius: "14px",
+              color: "#fff",
+              backgroundColor: "#0A2472",
+              boxShadow: "0 3px 10px rgba(30,61,115,0.09)",
+              "& .MuiOutlinedInput-notchedOutline": {
+                borderColor: "rgba(255,255,255,0.65)",
+              },
+              "& .MuiSvgIcon-root": { color: "#fff" },
+            }}
           >
             {availableFinancialYears
               .filter((year) => year !== "FY NaN-aN")
@@ -1088,13 +1197,30 @@ const UniqueLeads = () => {
               ))}
           </Select>
         </FormControl>
-        <FormControl size="small">
-          <InputLabel>Select Month</InputLabel>
+        <FormControl
+          size="small"
+          sx={{
+            "& .MuiInputLabel-root, & .MuiInputLabel-root.Mui-focused": {
+              color: "#fff",
+            },
+          }}
+        >
+          <InputLabel>Month</InputLabel>
           <Select
             value={selectedMonth}
             onChange={handleMonthChange}
-            label="Select Month"
-            sx={{ width: 200 }}
+            label="Month"
+            sx={{
+              width: 200,
+              borderRadius: "14px",
+              color: "#fff",
+              backgroundColor: "#0A2472",
+              boxShadow: "0 3px 10px rgba(30,61,115,0.09)",
+              "& .MuiOutlinedInput-notchedOutline": {
+                borderColor: "rgba(255,255,255,0.65)",
+              },
+              "& .MuiSvgIcon-root": { color: "#fff" },
+            }}
           >
             <MenuItem value="All">All</MenuItem>
             {formatMonths.map((month) => (
@@ -1104,15 +1230,19 @@ const UniqueLeads = () => {
             ))}
           </Select>
         </FormControl>
+        </div>
       </div>
 
-      <WidgetSection
-        border
-        title={"Unique Leads details"}
-        TitleAmount={`Total Leads : ${totalLeads}`}
-      >
-        <div>
-          <AgTable
+      <AgTable
+            containerClassName="meeting-reports-table book-meetings-table"
+            tableTitle="Unique Leads Details"
+            titleDivider
+            titleRightContent={
+              <div className="rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-1.5 text-sm font-pmedium uppercase text-[#274784]">
+                Total Leads : {totalLeads}
+              </div>
+            }
+            searchAlignment="left"
             showDateControls={false}
             data={filteredLeads.map((item, index) => ({
               ...item,
@@ -1335,6 +1465,25 @@ const UniqueLeads = () => {
               },
             ]}
             search={true}
+            hideFilter={false}
+            exportButtonVariant="light"
+            exportAction={
+              <IconButton
+                aria-label="Export table"
+                title="Export"
+                onClick={handleLeadsExport}
+                className="!h-9 !w-9 !rounded-xl"
+                sx={{
+                  border: "1px solid #dfe6ef",
+                  bgcolor: "#fff",
+                  color: "#0A2472",
+                  boxShadow: "0 1px 3px rgba(15, 23, 42, 0.12)",
+                  "&:hover": { bgcolor: "#f5f8ff" },
+                }}
+              >
+                <FileDownloadOutlined fontSize="small" />
+              </IconButton>
+            }
             dateColumn="dateOfContact"
             initialMonth={selectedMonth}
             key="leads-table"
@@ -1345,40 +1494,72 @@ const UniqueLeads = () => {
               <div className="flex items-center gap-2">
                 <PrimaryButton
                   title="Add Leads"
+                  icon={LuPlus}
+                  iconSize="1.4rem"
+                  variant="toolbar"
                   handleSubmit={() => setAddLeadOpen(true)}
-                />
-                <PrimaryButton
-                  title="Export"
-                  handleSubmit={handleLeadsExport}
                 />
               </div>
             }
           />
-        </div>
-      </WidgetSection>
       <MuiModal
         open={addLeadOpen}
         onClose={() => setAddLeadOpen(false)}
-        title={"Add Leads"}
-        widthClass="w-4/5 max-w-5xl"
+        hideHeader
+        widthClass="w-[min(94vw,780px)]"
       >
-        <form
-          onSubmit={handleSubmit((data) => createLead(data))}
-          className="flex flex-col gap-4"
-        >
-          <LocalizationProvider dateAdapter={AdapterDayjs}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {addLeadFields.map(renderAddLeadField)}
-            </div>
-          </LocalizationProvider>
-          <PrimaryButton
-            title="Add Leads"
-            type="submit"
-            isLoading={isCreatingLead}
-            disabled={isCreatingLead}
-            className="w-full"
+        <div className="relative [&_.shared-form-page]:!p-0 [&_.shared-form-frame]:!rounded-none [&_.shared-form-frame]:!border-0 [&_.shared-form-frame]:!p-0">
+          <div
+            aria-hidden="true"
+            className="absolute -left-4 -right-4 -top-4 h-1 bg-[#1E3D73]"
           />
-        </form>
+          <button
+            type="button"
+            aria-label="Close add lead form"
+            onClick={() => setAddLeadOpen(false)}
+            className="absolute right-0 top-2 z-30 rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
+          >
+            <IoMdClose size={19} />
+          </button>
+          <FormLayout
+            title="Add Leads"
+            icon={LuClipboardList}
+            onSubmit={handleSubmit((data) => createLead(data))}
+            actions={
+              <div className="shared-form-actions">
+                <button
+                  type="button"
+                  className="shared-form-action-button shared-form-reset-button"
+                  onClick={() => reset()}
+                >
+                  <LuRotateCcw aria-hidden="true" />
+                  <span>Reset</span>
+                </button>
+                <div className="shared-form-primary-actions">
+                  <PrimaryButton
+                    title="Add Leads"
+                    type="submit"
+                    icon={LuSend}
+                    disabled={isCreatingLead}
+                    isLoading={isCreatingLead}
+                  />
+                </div>
+              </div>
+            }
+          >
+            <FormSection
+              title="Lead Details"
+              icon={LuClipboardList}
+              fullWidth
+            >
+              <LocalizationProvider dateAdapter={AdapterDayjs}>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {addLeadFields.map(renderAddLeadField)}
+                </div>
+              </LocalizationProvider>
+            </FormSection>
+          </FormLayout>
+        </div>
       </MuiModal>
       {editingWebsiteLead && (
         <WebsiteLeadEditForm
@@ -1404,26 +1585,55 @@ const UniqueLeads = () => {
       <MuiModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={"View Leads Details"}
+        hideHeader
+        widthClass="w-[min(92vw,600px)]"
       >
-        {selectedLead ? (
-          <div className="grid grid-cols-1 gap-4">
-            {(selectedLead.websiteKind === "product"
-              ? productViewFields
-              : selectedLead.isWebsiteLead
-                ? websiteViewFields
-                : viewDetailFields
-            ).map(({ label, field, type }) => (
-              <DetalisFormatted
-                key={field}
-                title={label}
-                detail={formatViewDetail(selectedLead, field, type)}
-              />
-            ))}
-          </div>
-        ) : (
-          <div>No lead selected.</div>
-        )}
+        <div className="relative [&_.shared-form-page]:!p-0 [&_.shared-form-page]:!bg-transparent [&_.shared-form-frame]:!rounded-none [&_.shared-form-frame]:!border-0 [&_.shared-form-frame]:!p-0">
+          <div
+            aria-hidden="true"
+            className="absolute -left-4 -right-4 -top-4 h-1 bg-[#1E3D73]"
+          />
+          <button
+            type="button"
+            aria-label="Close view lead details"
+            onClick={() => setModalOpen(false)}
+            className="absolute right-0 top-2 z-30 rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
+          >
+            <IoMdClose size={19} />
+          </button>
+          <DetailLayout
+            embedded
+            title="View Leads Details"
+            icon={MdOutlineRemoveRedEye}
+          >
+            {selectedLead ? (
+              <DetailSection
+                title="Lead Details"
+                icon={LuClipboardList}
+                fullWidth
+              >
+                <div className="shared-detail-rows">
+                  {(selectedLead.websiteKind === "product"
+                    ? productViewFields
+                    : selectedLead.isWebsiteLead
+                      ? websiteViewFields
+                      : viewDetailFields
+                  ).map(({ label, field, type }) => (
+                    <DetailRow
+                      key={field}
+                      label={label}
+                      value={formatViewDetail(selectedLead, field, type)}
+                    />
+                  ))}
+                </div>
+              </DetailSection>
+            ) : (
+              <div className="px-2 py-6 text-content text-primary">
+                No lead selected.
+              </div>
+            )}
+          </DetailLayout>
+        </div>
       </MuiModal>
     </div>
   );

@@ -25,6 +25,8 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { CircularProgress, Skeleton } from "@mui/material";
+import { LuLayoutTemplate } from "react-icons/lu";
+import "../../../../components/Forms/FormLayout.css";
 
 const ThemeGrid = () => {
   const navigate = useNavigate();
@@ -119,12 +121,12 @@ const ThemeGrid = () => {
   return (
     <div>
       <div className="p-4 flex flex-col gap-4">
-        <div className="themePage-content-header bg-white flex flex-col gap-4">
-        <h4 className="text-4xl text-left">
-            Select Themes
-          </h4>
-          <hr/>
-        </div>
+        <header className="shared-form-hero bg-white">
+          <div className="shared-form-hero-icon" aria-hidden="true">
+            <LuLayoutTemplate />
+          </div>
+          <h1>Select Theme</h1>
+        </header>
 
         {!isTemplatesPending ? (
           <div className="grid grid-cols-2 sm:grid-cols1 gap-6">

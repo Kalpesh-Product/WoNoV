@@ -1547,54 +1547,24 @@ const AllocatedBudget = ({
             )}
           />
 
-          <Controller
-            name="paymentType"
-            control={editControl}
-            render={({ field }) => (
-              <FormControl fullWidth>
-                {/* <Select {...field} size="small" displayEmpty disabled>
-                  <MenuItem value={field.value || ""}>
-                    {field.value || "Select Payment Type"}
-                  </MenuItem> */}
-                <Select {...field} size="small" displayEmpty>
-                  <MenuItem value="" disabled>
-                    Select Payment Type
-                  </MenuItem>
-                  <MenuItem value="One Time">One Time</MenuItem>
-                  {/* <MenuItem value="Recurring">Recurring</MenuItem> */}
-                </Select>
-              </FormControl>
-            )}
-          />
-
-          <Controller
-            name="vendor"
-            control={editControl}
-            render={({ field, fieldState }) => (
-              <FormControl fullWidth error={!!fieldState.error}>
-                <Select
-                  {...field}
-                  size="small"
-                  displayEmpty
-                  disabled={editVendorsLoading}
-                >
-                  <MenuItem value="">
-                    {editVendorsLoading ? "Loading Vendors..." : "No Vendor (Optional)"}
-                  </MenuItem>
-                  {editVendors.map((vendor) => (
-                    <MenuItem key={vendor._id} value={vendor._id}>
-                      {vendor.companyName || vendor.name}
+          {/* Payment Type field is retained for future use but hidden from the edit form. */}
+          {/*
+            <Controller
+              name="paymentType"
+              control={editControl}
+              render={({ field }) => (
+                <FormControl fullWidth>
+                  <Select {...field} size="small" displayEmpty>
+                    <MenuItem value="" disabled>
+                      Select Payment Type
                     </MenuItem>
-                  ))}
-                </Select>
-                {fieldState.error && (
-                  <p className="mt-1 text-xs text-red-600">
-                    {fieldState.error.message}
-                  </p>
-                )}
-              </FormControl>
-            )}
-          />
+                    <MenuItem value="One Time">One Time</MenuItem>
+                    <MenuItem value="Recurring">Recurring</MenuItem>
+                  </Select>
+                </FormControl>
+              )}
+            />
+          */}
 
           <Controller
             name="building"
@@ -1647,16 +1617,31 @@ const AllocatedBudget = ({
           />
 
           <Controller
-            name="projectedAmount"
+            name="vendor"
             control={editControl}
-            render={({ field }) => (
-              <TextField
-                {...field}
-                label="Projected Amount"
-                fullWidth
-                size="small"
-                disabled
-              />
+            render={({ field, fieldState }) => (
+              <FormControl fullWidth error={!!fieldState.error}>
+                <Select
+                  {...field}
+                  size="small"
+                  displayEmpty
+                  disabled={editVendorsLoading}
+                >
+                  <MenuItem value="">
+                    {editVendorsLoading ? "Loading Vendors..." : "No Vendor (Optional)"}
+                  </MenuItem>
+                  {editVendors.map((vendor) => (
+                    <MenuItem key={vendor._id} value={vendor._id}>
+                      {vendor.companyName || vendor.name}
+                    </MenuItem>
+                  ))}
+                </Select>
+                {fieldState.error && (
+                  <p className="mt-1 text-xs text-red-600">
+                    {fieldState.error.message}
+                  </p>
+                )}
+              </FormControl>
             )}
           />
 
@@ -1683,31 +1668,43 @@ const AllocatedBudget = ({
             )}
           />
 
-          {isSelectedBudgetApproved && (
-            <div className="col-span-full">
-              <Controller
-                name="actualAmount"
-                control={editControl}
-                shouldUnregister
-                rules={{
-                  required: "Actual amount is required",
-                  pattern: {
-                    value: /^[0-9]+(\.[0-9]{1,2})?$/,
-                    message: "Enter a valid amount",
-                  },
-                }}
-                render={({ field, fieldState }) => (
-                  <TextField
-                    {...field}
-                    label="Actual Amount"
-                    fullWidth
-                    size="small"
-                    error={!!fieldState.error}
-                    helperText={fieldState.error?.message}
-                  />
-                )}
+          <Controller
+            name="projectedAmount"
+            control={editControl}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                label="Projected Amount"
+                fullWidth
+                size="small"
+                disabled
               />
-            </div>
+            )}
+          />
+
+          {isSelectedBudgetApproved && (
+            <Controller
+              name="actualAmount"
+              control={editControl}
+              shouldUnregister
+              rules={{
+                required: "Actual amount is required",
+                pattern: {
+                  value: /^[0-9]+(\.[0-9]{1,2})?$/,
+                  message: "Enter a valid amount",
+                },
+              }}
+              render={({ field, fieldState }) => (
+                <TextField
+                  {...field}
+                  label="Actual Amount"
+                  fullWidth
+                  size="small"
+                  error={!!fieldState.error}
+                  helperText={fieldState.error?.message}
+                />
+              )}
+            />
           )}
 
           {isSelectedBudgetApproved && (

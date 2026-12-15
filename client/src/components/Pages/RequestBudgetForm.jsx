@@ -7,8 +7,12 @@ import PrimaryButton from "../PrimaryButton";
 import FinanceExpenseType from "../FinanceExpenseType";
 import AdminLoadingSkeleton from "../../pages/Dashboard/AdminDashboard/AdminLoadingSkeleton";
 
-const RequestBudgetForm = ({ formId, control, handleSubmit, onSubmit, isFinanceEntityRoute, isFinanceBudgetPage, isFinanceDtc, isHrLoading, hrFinance, expenseTypeOptions, lockCentralManagement = false, vendorsLoading, departmentVendors, locationsLoading, uniqueBuildings, filteredUnits, units, selectedBuilding }) => (
-        <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+const RequestBudgetForm = ({ formId, control, handleSubmit, onSubmit, isFinanceEntityRoute, isFinanceBudgetPage, isFinanceDtc, isHrLoading, hrFinance, expenseTypeOptions, lockCentralManagement = false, vendorsLoading, departmentVendors, locationsLoading, uniqueBuildings, filteredUnits, units, selectedBuilding, twoColumnLayout = false, showInlineSubmit = true }) => (
+        <form
+          id={formId}
+          onSubmit={handleSubmit(onSubmit)}
+          className={twoColumnLayout ? "grid grid-cols-1 gap-4 md:grid-cols-2" : "space-y-4"}
+        >
           {/* Expense Name */}
           <Controller
             name="expanseName"
@@ -59,33 +63,6 @@ const RequestBudgetForm = ({ formId, control, handleSubmit, onSubmit, isFinanceE
               </FormControl>
             )}
           />}
-
-
-
-          <Controller
-            name="vendor"
-            control={control}
-            render={({ field, fieldState }) => (
-              <FormControl fullWidth error={!!fieldState.error}>
-                <Select
-                  {...field}
-                  size="small"
-                  displayEmpty
-                  disabled={vendorsLoading}
-                >
-                  <MenuItem value="">
-                    {vendorsLoading ? "Loading Vendors..." : "Vendor"}
-                  </MenuItem>
-                  {departmentVendors.map((vendor) => (
-                    <MenuItem key={vendor._id} value={vendor._id}>
-                      {vendor.companyName || vendor.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            )}
-          />
-
           {/* Building */}
           <Controller
             name="building"
@@ -137,6 +114,30 @@ const RequestBudgetForm = ({ formId, control, handleSubmit, onSubmit, isFinanceE
             )}
           />
 
+          <Controller
+            name="vendor"
+            control={control}
+            render={({ field, fieldState }) => (
+              <FormControl fullWidth error={!!fieldState.error}>
+                <Select
+                  {...field}
+                  size="small"
+                  displayEmpty
+                  disabled={vendorsLoading}
+                >
+                  <MenuItem value="">
+                    {vendorsLoading ? "Loading Vendors..." : "Vendor"}
+                  </MenuItem>
+                  {departmentVendors.map((vendor) => (
+                    <MenuItem key={vendor._id} value={vendor._id}>
+                      {vendor.companyName || vendor.name}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            )}
+          />
+
           {/* Amount */}
           <Controller
             name="projectedAmount"
@@ -183,36 +184,39 @@ const RequestBudgetForm = ({ formId, control, handleSubmit, onSubmit, isFinanceE
           /> */}
 
           {/* Due Date */}
-          <Controller
-            name="dueDate"
-            control={control}
-            rules={{ required: "Due date is required" }}
-            render={({ field, fieldState }) => (
-              <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DatePicker
-                  {...field}
-                  label="Due Date"
-                  format="DD-MM-YYYY"
-                  value={field.value ? dayjs(field.value) : null}
-                  onChange={(date) =>
-                    field.onChange(date ? date.toISOString() : null)
-                  }
-                  slotProps={{
-                    textField: {
-                      fullWidth: true,
-                      size: "small",
-                      error: !!fieldState.error,
-                      helperText: fieldState.error?.message,
-                    },
-                  }}
-                />
-              </LocalizationProvider>
-            )}
-          />
-          <div className="flex justify-center items-center">
-            {/* Submit Button */}
-            <PrimaryButton type={"submit"} title={"Submit"} />
+          <div className={twoColumnLayout ? "md:col-span-2" : ""}>
+            <Controller
+              name="dueDate"
+              control={control}
+              rules={{ required: "Due date is required" }}
+              render={({ field, fieldState }) => (
+                <LocalizationProvider dateAdapter={AdapterDayjs}>
+                  <DatePicker
+                    {...field}
+                    label="Due Date"
+                    format="DD-MM-YYYY"
+                    value={field.value ? dayjs(field.value) : null}
+                    onChange={(date) =>
+                      field.onChange(date ? date.toISOString() : null)
+                    }
+                    slotProps={{
+                      textField: {
+                        fullWidth: true,
+                        size: "small",
+                        error: !!fieldState.error,
+                        helperText: fieldState.error?.message,
+                      },
+                    }}
+                  />
+                </LocalizationProvider>
+              )}
+            />
           </div>
+          {showInlineSubmit && (
+            <div className="flex justify-center items-center">
+              <PrimaryButton type={"submit"} title={"Submit"} />
+            </div>
+          )}
         </form>
 );
 

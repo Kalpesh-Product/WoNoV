@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Popover } from "@mui/material";
 import dayjs from "dayjs";
-import { MdCalendarToday } from "react-icons/md";
+import { MdCalendarToday, MdHistory } from "react-icons/md";
+import { IoMdClose } from "react-icons/io";
 import { DateRangePicker } from "react-date-range";
 import MuiModal from "../../../components/MuiModal";
+import "../../../components/Forms/FormLayout.css";
 
 export default function SalesEditHistory({ title, editHistory, historyPending, historyError, onClose }) {
   const [historyDateRange, setHistoryDateRange] = useState(null);
@@ -20,7 +22,27 @@ export default function SalesEditHistory({ title, editHistory, historyPending, h
       && !date.isAfter(dayjs(activeHistoryRange.endDate), "day");
   }).flatMap((entry) => (entry.changes || []).map((change) => ({ ...entry, change })));
   return (
-      <MuiModal open onClose={onClose} title={title} widthClass="w-[calc(100vw-2rem)] max-w-[960px]">
+      <MuiModal open onClose={onClose} hideHeader widthClass="w-[calc(100vw-2rem)] max-w-[960px]">
+        <div className="relative">
+          <div
+            aria-hidden="true"
+            className="absolute -left-4 -right-4 -top-4 h-1 bg-[#1E3D73]"
+          />
+          <button
+            type="button"
+            aria-label="Close edit history"
+            onClick={onClose}
+            className="absolute right-0 top-1 z-30 rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
+          >
+            <IoMdClose size={19} />
+          </button>
+          <header className="shared-form-hero -mx-4 -mt-2 mb-4 px-4">
+            <div className="shared-form-hero-icon" aria-hidden="true">
+              <MdHistory />
+            </div>
+            <h1>{title}</h1>
+          </header>
+        </div>
         <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
           <div className="min-w-40 rounded-md border border-primary px-6 py-2 text-center text-content text-gray-600">
             {dayjs(activeHistoryRange.startDate).format("DD MMM YYYY")}

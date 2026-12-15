@@ -1,14 +1,24 @@
 import React, { useRef } from "react";
 import { useForm, Controller, useFieldArray } from "react-hook-form";
-import { TextField, MenuItem, CircularProgress } from "@mui/material";
-import PageFrame from "../../../../components/Pages/PageFrame";
-import PrimaryButton from "../../../../components/PrimaryButton";
-import SecondaryButton from "../../../../components/SecondaryButton";
+import { TextField } from "@mui/material";
+import { FormLayout, FormSection, FormActions } from "../../../../components/Forms/FormLayout";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import UploadMultipleFilesInput from "../../../../components/UploadMultipleFilesInput";
 import UploadFileInput from "../../../../components/UploadFileInput";
+import {
+  LuBuilding2,
+  LuCopyright,
+  LuFileText,
+  LuGlobe,
+  LuImages,
+  LuMapPin,
+  LuMessageSquareQuote,
+  LuPackage,
+} from "react-icons/lu";
+
+const DRAFT_KEY = "frontendCreateWebsiteDraft";
 
 const defaultProduct = {
   type: "",
@@ -32,7 +42,7 @@ const CreateWebsite = () => {
     control,
     handleSubmit,
     reset,
-    watch,
+    getValues,
     formState: { errors },
   } = useForm({
     defaultValues: {
@@ -45,7 +55,7 @@ const CreateWebsite = () => {
       heroImages: [],
       gallery: [],
       // about
-      about: [{text:""}],
+      about: [{ text: "" }],
       // products
       productTitle: "",
       products: [defaultProduct],
@@ -129,15 +139,10 @@ const CreateWebsite = () => {
       if (t?.file) fd.append(`testimonialImages_${i}`, t.file);
     });
 
-    // const srcFromIframe = raw.match(/src=["']([^"']+)["']/i)?.[1];
-    // const srcUrl = values.mapUrl.split(" ")[1].split(" ")[1];
-    // values.mapUrl = srcUrl;
-    // console.log("src", srcUrl);
-
     createWebsite(fd);
   };
 
-  const { mutate: createWebsite, isLoading: isCreateWebsiteLoading } =
+  const { mutate: createWebsite, isPending: isCreateWebsiteLoading } =
     useMutation({
       mutationKey: ["create-website"],
       mutationFn: async (fd) => {
@@ -161,676 +166,599 @@ const CreateWebsite = () => {
     reset();
   };
 
+  const handleSaveAsDraft = () => {
+    try {
+      window.localStorage.setItem(DRAFT_KEY, JSON.stringify(getValues()));
+      toast.success("Website draft saved");
+    } catch {
+      toast.error("Unable to save draft");
+    }
+  };
+
   return (
-    <div className="pb-2">
-      <div className="p-4 flex flex-col gap-4">
-        <div className="themePage-content-header bg-white flex flex-col gap-4">
-          <h4 className="text-4xl text-left">Create Website</h4>
-          <hr />
+    <FormLayout
+      title="Create Website"
+      icon={LuGlobe}
+      onSubmit={handleSubmit(onSubmit)}
+      actions={
+        <FormActions
+          onReset={handleReset}
+          onSaveDraft={handleSaveAsDraft}
+          isSubmitting={isCreateWebsiteLoading}
+        />
+      }
+    >
+      <FormSection title="Hero Section" icon={LuBuilding2}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Controller
+            name="companyName"
+            control={control}
+            rules={{ required: "Company name is required" }}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                size="small"
+                label="Company Name"
+                fullWidth
+                helperText={errors?.companyName?.message}
+                error={!!errors.companyName}
+              />
+            )}
+          />
+          <Controller
+            name="title"
+            control={control}
+            rules={{ required: "Title is required" }}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                size="small"
+                label="Hero Title"
+                fullWidth
+                helperText={errors?.title?.message}
+                error={!!errors.title}
+              />
+            )}
+          />
+          <Controller
+            name="subTitle"
+            control={control}
+            rules={{ required: "Sub Title is required" }}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                size="small"
+                label="Hero Sub Title"
+                fullWidth
+                helperText={errors?.subTitle?.message}
+                error={!!errors.subTitle}
+              />
+            )}
+          />
+          <Controller
+            name="CTAButtonText"
+            control={control}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                size="small"
+                label="CTA Button Text"
+                fullWidth
+              />
+            )}
+          />
         </div>
 
-        <form
-          ref={formRef}
-          encType="multipart/form-data"
-          onSubmit={handleSubmit(onSubmit)}
-        >
-          <div className="grid grid-cols-2 sm:grid-cols-1 md:grid-cols-2 gap-4">
-            {/* HERO / COMPANY */}
-            <div>
-              <div className="py-4 border-b-default border-borderGray">
-                <span className="text-subtitle font-pmedium">Hero Section</span>
-              </div>
-              <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4 ">
-                <Controller
-                  name="companyName"
-                  control={control}
-                  rules={{ required: "Company name is required" }}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      size="small"
-                      label="Company Name"
-                      fullWidth
-                      helperText={errors?.companyName?.message}
-                      error={!!errors.companyName}
-                    />
-                  )}
-                />
-                <Controller
-                  name="title"
-                  control={control}
-                  rules={{ required: "Title is required" }}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      size="small"
-                      label="Hero Title"
-                      fullWidth
-                      helperText={errors?.title?.message}
-                      error={!!errors.title}
-                    />
-                  )}
-                />
-                <Controller
-                  name="subTitle"
-                  control={control}
-                  rules={{ required: "Sub Title is required" }}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      size="small"
-                      label="Hero Sub Title"
-                      fullWidth
-                      helperText={errors?.subTitle?.message}
-                      error={!!errors.subTitle}
-                    />
-                  )}
-                />
-                <Controller
-                  name="CTAButtonText"
-                  control={control}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      size="small"
-                      label="CTA Button Text"
-                      fullWidth
-                    />
-                  )}
-                />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Controller
+            name="companyLogo"
+            control={control}
+            render={({ field }) => (
+              <UploadFileInput
+                id="companyLogo"
+                value={field.value}
+                label="Company Logo"
+                onChange={field.onChange}
+              />
+            )}
+          />
 
-                {/* companyLogo (single) */}
+          <Controller
+            name="heroImages"
+            control={control}
+            render={({ field }) => (
+              <UploadMultipleFilesInput
+                {...field}
+                name="heroImages" // important so FormData picks the files
+                label="Hero Images"
+                maxFiles={5}
+                allowedExtensions={["jpg", "jpeg", "png", "pdf", "webp"]}
+                id="heroImages"
+              />
+            )}
+          />
+        </div>
+      </FormSection>
 
-                <Controller
-                  name="companyLogo"
-                  control={control}
-                  render={({ field }) => (
-                    <UploadFileInput
-                      id="companyLogo"
-                      value={field.value}
-                      label="Company Logo"
-                      onChange={field.onChange}
-                    />
-                  )}
-                />
-
-                {/* heroImages (multiple) */}
-                <Controller
-                  name="heroImages"
-                  control={control}
-                  render={({ field }) => (
-                    <UploadMultipleFilesInput
-                      {...field}
-                      name="heroImages" // important so FormData picks the files
-                      label="Hero Images"
-                      maxFiles={5}
-                      allowedExtensions={["jpg", "jpeg", "png", "pdf", "webp"]}
-                      id="heroImages"
-                    />
-                  )}
-                />
-              </div>
+      {/* ABOUT */}
+      <FormSection title="About" icon={LuFileText}>
+        {aboutFields.map((field, index) => (
+          <div
+            key={field.id}
+            className="rounded-xl border border-borderGray p-4 mb-3"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <span className="font-pmedium">Para #{index + 1}</span>
+              <button
+                type="button"
+                onClick={() => removeAbout(index)}
+                className="text-sm text-red-600"
+              >
+                Remove
+              </button>
             </div>
+            <Controller
+              name={`about.${index}.text`}
+              control={control}
+              rules={{ required: "About paragraph is required" }}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  size="small"
+                  label="About Paragraph"
+                  fullWidth
+                  multiline
+                  minRows={3}
+                  helperText={errors?.about?.[index]?.text?.message}
+                  error={!!errors?.about?.[index]?.text}
+                />
+              )}
+            />
+          </div>
+        ))}
+        <div>
+          <button
+            type="button"
+            onClick={() => appendAbout({ text: "" })}
+            className="text-sm text-primary"
+          >
+            + Add Para
+          </button>
+        </div>
+      </FormSection>
 
-            {/* ABOUT */}
-            {/* <div>
-              <div className="py-4 border-b-default border-borderGray">
-                <span className="text-subtitle font-pmedium">About</span>
-              </div>
-              <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4 ">
+      {/* PRODUCTS */}
+      <FormSection title="Products" icon={LuPackage}>
+        <Controller
+          name="productTitle"
+          control={control}
+          render={({ field }) => (
+            <TextField
+              {...field}
+              size="small"
+              label="Products Section Title"
+              fullWidth
+            />
+          )}
+        />
+
+        {productFields.map((field, index) => (
+          <div
+            key={field.id}
+            className="rounded-xl border border-borderGray p-4 mb-3"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <span className="font-pmedium">Product #{index + 1}</span>
+              <button
+                type="button"
+                onClick={() => removeProduct(index)}
+                className="text-sm text-red-600"
+              >
+                Remove
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Controller
+                name={`products.${index}.type`}
+                control={control}
+                rules={{ required: "Type is required" }}
+                render={({ field }) => (
+                  <TextField
+                    {...field}
+                    size="small"
+                    label="Type"
+                    fullWidth
+                    helperText={errors?.products?.[index]?.type?.message}
+                    error={!!errors?.products?.[index]?.type}
+                  />
+                )}
+              />
+              <Controller
+                name={`products.${index}.name`}
+                control={control}
+                rules={{ required: "Name is required" }}
+                render={({ field }) => (
+                  <TextField
+                    {...field}
+                    size="small"
+                    label="Name"
+                    fullWidth
+                    helperText={errors?.products?.[index]?.name?.message}
+                    error={!!errors?.products?.[index]?.name}
+                  />
+                )}
+              />
+
+              <div className="md:col-span-2">
                 <Controller
-                  name="about"
+                  name={`products.${index}.cost`}
                   control={control}
-                  rules={{ required: "About is required" }}
+                  rules={{ required: "Cost is required" }}
                   render={({ field }) => (
                     <TextField
                       {...field}
                       size="small"
-                      label="About"
+                      label="Cost"
+                      fullWidth
+                      helperText={errors?.products?.[index]?.cost?.message}
+                      error={!!errors?.products?.[index]?.cost}
+                    />
+                  )}
+                />
+              </div>
+              <div className="md:col-span-2">
+                <Controller
+                  name={`products.${index}.description`}
+                  control={control}
+                  rules={{ required: "Description is required" }}
+                  render={({ field }) => (
+                    <TextField
+                      {...field}
+                      size="small"
+                      label="Description"
                       fullWidth
                       multiline
                       minRows={3}
-                      helperText={errors?.about?.message}
-                      error={!!errors.about}
+                      helperText={
+                        errors?.products?.[index]?.description?.message
+                      }
+                      error={!!errors?.products?.[index]?.description}
                     />
                   )}
                 />
               </div>
-            </div> */}
 
-            {/* ABOUT */}
-            <div>
-              <div className="py-4 border-b-default border-borderGray">
-                <span className="text-subtitle font-pmedium">About</span>
-              </div>
-              <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4 ">
-                {aboutFields.map((field, index) => (
-                  <div
-                    key={field.id}
-                    className="rounded-xl border border-borderGray p-4 mb-3"
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="font-pmedium">Para #{index + 1}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeAbout(index)}
-                        className="text-sm text-red-600"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                    <Controller
-                      name={`about.${index}.text`}
-                      control={control}
-                      rules={{ required: "About paragraph is required" }}
-                      render={({ field }) => (
-                        <TextField
-                          {...field}
-                          size="small"
-                          label="About Paragraph"
-                          fullWidth
-                          multiline
-                          minRows={3}
-                          helperText={errors?.about?.[index]?.text?.message}
-                          error={!!errors?.about?.[index]?.text}
-                        />
-                      )}
-                    />
-                  </div>
-                ))}
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => appendAbout({ text: "" })}
-                    className="text-sm text-primary"
-                  >
-                    + Add Para
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* PRODUCTS */}
-            <div className="col-span-2">
-              <div className="py-4 border-b-default border-borderGray">
-                <span className="text-subtitle font-pmedium">Products</span>
-              </div>
-              <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4 ">
+              {/* productImages_${index} (multiple) */}
+              <div className="md:col-span-2">
                 <Controller
-                  name="productTitle"
-                  control={control}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      size="small"
-                      label="Products Section Title"
-                      fullWidth
-                    />
-                  )}
-                />
-
-                {productFields.map((field, index) => (
-                  <div
-                    key={field.id}
-                    className="rounded-xl border border-borderGray p-4 mb-3"
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="font-pmedium">Product #{index + 1}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeProduct(index)}
-                        className="text-sm text-red-600"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Controller
-                        name={`products.${index}.type`}
-                        control={control}
-                        rules={{ required: "Type is required" }}
-                        render={({ field }) => (
-                          <TextField
-                            {...field}
-                            size="small"
-                            label="Type"
-                            fullWidth
-                            helperText={
-                              errors?.products?.[index]?.type?.message
-                            }
-                            error={!!errors?.products?.[index]?.type}
-                          />
-                        )}
-                      />
-                      <Controller
-                        name={`products.${index}.name`}
-                        control={control}
-                        rules={{ required: "Name is required" }}
-                        render={({ field }) => (
-                          <TextField
-                            {...field}
-                            size="small"
-                            label="Name"
-                            fullWidth
-                            helperText={
-                              errors?.products?.[index]?.name?.message
-                            }
-                            error={!!errors?.products?.[index]?.name}
-                          />
-                        )}
-                      />
-
-                      <Controller
-                        name={`products.${index}.cost`}
-                        control={control}
-                        rules={{ required: "Cost is required" }}
-                        render={({ field }) => (
-                          <TextField
-                            {...field}
-                            size="small"
-                            label="Cost"
-                            fullWidth
-                            helperText={
-                              errors?.products?.[index]?.cost?.message
-                            }
-                            error={!!errors?.products?.[index]?.cost}
-                          />
-                        )}
-                      />
-                      <Controller
-                        name={`products.${index}.description`}
-                        control={control}
-                        rules={{ required: "Description is required" }}
-                        render={({ field }) => (
-                          <TextField
-                            {...field}
-                            size="small"
-                            label="Description"
-                            fullWidth
-                            multiline
-                            minRows={3}
-                            helperText={
-                              errors?.products?.[index]?.description?.message
-                            }
-                            error={!!errors?.products?.[index]?.description}
-                          />
-                        )}
-                      />
-                      {/* productImages_${index} (multiple) */}
-
-                      <Controller
-                        name={`products.${index}.files`}
-                        control={control}
-                        render={({ field }) => (
-                          <UploadMultipleFilesInput
-                            {...field}
-                            label="Product Images"
-                            maxFiles={15}
-                            allowedExtensions={[
-                              "jpg",
-                              "jpeg",
-                              "png",
-                              "webp",
-                              "pdf",
-                            ]}
-                            id={`products.${index}.files`}
-                          />
-                        )}
-                      />
-                    </div>
-                  </div>
-                ))}
-
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => appendProduct({ ...defaultProduct })}
-                    className="text-sm text-primary"
-                  >
-                    + Add Product
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* GALLERY */}
-            <div>
-              <div className="py-4 border-b-default border-borderGray">
-                <span className="text-subtitle font-pmedium">Gallery</span>
-              </div>
-              <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4 ">
-                <Controller
-                  name="galleryTitle"
-                  control={control}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      size="small"
-                      label="Gallery Section Title"
-                      fullWidth
-                    />
-                  )}
-                />
-
-                <Controller
-                  name="gallery"
+                  name={`products.${index}.files`}
                   control={control}
                   render={({ field }) => (
                     <UploadMultipleFilesInput
                       {...field}
-                      name="gallery"
-                      label="Gallery Images"
-                      maxFiles={10}
-                      allowedExtensions={["jpg", "jpeg", "png", "pdf", "webp"]}
-                      id="gallery"
+                      label="Product Images"
+                      maxFiles={15}
+                      allowedExtensions={["jpg", "jpeg", "png", "webp", "pdf"]}
+                      id={`products.${index}.files`}
                     />
                   )}
                 />
               </div>
             </div>
+          </div>
+        ))}
 
-            {/* TESTIMONIALS */}
-            <div className="col-span-2">
-              <div className="py-4 border-b-default border-borderGray">
-                <span className="text-subtitle font-pmedium">Testimonials</span>
-              </div>
-              <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4 ">
-                <Controller
-                  name="testimonialTitle"
-                  control={control}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      size="small"
-                      label="Testimonials Section Title"
-                      fullWidth
-                    />
-                  )}
-                />
+        <div>
+          <button
+            type="button"
+            onClick={() => appendProduct({ ...defaultProduct })}
+            className="text-sm text-primary"
+          >
+            + Add Product
+          </button>
+        </div>
+      </FormSection>
 
-                {testimonialFields.map((field, index) => (
-                  <div
-                    key={field.id}
-                    className="rounded-xl border border-borderGray p-4 mb-3"
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="font-pmedium">
-                        Testimonial #{index + 1}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => removeTestimonial(index)}
-                        className="text-sm text-red-600"
-                      >
-                        Remove
-                      </button>
-                    </div>
+      {/* GALLERY */}
+      <FormSection title="Gallery" icon={LuImages}>
+        <Controller
+          name="galleryTitle"
+          control={control}
+          render={({ field }) => (
+            <TextField
+              {...field}
+              size="small"
+              label="Gallery Section Title"
+              fullWidth
+            />
+          )}
+        />
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Controller
-                        name={`testimonials.${index}.name`}
-                        control={control}
-                         render={({ field }) => (
-                          <TextField
-                            {...field}
-                            size="small"
-                            label="Name"
-                            fullWidth
-                            helperText={
-                              errors?.testimonials?.[index]?.name?.message
-                            }
-                            error={!!errors?.testimonials?.[index]?.name}
-                          />
-                        )}
-                      />
-                      <Controller
-                        name={`testimonials.${index}.jobPosition`}
-                        control={control}
-                         
-                        render={({ field }) => (
-                          <TextField
-                            {...field}
-                            size="small"
-                            label="Job Position"
-                            fullWidth
-                            helperText={
-                              errors?.testimonials?.[index]?.jobPosition
-                                ?.message
-                            }
-                            error={!!errors?.testimonials?.[index]?.jobPosition}
-                          />
-                        )}
-                      />
-                      <Controller
-                        name={`testimonials.${index}.rating`}
-                        control={control}
-                        
-                        render={({ field }) => (
-                          <TextField
-                            {...field}
-                            type="number"
-                            size="small"
-                            label="Rating (1-5)"
-                            fullWidth
-                            inputProps={{ min: 1, max: 5 }}
-                            helperText={
-                              errors?.testimonials?.[index]?.rating?.message
-                            }
-                            error={!!errors?.testimonials?.[index]?.rating}
-                          />
-                        )}
-                      />
-                      <Controller
-                        name={`testimonials.${index}.testimony`}
-                        control={control}
-                        
-                        render={({ field }) => (
-                          <TextField
-                            {...field}
-                            size="small"
-                            label="Testimony"
-                            fullWidth
-                            multiline
-                            minRows={3}
-                            helperText={
-                              errors?.testimonials?.[index]?.testimony?.message
-                            }
-                            error={!!errors?.testimonials?.[index]?.testimony}
-                          />
-                        )}
-                      />
-                    </div>
+        <Controller
+          name="gallery"
+          control={control}
+          render={({ field }) => (
+            <UploadMultipleFilesInput
+              {...field}
+              name="gallery"
+              label="Gallery Images"
+              maxFiles={10}
+              allowedExtensions={["jpg", "jpeg", "png", "pdf", "webp"]}
+              id="gallery"
+            />
+          )}
+        />
+      </FormSection>
 
-                    {/* testimonialImages_${index} (single) */}
-                    <Controller
-                      name={`testimonials.${index}.file`}
-                      control={control}
-                      render={({ field }) => (
-                        <UploadFileInput
-                          value={field.value}
-                          label="Testimonial Image"
-                          onChange={field.onChange}
-                          id={`testimonial-file-${index}`}
-                        />
-                      )}
-                    />
-                  </div>
-                ))}
+      {/* TESTIMONIALS */}
+      <FormSection title="Testimonials" icon={LuMessageSquareQuote}>
+        <Controller
+          name="testimonialTitle"
+          control={control}
+          render={({ field }) => (
+            <TextField
+              {...field}
+              size="small"
+              label="Testimonials Section Title"
+              fullWidth
+            />
+          )}
+        />
 
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => appendTestimonial({ ...defaultTestimonial })}
-                    className="text-sm text-primary"
-                  >
-                    + Add Testimonial
-                  </button>
-                </div>
-              </div>
+        {testimonialFields.map((field, index) => (
+          <div
+            key={field.id}
+            className="rounded-xl border border-borderGray p-4 mb-3"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <span className="font-pmedium">Testimonial #{index + 1}</span>
+              <button
+                type="button"
+                onClick={() => removeTestimonial(index)}
+                className="text-sm text-red-600"
+              >
+                Remove
+              </button>
             </div>
 
-            {/* CONTACT */}
-            <div>
-              <div className="py-4 border-b-default border-borderGray">
-                <span className="text-subtitle font-pmedium">Contact</span>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+              <Controller
+                name={`testimonials.${index}.name`}
+                control={control}
+                render={({ field }) => (
+                  <TextField
+                    {...field}
+                    size="small"
+                    label="Name"
+                    fullWidth
+                    helperText={errors?.testimonials?.[index]?.name?.message}
+                    error={!!errors?.testimonials?.[index]?.name}
+                  />
+                )}
+              />
+              <Controller
+                name={`testimonials.${index}.jobPosition`}
+                control={control}
+                render={({ field }) => (
+                  <TextField
+                    {...field}
+                    size="small"
+                    label="Job Position"
+                    fullWidth
+                    helperText={
+                      errors?.testimonials?.[index]?.jobPosition?.message
+                    }
+                    error={!!errors?.testimonials?.[index]?.jobPosition}
+                  />
+                )}
+              />
+              <div className="md:col-span-2">
+                <Controller
+                  name={`testimonials.${index}.rating`}
+                  control={control}
+                  render={({ field }) => (
+                    <TextField
+                      {...field}
+                      type="number"
+                      size="small"
+                      label="Rating (1-5)"
+                      fullWidth
+                      inputProps={{ min: 1, max: 5 }}
+                      helperText={errors?.testimonials?.[index]?.rating?.message}
+                      error={!!errors?.testimonials?.[index]?.rating}
+                    />
+                  )}
+                />
               </div>
-              <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4 ">
+              <div className="md:col-span-2">
                 <Controller
-                  name="contactTitle"
+                  name={`testimonials.${index}.testimony`}
                   control={control}
                   render={({ field }) => (
                     <TextField
                       {...field}
                       size="small"
-                      label="Contact Section Title"
-                      fullWidth
-                    />
-                  )}
-                />
-                <Controller
-                  name="mapUrl"
-                  control={control}
-                  rules={{
-                    required: "Map URL is required",
-                    validate: (val) => {
-                      const MAP_EMBED_REGEX =
-                        /^https?:\/\/(www\.)?(google\.com|maps\.google\.com)\/maps\/embed(\/v1\/[a-z]+|\?pb=|\/?\?)/i;
-
-                      const v = (val || "").trim();
-
-                      // If they pasted a full iframe, fail validation (or you can auto-extract)
-                      // if (/<\s*iframe/i.test(v)) {
-                      //   return 'Paste only the "src" URL from the embed code (not the full <iframe>).';
-                      // }
-
-                      return (
-                        MAP_EMBED_REGEX.test(v) ||
-                        "Ewnter a valid Google Maps *embed* URL (e.g. https://www.google.com/maps/embed?pb=...)"
-                      );
-                    },
-                  }}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      onChange={(e) => {
-                        // Optional: auto-extract src if a whole iframe was pasted
-                        const extractIframeSrc = (val = "") =>
-                          val.match(/src=["']([^"']+)["']/i)?.[1] || val;
-                        const raw = e.target.value;
-                        const cleaned = extractIframeSrc(raw).trim();
-
-                        field.onChange(cleaned);
-                      }}
-                      size="small"
-                      label="Embed Map URL"
-                      fullWidth
-                      helperText={errors?.mapUrl?.message}
-                      error={!!errors.mapUrl}
-                    />
-                  )}
-                />
-                <Controller
-                  name="websiteEmail"
-                  control={control}
-                  rules={{ required: "Email is required" }}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      size="small"
-                      label="Email"
-                      fullWidth
-                      helperText={errors?.websiteEmail?.message}
-                      error={!!errors.websiteEmail}
-                    />
-                  )}
-                />
-                <Controller
-                  name="phone"
-                  control={control}
-                  rules={{ required: "Phone is required" }}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      size="small"
-                      label="Phone"
-                      fullWidth
-                      helperText={errors?.phone?.message}
-                      error={!!errors.phone}
-                    />
-                  )}
-                />
-                <Controller
-                  name="address"
-                  control={control}
-                  rules={{ required: "Address is required" }}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      size="small"
-                      label="Address"
+                      label="Testimony"
                       fullWidth
                       multiline
-                      minRows={2}
-                      helperText={errors?.address?.message}
-                      error={!!errors.address}
+                      minRows={3}
+                      helperText={
+                        errors?.testimonials?.[index]?.testimony?.message
+                      }
+                      error={!!errors?.testimonials?.[index]?.testimony}
                     />
                   )}
                 />
               </div>
-            </div>
 
-            {/* FOOTER */}
-            <div>
-              <div className="py-4 border-b-default border-borderGray">
-                <span className="text-subtitle font-pmedium">Footer</span>
-              </div>
-              <div className="grid grid-cols sm:grid-cols-1 md:grid-cols-1 gap-4 p-4 ">
+              {/* testimonialImages_${index} (single) */}
+              <div className="md:col-span-2">
                 <Controller
-                  name="registeredCompanyName"
+                  name={`testimonials.${index}.file`}
                   control={control}
-                  rules={{ required: "Registered company name is required" }}
                   render={({ field }) => (
-                    <TextField
-                      {...field}
-                      size="small"
-                      label="Registered Company Name"
-                      fullWidth
-                      helperText={errors?.registeredCompanyName?.message}
-                      error={!!errors.registeredCompanyName}
-                    />
-                  )}
-                />
-                <Controller
-                  name="copyrightText"
-                  control={control}
-                  rules={{ required: "Copyright text is required" }}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      size="small"
-                      label="Copyright Text"
-                      fullWidth
-                      helperText={errors?.copyrightText?.message}
-                      error={!!errors.copyrightText}
+                    <UploadFileInput
+                      value={field.value}
+                      label="Testimonial Image"
+                      onChange={field.onChange}
+                      id={`testimonial-file-${index}`}
                     />
                   )}
                 />
               </div>
             </div>
           </div>
+        ))}
 
-          {/* Submit / Reset */}
-          <div className="flex items-center justify-center gap-4">
-            <PrimaryButton
-              type="submit"
-              title={"Submit"}
-              isLoading={isCreateWebsiteLoading}
+        <div>
+          <button
+            type="button"
+            onClick={() => appendTestimonial({ ...defaultTestimonial })}
+            className="text-sm text-primary"
+          >
+            + Add Testimonial
+          </button>
+        </div>
+      </FormSection>
+
+      {/* CONTACT */}
+      <FormSection title="Contact" icon={LuMapPin}>
+        <Controller
+          name="contactTitle"
+          control={control}
+          render={({ field }) => (
+            <TextField
+              {...field}
+              size="small"
+              label="Contact Section Title"
+              fullWidth
             />
-            <SecondaryButton handleSubmit={handleReset} title={"Reset"} />
-          </div>
-        </form>
-      </div>
-    </div>
+          )}
+        />
+        <Controller
+          name="mapUrl"
+          control={control}
+          rules={{
+            required: "Map URL is required",
+            validate: (val) => {
+              const MAP_EMBED_REGEX =
+                /^https?:\/\/(www\.)?(google\.com|maps\.google\.com)\/maps\/embed(\/v1\/[a-z]+|\?pb=|\/?\?)/i;
+
+              const v = (val || "").trim();
+
+              return (
+                MAP_EMBED_REGEX.test(v) ||
+                "Enter a valid Google Maps *embed* URL (e.g. https://www.google.com/maps/embed?pb=...)"
+              );
+            },
+          }}
+          render={({ field }) => (
+            <TextField
+              {...field}
+              onChange={(e) => {
+                // Optional: auto-extract src if a whole iframe was pasted
+                const extractIframeSrc = (val = "") =>
+                  val.match(/src=["']([^"']+)["']/i)?.[1] || val;
+                const raw = e.target.value;
+                const cleaned = extractIframeSrc(raw).trim();
+
+                field.onChange(cleaned);
+              }}
+              size="small"
+              label="Embed Map URL"
+              fullWidth
+              helperText={errors?.mapUrl?.message}
+              error={!!errors.mapUrl}
+            />
+          )}
+        />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <Controller
+            name="websiteEmail"
+            control={control}
+            rules={{ required: "Email is required" }}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                size="small"
+                label="Email"
+                fullWidth
+                helperText={errors?.websiteEmail?.message}
+                error={!!errors.websiteEmail}
+              />
+            )}
+          />
+          <Controller
+            name="phone"
+            control={control}
+            rules={{ required: "Phone is required" }}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                size="small"
+                label="Phone"
+                fullWidth
+                helperText={errors?.phone?.message}
+                error={!!errors.phone}
+              />
+            )}
+          />
+        </div>
+        <Controller
+          name="address"
+          control={control}
+          rules={{ required: "Address is required" }}
+          render={({ field }) => (
+            <TextField
+              {...field}
+              size="small"
+              label="Address"
+              fullWidth
+              multiline
+              minRows={2}
+              helperText={errors?.address?.message}
+              error={!!errors.address}
+            />
+          )}
+        />
+      </FormSection>
+
+      {/* FOOTER */}
+      <FormSection title="Footer" icon={LuCopyright} fullWidth>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Controller
+            name="registeredCompanyName"
+            control={control}
+            rules={{ required: "Registered company name is required" }}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                size="small"
+                label="Registered Company Name"
+                fullWidth
+                helperText={errors?.registeredCompanyName?.message}
+                error={!!errors.registeredCompanyName}
+              />
+            )}
+          />
+          <Controller
+            name="copyrightText"
+            control={control}
+            rules={{ required: "Copyright text is required" }}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                size="small"
+                label="Copyright Text"
+                fullWidth
+                helperText={errors?.copyrightText?.message}
+                error={!!errors.copyrightText}
+              />
+            )}
+          />
+        </div>
+      </FormSection>
+    </FormLayout>
   );
 };
 

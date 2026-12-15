@@ -7,10 +7,7 @@ import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { inrFormat } from "../../../../utils/currencyFormat";
 import { isDayPassRevenue } from "../../../../utils/dayPassRevenue";
-import PrimaryButton from "../../../../components/PrimaryButton";
-import SecondaryButton from "../../../../components/SecondaryButton";
-import WidgetSection from "../../../../components/WidgetSection";
-import NormalBarGraph from "../../../../components/graphs/NormalBarGraph";
+import YearlyGraph from "../../../../components/graphs/YearlyGraph";
 import AgTable from "../../../../components/AgTable";
 import dayjs from "dayjs";
 
@@ -395,49 +392,35 @@ const ActualBusinessRevenue = () => {
     );
   };
 
-  const currentIndex = months.findIndex((m) => m === selectedMonth);
-
-  const handlePrevMonth = () => {
-    if (currentIndex > 0) {
-      setSelectedMonth(months[currentIndex - 1]);
-    }
-  };
-
-  const handleNextMonth = () => {
-    if (currentIndex < months.length - 1) {
-      setSelectedMonth(months[currentIndex + 1]);
-    }
-  };
-
   const graphData = [
     {
       name: "Paid Revenue",
       data: selectedMonthData.map((item) => item.paidRevenue),
     },
   ];
+  const highestPaidRevenue = Math.max(
+    0,
+    ...selectedMonthData.map((item) => Number(item.paidRevenue || 0)),
+  );
+  const revenueScaleStep = 1000000;
+  const dynamicRevenueAxisMax = Math.max(
+    revenueScaleStep,
+    (Math.ceil(highestPaidRevenue / revenueScaleStep) + 1) * revenueScaleStep,
+  );
 
   const options = {
     chart: {
       type: "bar",
-      toolbar: false,
       stacked: false,
+      animations: { enabled: false },
+      toolbar: { show: false },
       fontFamily: "Poppins-Regular",
-    },
-    xaxis: {
-      categories: selectedMonthData.map((item) => item.name),
-      title: { text: "Verticals" },
-    },
-    yaxis: {
-      title: { text: "Paid Revenue in Lakhs (INR)" },
-      labels: {
-        formatter: (value) => `${(value / 100000).toLocaleString("en-IN")}`,
-      },
     },
     plotOptions: {
       bar: {
         horizontal: false,
-        columnWidth: "20%",
-        borderRadius: 5,
+        columnWidth: "38%",
+        borderRadius: 3,
         dataLabels: {
           position: "top",
         },
@@ -446,20 +429,60 @@ const ActualBusinessRevenue = () => {
     dataLabels: {
       enabled: true,
       formatter: (val) => inrFormat(val),
+      offsetY: -26,
+      dropShadow: { enabled: false },
       style: {
         fontSize: "12px",
-        colors: ["#000"],
+        fontWeight: 700,
+        colors: ["#111827"],
       },
-      offsetY: -22,
+    },
+    stroke: {
+      show: true,
+      width: 1,
+      colors: ["transparent"],
+    },
+    grid: {
+      borderColor: "#e5e7eb",
+      strokeDashArray: 0,
+      padding: { top: 18 },
+      xaxis: { lines: { show: false } },
+      yaxis: { lines: { show: true } },
+    },
+    colors: ["#9DD9B8"],
+    fill: { opacity: 1 },
+    legend: {
+      show: true,
+      position: "top",
+      horizontalAlign: "center",
+      markers: { width: 12, height: 12, radius: 2 },
+      itemMargin: { horizontal: 8, vertical: 4 },
+      fontSize: "13px",
+    },
+    xaxis: {
+      categories: selectedMonthData.map((item) => item.name),
+      axisBorder: { show: false },
+      axisTicks: { show: false },
+      crosshairs: { show: false },
+      title: { text: "Verticals" },
+      labels: { style: { fontSize: "12px" } },
+    },
+    yaxis: {
+      min: 0,
+      max: dynamicRevenueAxisMax,
+      tickAmount: dynamicRevenueAxisMax / revenueScaleStep,
+      axisBorder: { show: false },
+      axisTicks: { show: false },
+      title: { text: "Paid Revenue in Lakhs (INR)" },
+      labels: {
+        formatter: (value) => `${(value / 100000).toLocaleString("en-IN")}`,
+      },
     },
     tooltip: {
-      enabled: false,
       y: {
         formatter: (value) => `INR ${value.toLocaleString("en-IN")}`,
       },
     },
-    legend: { position: "top" },
-    colors: ["#54C4A7"],
   };
 
  const handleVerticalNavigation = (vertical) => {
@@ -520,25 +543,70 @@ const ActualBusinessRevenue = () => {
     <div className="p-4 flex flex-col gap-4">
       {!isTotalRevenue ? (
         <>
-          <WidgetSection
-            layout={1}
-            title={"Vertical-wise Revenue"}
-            titleLabel={selectedMonthYearLabel}
-            TitleAmount={`INR ${inrFormat(selectedMonthSummary.paid)}`}
-            border
-          >
-            <NormalBarGraph data={graphData} options={options} height={400} />
-          </WidgetSection>
+          <YearlyGraph
+            chartId="vertical-wise-monthly-revenue"
+            data={graphData}
+            options={options}
+            categories={selectedMonthData.map((item) => item.name)}
+            rawData
+            responsiveResize
+            refreshOnDataChange
+            chartHeight={350}
+            title={`VERTICAL-WISE REVENUE - ${selectedMonthYearLabel.toUpperCase()}`}
+            summaryChipVariant="ticket"
+            TitleAmountTotal={`INR ${inrFormat(selectedMonthSummary.paid)}`}
+            totalTitle="Total"
+            hideYearNavigation
+            sectionBorderColor="#e5ebf3"
+            sectionBodyBorderColor="#e5ebf3"
+            headerStyle={{
+              boxSizing: "border-box",
+              width: "calc(100% + 24px)",
+              minHeight: "66px",
+              marginLeft: "-12px",
+              marginRight: "-12px",
+              padding: "0 24px",
+              border: 0,
+              borderBottom: "1px solid #e5ebf3",
+              borderRadius: 0,
+              background: "#fff",
+            }}
+            bodyStyle={{ border: 0, borderTop: 0, borderRadius: 0 }}
+            containerStyle={{
+              boxSizing: "border-box",
+              padding: "12px",
+              border: "1px solid #e5e7eb",
+              borderRadius: "16px",
+              background: "#fff",
+              boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+            }}
+            titleClassName="!whitespace-nowrap !text-left !text-[clamp(0.875rem,1.1vw,1.05rem)] min-[1800px]:!text-[1.375rem]"
+          />
 
-          <div className="flex justify-center">
-            <div className="flex items-center gap-4">
+          <div className="flex justify-end">
+            <div className="flex items-center gap-4 rounded-2xl border border-[#0A2472] bg-[#0A2472] p-4 shadow-[0_3px_10px_rgba(30,61,115,0.18)]">
               <TextField
                 select
                 size="small"
                 label="Financial Year"
                 value={selectedFY}
                 onChange={handleFinancialYearChange}
-                className="w-[160px]"
+                sx={{
+                  width: 160,
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: "14px",
+                    backgroundColor: "#0A2472",
+                    boxShadow: "0 3px 10px rgba(30,61,115,0.09)",
+                  },
+                  "& .MuiInputLabel-root, & .MuiInputLabel-root.Mui-focused": {
+                    color: "#fff",
+                  },
+                  "& .MuiSelect-select": { color: "#fff" },
+                  "& .MuiSvgIcon-root": { color: "#fff" },
+                  "& .MuiOutlinedInput-notchedOutline": {
+                    borderColor: "rgba(255,255,255,0.65)",
+                  },
+                }}
                 SelectProps={{
                   IconComponent: KeyboardArrowDownIcon,
                 }}
@@ -556,7 +624,22 @@ const ActualBusinessRevenue = () => {
                 label="Month"
                 value={selectedMonth}
                 onChange={handleMonthChange}
-                className="w-[150px]"
+                sx={{
+                  width: 150,
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: "14px",
+                    backgroundColor: "#0A2472",
+                    boxShadow: "0 3px 10px rgba(30,61,115,0.09)",
+                  },
+                  "& .MuiInputLabel-root, & .MuiInputLabel-root.Mui-focused": {
+                    color: "#fff",
+                  },
+                  "& .MuiSelect-select": { color: "#fff" },
+                  "& .MuiSvgIcon-root": { color: "#fff" },
+                  "& .MuiOutlinedInput-notchedOutline": {
+                    borderColor: "rgba(255,255,255,0.65)",
+                  },
+                }}
                 SelectProps={{
                   IconComponent: KeyboardArrowDownIcon,
                 }}
@@ -570,34 +653,40 @@ const ActualBusinessRevenue = () => {
             </div>
           </div>
 
-          <WidgetSection
-            border
-            title={`Vertical-wise Revenue Breakdown FY ${selectedFY}`}
-            TitleAmountTotal={`INR ${inrFormat(selectedMonthSummary.total)}`}
-            TitleAmountGreen={`INR ${inrFormat(selectedMonthSummary.paid)}`}
-            TitleAmountRed={`INR ${inrFormat(selectedMonthSummary.unpaid)}`}
-            totalTitle="Total"
-            greenTitle="Paid"
-            redTitle="Unpaid"
-            summaryChipVariant="ticket"
-          >
-            <AgTable
-              hideFilter={false}
-              tableHeight={300}
-              columns={[
-                { headerName: "Sr No", field: "id", flex: 1 },
-                {
-                  headerName: "Vertical",
-                  field: "vertical",
-                  flex: 1,
-                  cellRenderer: verticalLinkRenderer,
-                },
-                { headerName: "Revenue (INR)", field: "revenue", flex: 1 },
-              ]}
-              data={tableData}
-              exportData
-            />
-          </WidgetSection>
+          <AgTable
+            containerClassName="meeting-reports-table book-meetings-table"
+            tableTitle={`Vertical-wise Revenue Breakdown FY ${selectedFY}`}
+            titleDivider
+            titleRightContent={
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <div className="rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-1.5 text-sm font-pmedium uppercase text-[#274784]">
+                  Total : INR {inrFormat(selectedMonthSummary.total)}
+                </div>
+                <div className="rounded-lg border border-[#a9ddba] bg-[#d8f0df] px-3 py-1.5 text-sm font-pmedium uppercase text-[#16784d]">
+                  Paid : INR {inrFormat(selectedMonthSummary.paid)}
+                </div>
+                <div className="rounded-lg border border-[#f4b8b8] bg-[#fde2e2] px-3 py-1.5 text-sm font-pmedium uppercase text-[#b42318]">
+                  Unpaid : INR {inrFormat(selectedMonthSummary.unpaid)}
+                </div>
+              </div>
+            }
+            searchAlignment="left"
+            hideFilter={false}
+            tableHeight={300}
+            columns={[
+              { headerName: "Sr No", field: "id", flex: 1 },
+              {
+                headerName: "Vertical",
+                field: "vertical",
+                flex: 1,
+                cellRenderer: verticalLinkRenderer,
+              },
+              { headerName: "Revenue (INR)", field: "revenue", flex: 1 },
+            ]}
+            data={tableData}
+            exportData
+            exportButtonVariant="light"
+          />
         </>
       ) : (
         <SalesDashboardPageSkeleton

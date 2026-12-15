@@ -1058,6 +1058,8 @@ const BudgetPage = () => {
           filteredUnits={filteredUnits}
           units={units}
           selectedBuilding={selectedBuilding}
+          twoColumnLayout
+          showInlineSubmit={false}
         />
       </CommonManageModal>
     </div>
