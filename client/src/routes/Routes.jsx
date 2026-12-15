@@ -153,7 +153,7 @@ import VirtualOffice from "../pages/Dashboard/SalesDashboard/VirtualOffice";
 import Workations from "../pages/Dashboard/SalesDashboard/Workations";
 import AltRevenues from "../pages/Dashboard/SalesDashboard/AltRevenues";
 import ClientInvoicingLayout from "../pages/Dashboard/FinanceDashboard/Billing/ClientInvoicingLayout";  
-import Compensation from "../pages/Dashboard/FinanceDashboard/Compensation";
+import CentralManagement from "../pages/Dashboard/FinanceDashboard/CentralManagement";
 import ClientsLayout from "../pages/Dashboard/SalesDashboard/ClientsLayout";
 import ViewClients from "../pages/Dashboard/SalesDashboard/ViewClients";
 import ClientOnboarding from "../pages/Dashboard/SalesDashboard/ClientOnboarding";
@@ -819,7 +819,7 @@ export const routes = createBrowserRouter([
                           },
                           {
                             path: "alt-revenue",
-                            element: <AltRevenues />,
+                            element: <AltRevenues particularsGroup="exclude-centre-management" />,
                           },
                         ],
                       },
@@ -1101,7 +1101,7 @@ export const routes = createBrowserRouter([
                               },
                               {
                                 path: "alternate-revenue-invoicing",
-                                element: <AltRevenues showChart={false} />,
+                                element: <AltRevenues showChart={false} particularsGroup="exclude-centre-management" />,
                               },
                             ],
                           },
@@ -1335,7 +1335,7 @@ export const routes = createBrowserRouter([
                           },
                           {
                             path: "compensation",
-                            element: <Compensation />,
+                            element: <CentralManagement />,
                           },
                           {
                             path: "workation",
@@ -1343,7 +1343,7 @@ export const routes = createBrowserRouter([
                           },
                           {
                             path: "alt-revenue",
-                            element: <AltRevenues />,
+                            element: <AltRevenues particularsGroup="exclude-centre-management" />,
                           },
                         ],
                       },
@@ -1615,7 +1615,7 @@ export const routes = createBrowserRouter([
                               },
                               {
                                 path: "compensation",
-                                element: <Compensation invoicing />,
+                                element: <CentralManagement invoicing />,
                               },
                               {
                                 path: "workation-revenue-invoicing",
@@ -1629,7 +1629,7 @@ export const routes = createBrowserRouter([
                               },
                               {
                                 path: "alternate-revenue-invoicing",
-                                element: <AltRevenues showChart={false} />,
+                                element: <AltRevenues showChart={false} particularsGroup="exclude-centre-management" />,
                               },
                             ],
                           },
