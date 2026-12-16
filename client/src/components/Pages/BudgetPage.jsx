@@ -165,6 +165,9 @@ const BudgetPage = () => {
       unitId: "",
       // projectedAmount: null,
       actualAmount: null,
+      gstRate: "",
+      invoiceAmount: 0,
+      addOns: [],
       dueDate: "",
       typeOfBudget: "Direct Budget",
     },
@@ -276,7 +279,7 @@ const BudgetPage = () => {
       const buildingName = unit.building?.buildingName || "";
       const unitNo = String(unit.unitNo || "").trim();
       if (isFinanceDtc) {
-        return isDempoBuilding(buildingName) && ["002", "004"].includes(unitNo);
+        return isDempoBuilding(buildingName) && ["002", "004", "703", "706"].includes(unitNo);
       }
       // STC: keep both Sunteck and Dempo; Dempo only 503 & 706; Sunteck unchanged
       if (isDempoBuilding(buildingName)) {
@@ -401,6 +404,10 @@ const BudgetPage = () => {
       projectedAmount: normalizeAmount(item?.projectedAmount),
       actualAmount: normalizeAmount(item?.actualAmount),
       actualAmountRaw: item?.actualAmount ?? "",
+      gstRate: item?.gstRate ?? "",
+      gstAmount: item?.gstAmount ?? 0,
+      invoiceAmount: item?.invoiceAmount ?? 0,
+      addOns: item?.addOns || [],
       financeAmountRaw: Number(item?.financeAmount || 0),
       financeAmountHistory: item?.financeAmountHistory || [],
       financeAmountDate: item?.financeAmountDate || null,

@@ -1,4 +1,5 @@
 const AlternateRevenue = require("../../models/sales/AlternateRevenue");
+const { normalizeRevenueDocumentType } = require("../../utils/revenueDocumentType");
 const centralManagementParticulars = require("../../utils/centralManagementParticulars");
 const AlternateClient = require("../../models/sales/AlternateClients");
 const Company = require("../../models/hr/Company");
@@ -147,6 +148,15 @@ const saveAlternateRevenueRecord = async (req, res, next) => {
         }).lean()
       : null;
 
+    const documentType = normalizeRevenueDocumentType(
+      updates.documentType || existingRevenue?.documentType,
+    );
+    if (!documentType) {
+      return res.status(400).json({
+        message: "Select Invoice or Credit Note as the document type.",
+      });
+    }
+
     const allowedFields = [
       "name",
       "clientInvoiceName",
@@ -157,6 +167,7 @@ const saveAlternateRevenueRecord = async (req, res, next) => {
       "invoiceCreationDate",
       "invoicePaidDate",
       "status",
+      "documentType",
     ];
 
     const payload = allowedFields.reduce((result, field) => {
@@ -165,6 +176,7 @@ const saveAlternateRevenueRecord = async (req, res, next) => {
       }
       return result;
     }, {});
+    payload.documentType = documentType;
 
     if (payload.invoiceCreationDate) {
       payload.invoiceCreationDate = new Date(payload.invoiceCreationDate);

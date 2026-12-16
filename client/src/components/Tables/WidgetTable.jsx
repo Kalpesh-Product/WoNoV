@@ -56,6 +56,7 @@ const WidgetTable = ({
   greenChipClassName,
   trailingSummaryChips = [],
   preserveCurrentMonthRange = false,
+  initialDateRange,
   showCalendarWhenEmpty = true,
   getMissingRangeData,
   getVisibleColumns,
@@ -71,7 +72,9 @@ const WidgetTable = ({
   const [exportTable, setExportTable] = useState(false);
   const [selectedRows, setSelectedRows] = useState([]);
 
-  const [dateRange, setDateRange] = useState([]);
+  const [dateRange, setDateRange] = useState(() =>
+    initialDateRange ? [{ ...initialDateRange, key: "selection" }] : [],
+  );
   const [isUserChangedRange, setIsUserChangedRange] = useState(false);
   // Handle user-initiated date change
   const handleDateRangeChange = (item) => {
@@ -80,7 +83,7 @@ const WidgetTable = ({
   };
 
   useEffect(() => {
-    if (!dateColumn || isUserChangedRange) return; // ✅ skip if user manually changed
+    if (!dateColumn || isUserChangedRange || initialDateRange) return;
 
     const currentMonthStart = dayjs().startOf("month");
     const currentMonthEnd = dayjs().endOf("month");
@@ -154,7 +157,7 @@ const WidgetTable = ({
         key: "selection",
       },
     ]);
-  }, [data, dateColumn, isUserChangedRange, preserveCurrentMonthRange, showCalendarWhenEmpty]);
+  }, [data, dateColumn, initialDateRange, isUserChangedRange, preserveCurrentMonthRange, showCalendarWhenEmpty]);
 
   const [anchorEl, setAnchorEl] = useState(null);
   const open = Boolean(anchorEl);

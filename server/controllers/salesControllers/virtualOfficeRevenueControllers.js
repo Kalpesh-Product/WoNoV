@@ -1,4 +1,5 @@
 const VirtualOfficeRevenue = require("../../models/sales/VirtualOfficeRevenue");
+const { normalizeRevenueDocumentType } = require("../../utils/revenueDocumentType");
 const VirtualOfficeClient = require("../../models/sales/VirtualOfficeClient");
 const csvParser = require("csv-parser");
 const { Readable } = require("stream");
@@ -100,7 +101,15 @@ const createVirtualOfficeRevenue = async (req, res, next) => {
       nextIncrementDate,
       billingFrequency,
       service,
+      documentType,
     } = req.body;
+
+    const normalizedDocumentType = normalizeRevenueDocumentType(documentType);
+    if (!normalizedDocumentType) {
+      return res.status(400).json({
+        message: "Select Invoice or Credit Note as the document type.",
+      });
+    }
 
     const company = req.company;
 
@@ -125,6 +134,7 @@ const createVirtualOfficeRevenue = async (req, res, next) => {
       nextIncrementDate,
       company,
       service,
+      documentType: normalizedDocumentType,
       isManualInvoice: true,
     });
 
@@ -177,17 +187,26 @@ const updateVirtualOfficeRevenueInvoice = async (req, res, next) => {
     const existingRevenue = revenueId
       ? await VirtualOfficeRevenue.findOne({ _id: revenueId, company: req.company }).lean()
       : null;
+    const documentType = normalizeRevenueDocumentType(
+      updates.documentType || existingRevenue?.documentType,
+    );
+    if (!documentType) {
+      return res.status(400).json({
+        message: "Select Invoice or Credit Note as the document type.",
+      });
+    }
     const previousInvoiceId = existingRevenue?.invoice?.id;
     const allowedFields = [
       "client", "location", "channel", "taxableAmount", "revenue", "receivedAmount", "totalReceivedAmount", "totalTerm",
      // "client", "location", "channel", "taxableAmount", "revenue", "totalTerm",
       "dueTerm", "rentDate", "rentStatus", "pastDueDate", "annualIncrement",
-      "nextIncrementDate", "service", "invoiceUploadedAt",
+      "nextIncrementDate", "service", "invoiceUploadedAt", "documentType",
     ];
     const payload = allowedFields.reduce((result, field) => {
       if (updates[field] !== undefined) result[field] = updates[field];
       return result;
     }, {});
+    payload.documentType = documentType;
 
     if (payload.channel !== undefined) {
       payload.channel = normalizeVirtualOfficeChannel(payload.channel);

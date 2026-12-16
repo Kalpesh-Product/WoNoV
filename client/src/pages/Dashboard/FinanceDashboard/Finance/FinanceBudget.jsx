@@ -175,6 +175,9 @@ const FinanceBudget = () => {
             // { field: "department", headerName: "Department", flex: 200 },
             { field: "expanseType", headerName: "Expense Type", flex: 1 },
             { field: "projectedAmount", headerName: "Amount", flex: 1 },
+            { field: "gstRate", headerName: "GST Rate", flex: 0.8 },
+            { field: "invoiceAmount", headerName: "Invoice Amount (INR)", flex: 1.2 },
+            { field: "addOnsSummary", headerName: "Add-ons", flex: 1.5 },
             { field: "dueDate", headerName: "Due Date", flex: 1 },
             { field: "status", headerName: "Status", flex: 1 },
           ],
@@ -192,6 +195,13 @@ const FinanceBudget = () => {
       expanseType: item.expanseType,
       projectedAmount: item?.projectedAmount?.toFixed(2),
       actualAmount: inrFormat(item?.actualAmount || 0),
+      actualAmountRaw: item?.actualAmount || 0,
+      gstRate: item?.gstRate ?? null,
+      invoiceAmount: item?.invoiceAmount ?? null,
+      addOns: Array.isArray(item?.addOns) ? item.addOns : [],
+      addOnsSummary: (item?.addOns || [])
+        .map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`)
+        .join(", ") || "-",
       dueDate: dayjs(item.dueDate).format("DD-MM-YYYY"),
       status: item.status,
       invoiceAttached: item.invoiceAttached,

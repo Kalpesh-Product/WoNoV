@@ -89,6 +89,7 @@ const getAlternateTaxCalculations = (taxableAmount, gstRate = 18) => {
 
 const getEmptyAlternateFormValues = (centralManagement) => ({
   selectedClient: "",
+  documentType: "",
   name: "",
   clientInvoiceName: "",
   particulars: "",
@@ -395,6 +396,7 @@ const AltRevenues = ({
       )
         ? row.name
         : "",
+      documentType: row.documentType || "",
       name: row.name || "",
       clientInvoiceName: row.clientInvoiceName || "",
       particulars: row.particulars || "",
@@ -443,6 +445,7 @@ const AltRevenues = ({
           ["gst", values.gst],
           ["invoiceAmount", values.invoiceAmount],
           ["status", values.status],
+          ["documentType", values.documentType],
         ].forEach(([key, value]) => {
           if (value !== undefined && value !== null && value !== "") {
             formData.append(key, value);
@@ -501,6 +504,7 @@ const AltRevenues = ({
   const revenueColumns = [
     { headerName: "Sr No", field: "srNo", width: 90 },
     { headerName: "Particulars", field: "particulars", minWidth: 190, flex: 1.2 },
+    { headerName: "Document Type", field: "documentType", valueFormatter: ({ value }) => value || "-" },
     {
       headerName: "Taxable Amount (INR)",
       field: "taxableAmount",
@@ -557,6 +561,7 @@ const AltRevenues = ({
   const billingColumns = [
     { headerName: "Sr No", field: "srNo", width: 90 },
     { headerName: "Client Name", field: "clientName"},
+    { headerName: "Document Type", field: "documentType", valueFormatter: ({ value }) => value || "-" },
     { headerName: "Particulars", field: "particulars"},
     {
       headerName: "Taxable Amount (INR)",
@@ -738,6 +743,10 @@ const AltRevenues = ({
               detail={viewRow.name || viewRow.clientName || "-"}
             />
             <DetalisFormatted
+              title="Document Type"
+              detail={viewRow.documentType || "-"}
+            />
+            <DetalisFormatted
               title="Client Invoice Name"
               detail={viewRow.clientInvoiceName || "-"}
             />
@@ -862,6 +871,28 @@ const AltRevenues = ({
             onSubmit={handleSubmit(saveAlternateRevenue)}
             className="grid grid-cols-1 gap-4 md:grid-cols-2"
           >
+            <div className="md:col-span-2">
+              <Controller
+                name="documentType"
+                control={control}
+                rules={{ required: "Select a document type" }}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    select
+                    label="Document Type"
+                    size="small"
+                    fullWidth
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  >
+                    <MenuItem value="">Select Document Type</MenuItem>
+                    <MenuItem value="Invoice">Invoice</MenuItem>
+                    <MenuItem value="Credit Note">Credit Note</MenuItem>
+                  </TextField>
+                )}
+              />
+            </div>
             <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-2">
               <Controller
                 name="selectedClient"

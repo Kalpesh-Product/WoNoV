@@ -1,4 +1,5 @@
 const CoworkingRevenue = require("../../models/sales/CoworkingRevenue");
+const { normalizeRevenueDocumentType } = require("../../utils/revenueDocumentType");
 const mongoose = require("mongoose");
 const CoworkingClient = require("../../models/sales/CoworkingClient");
 const Service = require("../../models/sales/ClientService");
@@ -291,6 +292,15 @@ const updateRevenueInvoice = async (req, res, next) => {
           .exec()
       : null;
 
+    const documentType = normalizeRevenueDocumentType(
+      updates.documentType || existingRevenue?.documentType,
+    );
+    if (!documentType) {
+      return res.status(400).json({
+        message: "Select Invoice or Credit Note as the document type.",
+      });
+    }
+
     previousInvoiceId = existingRevenue?.invoice?.id || null;
 
     const allowedFields = [
@@ -302,11 +312,13 @@ const updateRevenueInvoice = async (req, res, next) => {
       "noOfDesks", "deskRate", "occupation", "revenue", "totalTerm",
       "dueTerm", "rentDate", "invoiceUploadedAt", "rentStatus", "pastDueDate",
       "annualIncrement", "nextIncrementDate", "invoiceUploadedBy",
+      "documentType",
     ];
     const payload = allowedFields.reduce((result, field) => {
       if (updates[field] !== undefined) result[field] = updates[field];
       return result;
     }, {});
+    payload.documentType = documentType;
 
     if (payload.invoiceUploadedAt) {
       payload.invoiceUploadedAt = new Date(payload.invoiceUploadedAt);

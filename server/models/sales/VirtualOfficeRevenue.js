@@ -57,6 +57,10 @@ const virtualOfficeRevenueSchema = new mongoose.Schema(
       id: String,
       date: Date,
     },
+    documentType: {
+      type: String,
+      enum: ["Invoice", "Credit Note"],
+    },
     invoiceUploadedAt: Date,
     invoiceUploadedBy: {
       type: mongoose.Schema.Types.ObjectId,

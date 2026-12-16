@@ -39,7 +39,7 @@ import CommonManageModal from "../Forms/CommonManageModal";
 import DetalisFormatted from "../DetalisFormatted";
 import PaidAmountHistory from "../PaidAmountHistory";
 import ConfirmationModal from "../ConfirmationModal";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 //import UploadFileInput from "../UploadFileInput";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -59,6 +59,7 @@ import {
 } from "react-icons/md";
 import { HiOutlineDotsHorizontal } from "react-icons/hi";
 import { MdAttachFile, MdEdit, MdSave } from "react-icons/md";
+import { MdDeleteOutline } from "react-icons/md";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
 
@@ -225,6 +226,9 @@ const AllocatedBudget = ({
       projectedAmount: "",
       dueDate: "",
       actualAmount: "",
+      gstRate: "",
+      invoiceAmount: "",
+      addOns: [],
       invoiceImage: [],
     },
   });
@@ -262,6 +266,16 @@ const AllocatedBudget = ({
     control: editControl,
     name: "building",
   });
+  const editActualAmount = Number(useWatch({ control: editControl, name: "actualAmount" }) || 0);
+  const editGstRate = Number(useWatch({ control: editControl, name: "gstRate" }) || 0);
+  const editAddOns = useWatch({ control: editControl, name: "addOns" }) || [];
+  const editInvoiceAmount = (
+    editActualAmount +
+    (editActualAmount * editGstRate) / 100 +
+    editAddOns.reduce((sum, item) => sum + (Number(item?.amount) || 0), 0)
+  ).toFixed(2);
+  const { fields: editAddOnFields, append: appendEditAddOn, remove: removeEditAddOn } =
+    useFieldArray({ control: editControl, name: "addOns" });
   const editBuildings = useMemo(
     () =>
       Array.from(
@@ -452,6 +466,9 @@ const AllocatedBudget = ({
       projectedAmount: row.projectedAmountRaw ?? row.projectedAmount ?? "",
       dueDate: row.dueDateRaw || row.dueDate || "",
       actualAmount: row.actualAmountRaw ?? "",
+      gstRate: row.gstRate ?? "",
+      invoiceAmount: row.invoiceAmount ?? "",
+      addOns: Array.isArray(row.addOns) ? row.addOns : [],
       invoiceImage: getBudgetInvoiceFiles(row),
     });
     setSelectedRow(row);
@@ -472,6 +489,8 @@ const AllocatedBudget = ({
         vendor: data.vendor,
         unit: data.unit,
         dueDate: data.dueDate,
+        gstRate: data.gstRate,
+        addOns: data.addOns,
         ...(isSelectedBudgetApproved
           ? { actualAmount: data.actualAmount }
           : {}),
@@ -638,6 +657,26 @@ const AllocatedBudget = ({
           ...column,
           valueFormatter: (params) =>
             inrFormat(params.data?.actualAmountRaw ?? params.value),
+        };
+      }
+      if (column.field === "gstRate") {
+        return {
+          ...column,
+          valueFormatter: (params) =>
+            params.value === 0 || params.value ? `${params.value}%` : "-",
+        };
+      }
+      if (column.field === "invoiceAmount") {
+        return {
+          ...column,
+          valueFormatter: (params) =>
+            params.value == null ? "-" : inrFormat(params.value),
+        };
+      }
+      if (column.field === "addOnsSummary") {
+        return {
+          ...column,
+          valueFormatter: (params) => params.value || "-",
         };
       }
       if (column.field === "invoiceStatus") {
@@ -1269,6 +1308,20 @@ const AllocatedBudget = ({
               detail={`INR ${inrFormat(normalizeBudgetAmount(viewBudget.actualAmountRaw ?? viewBudget.actualAmount))}`}
             />
             <DetalisFormatted
+              title="GST Rate"
+              detail={viewBudget.gstRate === 0 || viewBudget.gstRate ? `${viewBudget.gstRate}%` : "-"}
+            />
+            <DetalisFormatted
+              title="Invoice Amount"
+              detail={viewBudget.invoiceAmount == null ? "-" : `INR ${inrFormat(viewBudget.invoiceAmount)}`}
+            />
+            <DetalisFormatted
+              title="Add-ons"
+              detail={viewBudget.addOns?.length
+                ? viewBudget.addOns.map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`).join(", ")
+                : "-"}
+            />
+            <DetalisFormatted
               title="Paid Amount"
               detail={`INR ${inrFormat(viewBudget.financeAmountRaw || 0)}`}
             />
@@ -1682,30 +1735,62 @@ const AllocatedBudget = ({
             )}
           />
 
-          {isSelectedBudgetApproved && (
-            <Controller
-              name="actualAmount"
-              control={editControl}
-              shouldUnregister
-              rules={{
-                required: "Actual amount is required",
-                pattern: {
-                  value: /^[0-9]+(\.[0-9]{1,2})?$/,
-                  message: "Enter a valid amount",
-                },
-              }}
-              render={({ field, fieldState }) => (
-                <TextField
-                  {...field}
-                  label="Actual Amount"
-                  fullWidth
-                  size="small"
-                  error={!!fieldState.error}
-                  helperText={fieldState.error?.message}
-                />
-              )}
-            />
-          )}
+          <Controller
+            name="actualAmount"
+            control={editControl}
+            rules={isSelectedBudgetApproved ? {
+              required: "Actual amount is required",
+              pattern: {
+                value: /^[0-9]+(\.[0-9]{1,2})?$/,
+                message: "Enter a valid amount",
+              },
+            } : undefined}
+            render={({ field, fieldState }) => (
+              <TextField
+                {...field}
+                label="Actual Amount"
+                fullWidth
+                size="small"
+                disabled={!isSelectedBudgetApproved}
+                error={!!fieldState.error}
+                helperText={fieldState.error?.message}
+              />
+            )}
+          />
+
+          <Controller
+            name="gstRate"
+            control={editControl}
+            render={({ field }) => (
+              <FormControl fullWidth size="small">
+                <Select {...field} displayEmpty>
+                  <MenuItem value="">Select GST (Optional)</MenuItem>
+                  {[18, 5, 40].map((rate) => <MenuItem key={rate} value={rate}>{rate}%</MenuItem>)}
+                </Select>
+              </FormControl>
+            )}
+          />
+
+          <Controller
+            name="invoiceAmount"
+            control={editControl}
+            render={({ field }) => (
+              <TextField {...field} value={editInvoiceAmount} label="Invoice Amount" fullWidth size="small" disabled />
+            )}
+          />
+
+          <div className="col-span-full space-y-3">
+            {editAddOnFields.map((item, index) => (
+              <div key={item.id} className="grid grid-cols-[1fr_1fr_auto] gap-3 items-center">
+                <Controller name={`addOns.${index}.name`} control={editControl} render={({ field }) => <TextField {...field} label={`Add-on ${index + 1}`} fullWidth size="small" />} />
+                <Controller name={`addOns.${index}.amount`} control={editControl} render={({ field }) => <TextField {...field} label="Amount" type="number" inputProps={{ min: 0, step: "0.01" }} fullWidth size="small" />} />
+                <IconButton type="button" aria-label="Remove add-on" onClick={() => removeEditAddOn(index)}><MdDeleteOutline /></IconButton>
+              </div>
+            ))}
+            <div className="flex justify-center">
+              <PrimaryButton title="Add Add-on" type="button" handleSubmit={() => appendEditAddOn({ name: "", amount: "" })} />
+            </div>
+          </div>
 
           {isSelectedBudgetApproved && (
             <div className="col-span-full">

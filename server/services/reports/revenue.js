@@ -236,6 +236,7 @@ const fetchCoworkingRevenueService = async ({
       monthData.clients.push({
         _id: item._id,
         clients: item.clients?._id || item.clients,
+        documentType: item.documentType || null,
         service: item.service,
         clientName: clientBillingValues.clientName ?? item.clientName,
         clientInvoiceName: item.clientInvoiceName,
@@ -363,6 +364,7 @@ const fetchAlternateRevenueReportService = async ({
     monthData.revenue.push({
       _id: item._id,
       name: item.name,
+      documentType: item.documentType || null,
       clientInvoiceName: item.clientInvoiceName || null,
       particulars: item.particulars,
       taxableAmount: item.taxableAmount,
@@ -608,6 +610,7 @@ const fetchMeetingRevenueReportService = async ({
       status: getPaymentStatusLabel(visit.paymentStatus),
       paymentProof: visit.paymentProof || null,
       invoice: visit.invoice,
+      documentType: visit.documentType || null,
       invoiceUploadedAt: visit.invoiceUploadedAt,
       invoiceUploadedBy: visit.invoiceUploadedBy,
       financeStatus: visit.financeStatus,
@@ -692,6 +695,7 @@ const fetchMeetingRevenueReportService = async ({
       date: item.date,
       paymentDate: item.paymentDate,
       invoiceDate: getBatchInvoiceDate(item),
+      documentType: item.documentType || null,
       meetingRoomName: item.meetingRoomName,
       status:
         // item.source === "day-pass"
