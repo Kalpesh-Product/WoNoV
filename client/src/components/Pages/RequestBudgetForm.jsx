@@ -1,6 +1,7 @@
 import { Controller, useFieldArray, useWatch } from "react-hook-form";
 import {
   FormControl,
+  FormHelperText,
   IconButton,
   MenuItem,
   Select,
@@ -39,6 +40,7 @@ const RequestBudgetForm = ({
   const { fields, append, remove } = useFieldArray({ control, name: "addOns" });
   const actualAmount = Number(useWatch({ control, name: "actualAmount" }) || 0);
   const gstRate = Number(useWatch({ control, name: "gstRate" }) || 0);
+  const gstAmount = (actualAmount * gstRate) / 100;
   const addOns = useWatch({ control, name: "addOns" }) || [];
   const addOnTotal = addOns.reduce(
     (sum, item) => sum + (Number(item?.amount) || 0),
@@ -286,6 +288,14 @@ const RequestBudgetForm = ({
                 </MenuItem>
               ))}
             </Select>
+            {gstRate > 0 && (
+              <FormHelperText sx={{ color: "#16a34a", ml: 0 }}>
+                GST: INR {Number(gstAmount.toFixed(2)).toLocaleString("en-IN", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </FormHelperText>
+            )}
           </FormControl>
         )}
       />

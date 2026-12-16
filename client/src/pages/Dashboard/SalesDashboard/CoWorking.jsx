@@ -529,6 +529,7 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
         clients: client.clients,
         service: client.service,
         clientName: client.clientName,
+        documentType: client.documentType || "",
         billingFrequency: getInvoiceBillingFrequency(client, coworkingClients),
         clientType: getInvoiceClientType(client, coworkingClients),
         clientInvoiceName: client.clientInvoiceName || "",
@@ -830,6 +831,7 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
             >
               <div className="flex flex-col gap-2">
                 <DetalisFormatted title="Client Name" detail={viewRow.clientName || "-"} />
+                <DetalisFormatted title="Document Type" detail={viewRow.documentType || "-"} />
                 <DetalisFormatted
                   title="Client Invoice Name"
                   detail={viewRow.clientInvoiceName || viewRow.clientName || "-"}

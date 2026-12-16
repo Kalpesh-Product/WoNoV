@@ -260,6 +260,11 @@ const DayPassRevenueDetails = ({ revenue }) => {
       />
 
       <DetalisFormatted
+        title="Document Type"
+        detail={revenue.documentType || "N/A"}
+      />
+
+      <DetalisFormatted
         title="Building"
         detail={revenue.building || "N/A"}
       />
@@ -1567,6 +1572,10 @@ const DayPassInvoiceFields = ({ revenue }) => {
                 <DetalisFormatted
                   title="Client"
                   detail={selectedRevenue.clientName || "N/A"}
+                />
+                <DetalisFormatted
+                  title="Document Type"
+                  detail={selectedRevenue.documentType || "N/A"}
                 />
                   </div>
                 </FormSection>

@@ -268,6 +268,7 @@ const AllocatedBudget = ({
   });
   const editActualAmount = Number(useWatch({ control: editControl, name: "actualAmount" }) || 0);
   const editGstRate = Number(useWatch({ control: editControl, name: "gstRate" }) || 0);
+  const editGstAmount = (editActualAmount * editGstRate) / 100;
   const editAddOns = useWatch({ control: editControl, name: "addOns" }) || [];
   const editInvoiceAmount = (
     editActualAmount +
@@ -1767,6 +1768,11 @@ const AllocatedBudget = ({
                   <MenuItem value="">Select GST (Optional)</MenuItem>
                   {[18, 5, 40].map((rate) => <MenuItem key={rate} value={rate}>{rate}%</MenuItem>)}
                 </Select>
+                {editGstRate > 0 && (
+                  <div className="mt-1 text-xs font-medium text-green-600">
+                    GST: INR {inrFormat(editGstAmount)}
+                  </div>
+                )}
               </FormControl>
             )}
           />
