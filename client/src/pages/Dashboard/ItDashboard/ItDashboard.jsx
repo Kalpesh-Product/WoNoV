@@ -14,7 +14,6 @@ import DonutChart from "../../../components/graphs/DonutChart";
 import { useNavigate } from "react-router-dom";
 import BudgetGraph from "../../../components/graphs/BudgetGraph";
 import { inrFormat } from "../../../utils/currencyFormat";
-import { useSidebar } from "../../../context/SideBarContext";
 import YearlyGraph from "../../../components/graphs/YearlyGraph";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { transformBudgetData } from "../../../utils/transformBudgetData";
@@ -29,7 +28,6 @@ import { filterPermissions } from "../../../utils/accessConfig";
 import SalesDashboardChartSkeleton from "../SalesDashboard/SalesDashboardChartSkeleton";
 
 const ItDashboard = () => {
-  const { setIsSidebarOpen } = useSidebar();
   const department = usePageDepartment();
   const getFiscalYearStart = (date = dayjs()) => {
     const parsedDate = dayjs(date);
@@ -815,14 +813,6 @@ const ItDashboard = () => {
       0,
     );
   }, [selectedItActualAmounts]);
-
-  useEffect(() => {
-    setIsSidebarOpen(true);
-  }, []); // Empty dependency array ensures this runs once on mount
-
-  useEffect(() => {
-    setIsSidebarOpen(true);
-  }, []); // Empty dependency array ensures this runs once on mount
 
   //const navigate = useNavigate();
   const utilisedData = [

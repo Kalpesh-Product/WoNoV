@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { startTransition, useEffect, useState } from "react";
 import {
   FaAngleDown,
   FaChevronUp,
@@ -38,7 +38,7 @@ import { FiLogOut } from "react-icons/fi";
 import useAuth from "../hooks/useAuth";
 import useLogout from "../hooks/useLogout";
 import { PERMISSIONS } from "../constants/permissions";
-import { motion } from "motion/react";
+import { LayoutGroup, motion } from "motion/react";
 
 const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
   const { isSidebarOpen, setIsSidebarOpen } = useSidebar();
@@ -53,6 +53,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
     account: true,
   });
   const [activeClickedItem, setActiveClickedItem] = useState(null);
+  const [pendingActivePath, setPendingActivePath] = useState(null);
   const [expandedMenuItems, setExpandedMenuItems] = useState(() =>
     location.pathname === "/app/dashboard/sales-dashboard" ||
     location.pathname.startsWith("/app/dashboard/sales-dashboard/") ||
@@ -73,6 +74,10 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
   useEffect(() => {
     setMobileOpen(drawerOpen);
   }, [drawerOpen]);
+
+  useEffect(() => {
+    setPendingActivePath(null);
+  }, [location.pathname]);
 
   const userPermissions = auth?.user?.permissions?.permissions || [];
   const canAccessSidebarItem = (permission) =>
@@ -383,7 +388,16 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
   const filteredModules = filterMenuTree(defaultModules);
 
   const handleMenuOpen = (item) => {
-    navigate(item.route, { flushSync: true });
+    const targetPath =
+      typeof item.route === "string" && item.route.startsWith("/")
+        ? item.route
+        : `/app/${item.route}`;
+    if (item.route && !String(item.route).includes("#")) {
+      setPendingActivePath(targetPath);
+    }
+    startTransition(() => {
+      navigate(item.route);
+    });
     if (onCloseDrawer) onCloseDrawer(); // 🔁 Close drawer on menu click
   };
 
@@ -403,19 +417,20 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
     }));
   };
 
+  const currentActivePath = pendingActivePath || location.pathname;
   const isActive = (path) =>
-    location.pathname === path || location.pathname.startsWith(`${path}/`);
+    currentActivePath === path || currentActivePath.startsWith(`${path}/`);
   const isModuleActive = (module) =>
     module.hasModulePermission &&
     isActive(module.route) &&
     !hasActiveChild(module);
   const isAppsActive = (path) => {
     const itemPath = `/app/${path}`;
-    return location.pathname === itemPath || location.pathname.startsWith(`${itemPath}/`);
+    return isActive(itemPath);
   };
   const sidebarItemStateClass = (active) =>
     active
-      ? "border-transparent bg-[#1E3D73] text-white"
+      ? "border-transparent text-white"
       : "border-transparent text-gray-500";
 
   const toggleMenuItem = (menuKey) => {
@@ -449,8 +464,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
       const isClickedHere = Boolean(
         activeClickedItem &&
           activeClickedItem.key === menuKey &&
-          (location.pathname === activeClickedItem.path ||
-            location.pathname.startsWith(`${activeClickedItem.path}/`)),
+          isActive(activeClickedItem.path),
       );
       const isParentClicked =
         isSameAsParent && activeClickedItem?.key === parentKey;
@@ -486,7 +500,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
             {isItemActive && (
               <motion.span
                 layoutId="sidebarActivePill"
-                transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
                 style={{
                   position: "absolute",
                   inset: 0,
@@ -561,6 +575,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
     });
 
   return (
+    <LayoutGroup>
     <div className={`flex flex-col px-2  bg-gray`}>
       <div
         className={`${
@@ -577,7 +592,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
               {filteredModules.map((module, index) => (
                 <div key={index} className="">
                   <div
-                    className={`cursor-pointer flex rounded-lg border pt-1 transition-all duration-150 ${
+                    className={`relative cursor-pointer flex rounded-lg border pt-1 transition-all duration-150 ${
                       expandedModule === null && isSidebarOpen
                         ? "justify-between pr-2"
                         : expandedModule === 0 && isSidebarOpen
@@ -590,13 +605,29 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                     } ${sidebarItemStateClass(isModuleActive(module))}`}
                     onClick={() => {
                       if (module.hasModulePermission) {
-                        navigate(module.route, { flushSync: true });
+                        setPendingActivePath(module.route);
+                        startTransition(() => {
+                          navigate(module.route);
+                        });
                       } else if (module.submenus?.length) {
                         toggleModule(index);
                       }
                     }}
                   >
-                    <div className="flex justify-start items-center">
+                    {isModuleActive(module) && (
+                      <motion.span
+                        layoutId="sidebarActivePill"
+                        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          zIndex: 0,
+                          backgroundColor: "#1E3D73",
+                          borderRadius: "0.5rem",
+                        }}
+                      />
+                    )}
+                    <div className="relative z-10 flex justify-start items-center">
                       <div
                         className={`flex items-center justify-center text-sm h-9 w-9 ${
                           isModuleActive(module)
@@ -615,7 +646,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                     {isSidebarOpen && module.submenus && (
                       <span
                         onClick={() => module.submenus && toggleModule(index)}
-                        className={`transition-transform duration-300 ease-in-out ${
+                        className={`relative z-10 transition-transform duration-300 ease-in-out ${
                           expandedModule === index ? "rotate-180" : "rotate-0"
                         }`}
                       >
@@ -666,7 +697,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                     {isAppsActive(item.route) && (
                       <motion.span
                         layoutId="sidebarActivePill"
-                        transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
                         style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#1E3D73", borderRadius: "0.5rem" }}
                       />
                     )}
@@ -715,7 +746,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                     {isAppsActive(item.route) && (
                       <motion.span
                         layoutId="sidebarActivePill"
-                        transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
                         style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#1E3D73", borderRadius: "0.5rem" }}
                       />
                     )}
@@ -765,7 +796,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                     {isAppsActive(item.route) && (
                       <motion.span
                         layoutId="sidebarActivePill"
-                        transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
                         style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#1E3D73", borderRadius: "0.5rem" }}
                       />
                     )}
@@ -813,7 +844,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                   {isAppsActive(item.route) && (
                     <motion.span
                       layoutId="sidebarActivePill"
-                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                      transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
                       style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#1E3D73", borderRadius: "0.5rem" }}
                     />
                   )}
@@ -852,6 +883,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
         </div>
       </div>
     </div>
+    </LayoutGroup>
   );
 };
 

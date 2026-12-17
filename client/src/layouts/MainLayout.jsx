@@ -158,17 +158,30 @@ const MainLayout = () => {
 
         <div className="w-full">
           <main className="w-full bg-[#F7F8FA] p-3 flex flex-col gap-2">
-            {!isInvestorDashboard && (
-              <div className="p-4 rounded-t-md bg-white">
-                <BreadCrumbComponent />
+            <div
+              aria-hidden={isInvestorDashboard || undefined}
+              className={`grid overflow-hidden rounded-t-md bg-white transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                isInvestorDashboard
+                  ? "pointer-events-none grid-rows-[0fr] opacity-0"
+                  : "grid-rows-[1fr] opacity-100"
+              }`}
+            >
+              <div className="min-h-0 overflow-hidden">
+                <div className="p-4">
+                  <BreadCrumbComponent />
+                </div>
               </div>
-            )}
+            </div>
             <div
               id="scrollable-content"
               className="bg-white h-[80vh] overflow-y-auto flex flex-col justify-between"
             >
               <ScrollToTop />
-              {permissionChecked ? <Outlet /> : null}
+              {permissionChecked ? (
+                <div key={location.pathname} className="route-transition">
+                  <Outlet />
+                </div>
+              ) : null}
 
               <div
                 ref={dummyRef}

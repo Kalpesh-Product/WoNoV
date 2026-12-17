@@ -1,6 +1,6 @@
 import { CircularProgress } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { startTransition, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import ReactApexChart from "react-apexcharts";
 import dayjs from "dayjs";
@@ -550,10 +550,15 @@ const InvestorOperationalCharts = ({
                 role: "button",
                 tabIndex: 0,
                 "aria-label": `View ${chartTitle}`,
-                onClick: () => navigate(routes[key]),
+                onClick: () =>
+                  startTransition(() => {
+                    navigate(routes[key]);
+                  }),
                 onKeyDown: (event) => {
                   if (event.key === "Enter" || event.key === " ") {
-                    navigate(routes[key]);
+                    startTransition(() => {
+                      navigate(routes[key]);
+                    });
                   }
                 },
               }

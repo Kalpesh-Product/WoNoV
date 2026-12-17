@@ -2,6 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Smooth page change: content fades and rises slightly instead of snapping in. */
+@keyframes routeEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.route-transition {
+  animation: routeEnter 220ms ease-out both;
+}
+
+/* Used when a page swaps its loading skeleton for the loaded content. */
+@keyframes contentReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.content-reveal {
+  animation: contentReveal 200ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .content-reveal {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-transition {
+    animation: none;
+  }
+}
+
 /* Keep long table-tab rows inside the toolbar instead of pushing the page sideways. */
 .table-toolbar-search {
   max-width: 100%;
@@ -399,6 +437,48 @@ button[data-export-action="true"] {
     grid-column: auto !important;
     justify-self: auto;
     transform: translateX(-50%);
+  }
+  /* Filter-select tables keep the date range in its own grid column so a
+     wide action group (filter + add + export) cannot overlap the dates. */
+  .standard-widget-table--center-dates .table-toolbar[data-has-tabs="true"]:not([data-stacked="true"]) {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+  }
+  .standard-widget-table--center-dates .table-toolbar[data-has-tabs="true"]:not([data-stacked="true"]) .table-toolbar-dates {
+    position: static;
+    left: auto;
+    grid-column: 2 !important;
+    justify-self: center;
+    transform: none;
+  }
+  .standard-widget-table--center-dates .table-toolbar[data-has-tabs="true"]:not([data-stacked="true"]) .table-toolbar-actions {
+    grid-column: 3 !important;
+    justify-self: end;
+    width: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+/* The Central Management invoicing toolbar has a long Add button. On desktop
+   widths it takes the free space, so dates shift left only as much as the
+   action group needs and the actions never wrap to a second row. */
+@media (min-width: 1280px) {
+  .standard-widget-table--center-dates .central-management-invoicing-table .table-toolbar[data-has-tabs="true"]:not([data-stacked="true"]) {
+    grid-template-columns: minmax(0, 1fr) max-content max-content !important;
+  }
+  .standard-widget-table--center-dates .central-management-invoicing-table .table-toolbar[data-has-tabs="true"]:not([data-stacked="true"]) .table-toolbar-actions {
+    width: max-content;
+    max-width: none;
+    flex-wrap: nowrap;
+  }
+}
+
+/* On wide screens (for example at 80% zoom) there is room for equal side
+   columns, so the Central Management date range stays centred as well. */
+@media (min-width: 1600px) {
+  .standard-widget-table--center-dates .central-management-invoicing-table .table-toolbar[data-has-tabs="true"]:not([data-stacked="true"]) {
+    grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr) !important;
   }
 }
 @media (min-width: 1280px) {

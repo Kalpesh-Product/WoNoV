@@ -28,7 +28,6 @@ import {
   setUnitData,
 } from "../../../redux/slices/salesSlice";
 import { SiCashapp, SiGoogleadsense } from "react-icons/si";
-import { useSidebar } from "../../../context/SideBarContext";
 import FinanceCard from "../../../components/FinanceCard";
 import { YearCalendar } from "@mui/x-date-pickers";
 import YearlyGraph from "../../../components/graphs/YearlyGraph";
@@ -218,14 +217,9 @@ const getVirtualOfficeReportingAmount = (item) =>
       );
 
 const SalesDashboard = () => {
-  const { setIsSidebarOpen } = useSidebar();
   const [selectedFiscalYear, setSelectedFiscalYear] = useState(
     getCurrentFinancialYearLabel(),
   );
-
-  useEffect(() => {
-    setIsSidebarOpen(true);
-  }, []); // Empty dependency array ensures this runs once on mount
 
   const navigate = useNavigate();
   const axios = useAxiosPrivate();

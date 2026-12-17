@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react"; // 🆕 added useMemo
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"; // 🆕 added useMemo
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import useIsMobile from "../../hooks/useIsMobile"; // adjust the path
 import { motion } from "motion/react";
@@ -24,6 +24,10 @@ const TabLayout = ({
   const location = useLocation();
   const navigate = useNavigate();
   const isMobile = useIsMobile(768);
+  const tabsBarRef = useRef(null);
+  const tabLabelRefs = useRef([]);
+  const [useFitTabLabels, setUseFitTabLabels] = useState(false);
+  const shouldFitTabLabels = fitTabLabels || useFitTabLabels;
   const isLocalTabs =
     Number.isInteger(activeTabIndex) && typeof onTabChange === "function";
   const entityMatch = location.pathname.match(
@@ -134,6 +138,44 @@ const TabLayout = ({
     !hideTabsCondition(location.pathname, location) &&
     !hideTabsOnPaths.some((path) => location.pathname.includes(path));
 
+  // Equal-width tabs cut long labels with "...". When that would happen,
+  // switch the tabs to label-width sizing so every tab shows its full text.
+  useLayoutEffect(() => {
+    if (isMobile || fitTabLabels || !showTabs) {
+      setUseFitTabLabels(false);
+      return undefined;
+    }
+
+    const measure = () => {
+      const container = tabsBarRef.current;
+      const tabCount = filteredTabs.length;
+      if (!container || tabCount === 0) return;
+      const innerWidth = container.clientWidth - 8;
+      if (innerWidth <= 0) return;
+      const equalSlotWidth = innerWidth / tabCount;
+      const needsFit = filteredTabs.some((_, index) => {
+        const labelNode = tabLabelRefs.current[index];
+        if (!labelNode) return false;
+        const requiredWidth = labelNode.scrollWidth + 42;
+        return requiredWidth > equalSlotWidth + 0.5;
+      });
+      setUseFitTabLabels((current) =>
+        current === needsFit ? current : needsFit,
+      );
+    };
+
+    measure();
+    document.fonts?.ready?.then(measure).catch(() => {});
+
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const observer = new ResizeObserver(measure);
+    if (tabsBarRef.current) observer.observe(tabsBarRef.current);
+    return () => observer.disconnect();
+  }, [filteredTabs, fitTabLabels, isMobile, showTabs]);
+
   if (!isAuthorized && filteredTabs.length === 0) {
     return null; // Or show an "Unauthorized" message wrapper
   }
@@ -142,6 +184,7 @@ const TabLayout = ({
     <div className={containerClassName}>
       {showTabs && filteredTabs.length > 0 && (
         <div
+          ref={tabsBarRef}
           style={{
             display: "flex",
             alignItems: "center",
@@ -172,6 +215,9 @@ const TabLayout = ({
                   />
                 )}
                 <span
+                  ref={(node) => {
+                    tabLabelRefs.current[index] = node;
+                  }}
                   style={{
                     position: "relative",
                     zIndex: 1,
@@ -191,7 +237,7 @@ const TabLayout = ({
             );
             const tabStyle = {
               position: "relative",
-              flex: isMobile ? "0 0 auto" : fitTabLabels ? "1 1 auto" : "1 1 0",
+              flex: isMobile ? "0 0 auto" : shouldFitTabLabels ? "1 1 auto" : "1 1 0",
               minWidth: isMobile ? "max-content" : 0,
               display: "flex",
               alignItems: "center",
@@ -205,25 +251,38 @@ const TabLayout = ({
               textDecoration: "none",
             };
 
+            const tabTo = isLocalTabs
+              ? location.pathname
+              : `${normalizedBasePath}/${tab.path}`;
+
             return (
               <NavLink
                 key={tab.path || index}
-                to={
-                  isLocalTabs
-                    ? location.pathname
-                    : `${normalizedBasePath}/${tab.path}`
-                }
+                to={tabTo}
                 state={location.state}
                 end={!isLocalTabs}
                 aria-current={isLocalTabs && isActive ? "page" : undefined}
-                onClick={
-                  isLocalTabs
-                    ? (event) => {
-                        event.preventDefault();
-                        onTabChange(index);
-                      }
-                    : undefined
-                }
+                onClick={(event) => {
+                  if (isLocalTabs) {
+                    event.preventDefault();
+                    onTabChange(index);
+                    return;
+                  }
+                  if (
+                    event.defaultPrevented ||
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.altKey ||
+                    event.ctrlKey ||
+                    event.shiftKey
+                  ) {
+                    return;
+                  }
+                  event.preventDefault();
+                  startTransition(() => {
+                    navigate(tabTo, { state: location.state });
+                  });
+                }}
                 className={`transition-colors duration-200 ${isActive ? "text-white hover:brightness-105" : "text-[#0A2472] hover:bg-[#f1f4fa] hover:text-black"}`}
                 style={tabStyle}
               >

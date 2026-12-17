@@ -302,7 +302,7 @@ const Header = ({
                   </button>
                 </nav>
               )}
-              <HrSearchPalette />
+              {!showCurrencySelector && <HrSearchPalette />}
               {/* <TextField
                 fullWidth
                 size="small"

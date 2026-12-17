@@ -128,7 +128,11 @@ const AlternateRevenueActions = ({ row, onView, onEdit }) => (
   </div>
 );
 
-const AltRevenues = ({ showChart = true }) => {
+const AltRevenues = ({
+  showChart = true,
+  particularsGroup,
+  canAdd = true,
+}) => {
   const location = useLocation();
   const isSalesMixBagRevenue = location.pathname.includes("/sales-dashboard/mix-bag/revenue/");
   const axios = useAxiosPrivate();
@@ -707,7 +711,9 @@ const AltRevenues = ({ showChart = true }) => {
           tableContainerClassName={
             isSalesMixBagRevenue && showChart
               ? "sales-mix-bag-revenue-table"
-              : ""
+              : centralManagement && isBillingView
+                ? "central-management-invoicing-table"
+                : ""
           }
           toolbarTabs={isBillingView ? ALTERNATE_INVOICE_FILTERS : []}
           activeToolbarTab={invoiceStatusFilter}

@@ -17,7 +17,6 @@ import { useQuery } from "@tanstack/react-query";
 import useAuth from "../../../hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { inrFormat } from "../../../utils/currencyFormat";
-import { useSidebar } from "../../../context/SideBarContext";
 import { transformBudgetData } from "../../../utils/transformBudgetData";
 import { calculateAverageAttendance } from "../../../utils/calculateAverageAttendance ";
 import { calculateAverageDailyWorkingHours } from "../../../utils/calculateAverageDailyWorkingHours ";
@@ -30,7 +29,6 @@ import usePageDepartment from "../../../hooks/usePageDepartment";
 import { PERMISSIONS } from "./../../../constants/permissions";
 
 const HrDashboard = () => {
-  const { setIsSidebarOpen } = useSidebar();
 
   const getFiscalYearStart = (date = dayjs()) => {
     const parsedDate = dayjs(date);
@@ -91,10 +89,6 @@ const HrDashboard = () => {
 
   const [budgetData, setBudgetData] = useState({});
   const [totalSalary, setTotalSalary] = useState({});
-
-  useEffect(() => {
-    setIsSidebarOpen(true);
-  }, []); // Empty dependency array ensures this runs once on mount
 
   const { auth } = useAuth();
   const userPermissions = auth?.user?.permissions?.permissions || [];
