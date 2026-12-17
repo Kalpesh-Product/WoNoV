@@ -261,6 +261,11 @@ const DayPassRevenueDetails = ({ revenue }) => {
       />
 
       <DetalisFormatted
+        title="Document Type"
+        detail={revenue.documentType || "N/A"}
+      />
+
+      <DetalisFormatted
         title="Building"
         detail={revenue.building || "N/A"}
       />
@@ -596,6 +601,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
   const [editingRevenue, setEditingRevenue] = useState(null);
   const [invoiceFile, setInvoiceFile] = useState(null);
   const [financeStatus, setFinanceStatus] = useState("Pending");
+  const [documentType, setDocumentType] = useState("");
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState("all");
   const [adminPaidTaxable, setAdminPaidTaxable] = useState(0);
  // const [financeStatus, setFinanceStatus] = useState("Upload Invoice");
@@ -734,6 +740,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
     mutationFn: async () => {
       const formData = new FormData();
       formData.append("financeStatus", financeStatus);
+      formData.append("documentType", documentType);
       if (invoiceFile) formData.append("client-invoice", invoiceFile);
       return axios.patch(
         `/api/sales/update-meeting-revenue/${editingRevenue.id}`,
@@ -752,6 +759,8 @@ const DayPassInvoiceFields = ({ revenue }) => {
                   ...revenue,
                   financeStatus:
                     updatedRevenue?.financeStatus || revenue.financeStatus,
+                  documentType:
+                    updatedRevenue?.documentType || revenue.documentType,
                   invoiceLink:
                     updatedRevenue?.invoice?.link || revenue.invoiceLink,
                   invoiceName:
@@ -777,6 +786,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
   const openEditModal = (row) => {
     setEditingRevenue(row);
     setFinanceStatus(row.financeStatus || "Pending");
+    setDocumentType(row.documentType || "");
    // setFinanceStatus(row.financeStatus || "Upload Invoice");
     setInvoiceFile(null);
   };
@@ -806,7 +816,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
   const meetingRoomLabel = editingRevenue?.meetingRoomName || "-";
   const hoursBookedLabel =
     editingRevenue?.hoursBooked || editingRevenue?.unitsOrHours || "-";
-  const isUpdateDisabled = updateInvoice.isPending;
+  const isUpdateDisabled = updateInvoice.isPending || !documentType;
 
   const graphData = useMemo(() => {
     if (isMeetingsLoading) return [];
@@ -1601,6 +1611,10 @@ const DayPassInvoiceFields = ({ revenue }) => {
                   title="Client"
                   detail={selectedRevenue.clientName || "N/A"}
                 />
+                <DetalisFormatted
+                  title="Document Type"
+                  detail={selectedRevenue.documentType || "N/A"}
+                />
                   </div>
                 </FormSection>
                 <FormSection
@@ -1689,6 +1703,20 @@ const DayPassInvoiceFields = ({ revenue }) => {
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {editingRevenue.source === "day-pass" ? (
                     <>
+                      <TextField
+                        select
+                        size="small"
+                        fullWidth
+                        label="Document Type"
+                        value={documentType}
+                        onChange={(event) => setDocumentType(event.target.value)}
+                        error={!documentType}
+                        helperText={!documentType ? "Select a document type" : ""}
+                      >
+                        <MenuItem value="">Select Document Type</MenuItem>
+                        <MenuItem value="Invoice">Invoice</MenuItem>
+                        <MenuItem value="Credit Note">Credit Note</MenuItem>
+                      </TextField>
                       <DayPassInvoiceFields revenue={editingRevenue} />
 
                       <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -1733,6 +1761,20 @@ const DayPassInvoiceFields = ({ revenue }) => {
                     </>
                   ) : (
                     <>
+                  <TextField
+                    select
+                    size="small"
+                    fullWidth
+                    label="Document Type"
+                    value={documentType}
+                    onChange={(event) => setDocumentType(event.target.value)}
+                    error={!documentType}
+                    helperText={!documentType ? "Select a document type" : ""}
+                  >
+                    <MenuItem value="">Select Document Type</MenuItem>
+                    <MenuItem value="Invoice">Invoice</MenuItem>
+                    <MenuItem value="Credit Note">Credit Note</MenuItem>
+                  </TextField>
                   <TextField
                     select
                     size="small"

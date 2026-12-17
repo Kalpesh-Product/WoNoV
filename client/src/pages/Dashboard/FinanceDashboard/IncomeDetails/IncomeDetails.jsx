@@ -1,4 +1,5 @@
 import { useFinanceNavigate as useNavigate } from "../financeDashboard1";
+import { useSearchParams } from "react-router-dom";
 import { inrFormat } from "../../../../utils/currencyFormat";
 import { isDayPassRevenue } from "../../../../utils/dayPassRevenue";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
@@ -9,6 +10,9 @@ import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
 import WidgetTable from "../../../../components/Tables/WidgetTable";
 import FyBarGraphPercentage from "../../../../components/graphs/FyBarGraphPercentage";
 import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat";
+
+dayjs.extend(customParseFormat);
 
 const FINANCE_REVENUE_BASE_PATH =
   "/app/dashboard/finance-dashboard/mix-bag/revenue";
@@ -142,6 +146,17 @@ const getRevenueSummaryForDateRange = (data, dateRange) => {
 const IncomeDetails = ({ revenueBasePath = FINANCE_REVENUE_BASE_PATH }) => {
   const axios = useAxiosPrivate();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const month = searchParams.get("month");
+  const initialDateRange = useMemo(() => {
+    const selectedMonth = dayjs(month, "MMM-YY", true);
+    if (!selectedMonth.isValid()) return undefined;
+
+    return {
+      startDate: selectedMonth.startOf("month").toDate(),
+      endDate: selectedMonth.endOf("month").toDate(),
+    };
+  }, [month]);
 
   const { data: simpleRevenue = [], isLoading: isTotalLoading } = useQuery({
     queryKey: ["simpleRevenue"],
@@ -338,6 +353,8 @@ const IncomeDetails = ({ revenueBasePath = FINANCE_REVENUE_BASE_PATH }) => {
       )}
 
       <WidgetTable
+        key={initialDateRange ? month : "default"}
+        initialDateRange={initialDateRange}
         loading={isTotalLoading}
         tableTitle="Annual Monthly Income Breakup"
         data={paidRevenueData}

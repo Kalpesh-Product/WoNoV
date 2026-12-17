@@ -59,6 +59,9 @@ const DepartmentInvoiceBudget = () => {
     { headerName: "Payment Type", field: "paymentType", flex: 1,hide: true },
     { headerName: "Projected Amount(INR)", field: "projectedAmount", flex: 1,valueFormatter: (params) => inrFormat(params.value), },
     { headerName: "Actual Amount(INR)", field: "actualAmount", flex: 1,valueFormatter: (params) => inrFormat(params.value), },
+    { headerName: "GST Rate", field: "gstRate", flex: 0.8, valueFormatter: (params) => params.value === 0 || params.value ? `${params.value}%` : "-" },
+    { headerName: "Invoice Amount(INR)", field: "invoiceAmount", flex: 1.2, valueFormatter: (params) => params.value == null ? "-" : inrFormat(params.value) },
+    { headerName: "Add-ons", field: "addOnsSummary", flex: 1.5 },
     { headerName: "Unit", field: "unitName", flex: 1, hide: true },
     { headerName: "Unit No", field: "unitNo", flex: 1, hide: true },
     { headerName: "Building", field: "buildingName", flex: 1, hide: true },
@@ -148,6 +151,12 @@ const DepartmentInvoiceBudget = () => {
       isPaid: item.status === "Approved" ? "Paid" : "Unpaid",
       projectedAmount: item.projectedAmount || 0,
       actualAmount: item.actualAmount || 0,
+      gstRate: item.gstRate ?? null,
+      invoiceAmount: item.invoiceAmount ?? null,
+      addOns: Array.isArray(item.addOns) ? item.addOns : [],
+      addOnsSummary: (item.addOns || [])
+        .map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`)
+        .join(", ") || "-",
 
       invoiceName: invoice.name || "-",
       invoiceLink: invoice.link || "-",
@@ -269,6 +278,17 @@ const DepartmentInvoiceBudget = () => {
             <BudgetViewDetail
               title="Actual Amount"
               detail={`INR ${(viewDetails.actualAmount || 0).toLocaleString()}`}
+            />
+            <BudgetViewDetail title="GST Rate" detail={viewDetails.gstRate === 0 || viewDetails.gstRate ? `${viewDetails.gstRate}%` : "-"} />
+            <BudgetViewDetail
+              title="Invoice Amount"
+              detail={viewDetails.invoiceAmount == null ? "-" : `INR ${inrFormat(viewDetails.invoiceAmount)}`}
+            />
+            <BudgetViewDetail
+              title="Add-ons"
+              detail={viewDetails.addOns?.length
+                ? viewDetails.addOns.map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`).join(", ")
+                : "-"}
             />
             <BudgetViewDetail
               title="Unit"

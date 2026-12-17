@@ -86,6 +86,7 @@ const getUserDisplayName = (user) => {
 
 const getEmptyWorkationFormValues = () => ({
   selectedClient: "",
+  documentType: "",
   nameOfClient: "",
   clientInvoiceName: "",
   particulars: "",
@@ -351,6 +352,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
         : row.nameOfClient
           ? `name:${row.nameOfClient}`
           : "",
+      documentType: row.documentType || "",
       nameOfClient: row.nameOfClient || row.clientName || "",
       clientInvoiceName: row.clientInvoiceName || "",
       particulars: row.particulars || "",
@@ -404,6 +406,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
         ["gst", values.gst],
         ["totalAmount", values.totalAmount],
         ["status", values.status],
+        ["documentType", values.documentType],
       ].forEach(([key, value]) => {
         if (value !== undefined && value !== null && value !== "") {
           formData.append(key, value);
@@ -455,6 +458,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
   const revenueColumns = [
     { headerName: "Sr No", field: "srNo", width: 90 },
     { headerName: "Client Name", field: "clientName", flex: 1.4 },
+    { headerName: "Document Type", field: "documentType", valueFormatter: ({ value }) => value || "-" },
     {
       headerName: "Taxable (INR)",
       field: "taxableAmount",
@@ -502,6 +506,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
   const billingColumns = [
     { headerName: "Sr No", field: "srNo", width: 90 },
     { headerName: "Client Name", field: "clientName" },
+    { headerName: "Document Type", field: "documentType", valueFormatter: ({ value }) => value || "-" },
     { headerName: "Particulars", field: "particulars" },
     {
       headerName: "Taxable (INR)",
@@ -705,6 +710,10 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
               detail={viewRow.nameOfClient || viewRow.clientName || "-"}
             />
             <DetalisFormatted
+              title="Document Type"
+              detail={viewRow.documentType || "-"}
+            />
+            <DetalisFormatted
               title="Client Invoice Name"
               detail={viewRow.clientInvoiceName || "-"}
             />
@@ -827,6 +836,28 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
             onSubmit={handleSubmit(saveInvoice)}
             className="grid grid-cols-1 gap-4 md:grid-cols-2"
           >
+            <div className="md:col-span-2">
+              <Controller
+                name="documentType"
+                control={control}
+                rules={{ required: "Select a document type" }}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    select
+                    label="Document Type"
+                    size="small"
+                    fullWidth
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  >
+                    <MenuItem value="">Select Document Type</MenuItem>
+                    <MenuItem value="Invoice">Invoice</MenuItem>
+                    <MenuItem value="Credit Note">Credit Note</MenuItem>
+                  </TextField>
+                )}
+              />
+            </div>
             <Controller
               name="selectedClient"
               control={control}

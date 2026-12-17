@@ -40,6 +40,10 @@ const workationRevenueSchema = new mongoose.Schema(
       type: Date,
       required: true,
     },
+    documentType: {
+      type: String,
+      enum: ["Invoice", "Credit Note"],
+    },
     invoice: {
       name: String,
       link: String,

@@ -125,7 +125,7 @@ User: Open **Finance > Voucher History**, filter the voucher records, and use th
 :::note
 Currently all the attendances are approved by default hence there's no manual approvals accept for attendance correction requests.
 :::
-![HR attendance requests and approvals](./images/hr-attendance-requests-approvals.png)`
+![HR attendance requests and approvals](./images/hr-attendance-requests-approvals.png)
 
 2. Manager/Top Management: Open **Mix Bag > Leave Requests** and select **Pending Approvals Leaves**.
 
@@ -169,41 +169,42 @@ However, you can use the **Manage attendance** to update the working days manual
    - Select the employee **Batch** and **Pay Period**.
    - Check the number of employees and select **Start Payroll**. If you have already started this batch and period, select **Resume Payroll**.
 
-   Screenshot: `![Run Payroll batch and pay period](./images/hr-run-payroll-batch-period.png)`
+![Run Payroll batch and pay period](./images/hr-run-payroll-batch-period.png)
 
 2. Manager/Top Management: Review the payroll stages in order, selecting **Continue** after each stage or **Back** to return to a previous stage.
    - **Compensation**: check each employee's basic pay, gross pay, and CTC.
 
-   Screenshot: `![Run Payroll Compensation](./images/hr-run-payroll-compensation.png)
-`
-   - **Time & Attendance**: check attendance and approve the required records. All attendance must be approved before you can continue.
+![Run Payroll Compensation](./images/hr-run-payroll-compensation.png)
 
-   Screenshot: `![Run Payroll Time & Attendance](./images/hr-run-payroll-time-attendance.png)`
-   - Once Approved, you can undo all the approvals/selected ones.
-   - Although the undo option is available, currently you can proceeed to next step after approving all the attendances.
+- **Time & Attendance**: check attendance and approve the required records. All attendance must be approved before you can continue.
 
-   Screenshot: `![Run Payroll Undo Attendance](./images/hr-run-payroll-time-attendance-undo.png)`
-   - **IT Declarations** and **Leave Encashment**: review the displayed tables. Currently, declaration amounts are shown as zero and the leave encashment table is empty; do not treat them as verified values.
-   - In the current payroll process both the tabs aren't included.
+![Run Payroll Time & Attendance](./images/hr-run-payroll-time-attendance.png)
 
-   Screenshot: `![Run Payroll IT Declarations](./images/hr-run-payroll-it-declaration.png)`
+- Once Approved, you can undo all the approvals/selected ones.
+- Although the undo option is available, currently you can proceeed to next step after approving all the attendances.
 
-   Screenshot: `![Run Payroll Leave Encashment](./images/hr-run-payroll-leave-encashment.png)`
-   - **Review**: check the indicators for compensation, bank details, address, PAN, and PF information.
-   - Hover to see the exact missing details.
+![Run Payroll Undo Attendance](./images/hr-run-payroll-time-attendance-undo.png)
 
-   Screenshot: `![Run Payroll Review](./images/hr-run-payroll-review.png)`
+- **IT Declarations** and **Leave Encashment**: review the displayed tables. Currently, declaration amounts are shown as zero and the leave encashment table is empty; do not treat them as verified values.
+- In the current payroll process both the tabs aren't included.
+
+![Run Payroll IT Declarations](./images/hr-run-payroll-it-declaration.png)
+
+![Run Payroll Leave Encashment](./images/hr-run-payroll-leave-encashment.png)
+
+- **Review**: check the indicators for compensation, bank details, address, PAN, and PF information.
+- Hover to see the exact missing details.
+
+![Run Payroll Review](./images/hr-run-payroll-review.png)
 
 3. Manager/Top Management: On **Review**, select **Submit** to save the payroll draft. The application opens **Summary Payroll**, where you can check the draft before processing it.
-
-   Screenshot: `![Run Payroll submit draft](./images/hr-run-payroll-submit-draft.png)`
 
 #### Summary Payroll
 
 1. Manager/Top Management: Open **HR Dashboard > Mix Bag > Summary Payroll**. Find the required batch and period, then select its **Payroll Type** to open the payroll details.
    - Check the status, employee count, gross amount, tax, and net amount in the list.
 
-   Screenshot: `![Payroll Summary batch list](./images/hr-payroll-summary-batch-list.png)`
+![Payroll Summary batch list](./images/hr-payroll-summary-batch-list.png)
 
 2. Manager/Top Management: Review the payroll details and employee summary before processing.
    - Check the payroll, TDS, PF, and ESI summaries and the individual employee amounts.
@@ -234,7 +235,7 @@ However, you can use the **Manage attendance** to update the working days manual
 
 1. User: Open **Mix Bag > Payslips**, select the required period, and use the available view, download, or export action.
 
-   Screenshot: `![HR payslips](./images/hr-payslips.png)`
+![HR payslips](./images/hr-payslips.png)
 
 #### Reports
 
@@ -243,7 +244,7 @@ However, you can use the **Manage attendance** to update the working days manual
 - Currently only the leave management reports are available.
 - For more HR reports, visit the [Reports Module](../../apps/reports/reports-userflow).
 
-  Screenshot: `![HR reports](./images/hr-reports.png)`
+![HR reports](./images/hr-reports.png)
 
 ### Data
 

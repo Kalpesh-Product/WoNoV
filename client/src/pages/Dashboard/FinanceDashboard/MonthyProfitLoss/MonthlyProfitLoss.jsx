@@ -394,7 +394,10 @@ const MonthlyProfitLoss = ({
               <span
                 role="button"
                 onClick={() =>
-                  navigate(`${routeBase}/monthly-profit-loss/income-details`)
+                  navigate({
+                    pathname: `${routeBase}/monthly-profit-loss/income-details`,
+                    search: `?${new URLSearchParams({ month: params.data.month })}`,
+                  })
                 }
                 className="text-primary underline cursor-pointer"
               >

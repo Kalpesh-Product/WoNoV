@@ -33,6 +33,10 @@ const alternateRevenueSchema = new mongoose.Schema(
       type: Date,
       required: true,
     },
+    documentType: {
+      type: String,
+      enum: ["Invoice", "Credit Note"],
+    },
     invoicePaidDate: {
       type: Date,
       // required: true,

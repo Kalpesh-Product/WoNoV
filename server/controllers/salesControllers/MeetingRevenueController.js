@@ -5,6 +5,7 @@ const { Readable } = require("stream");
 const csvParser = require("csv-parser");
 const Company = require("../../models/hr/Company");
 const ExternalVisits = require("../../models/visitor/ExternalVisits");
+const { normalizeRevenueDocumentType } = require("../../utils/revenueDocumentType");
 const {
   handleDocumentUpload,
   handleFileDelete,
@@ -94,6 +95,15 @@ const updateMeetingRevenue = async (req, res, next) => {
       return res.status(404).json({ message: "Meeting revenue not found" });
     }
 
+    const documentType = normalizeRevenueDocumentType(
+      req.body.documentType || existingRevenue.documentType,
+    );
+    if (!documentType) {
+      return res.status(400).json({
+        message: "Select Invoice or Credit Note as the document type.",
+      });
+    }
+
     if (revenueModel === MeetingRevenue && existingRevenue.financeStatus !== "Verified") {
       if (existingRevenue.meetingIds?.length && existingRevenue.paymentVerification !== "Completed") {
         return res.status(409).json({ message: "Complete internal payment verification before uploading an invoice" });
@@ -120,7 +130,7 @@ const updateMeetingRevenue = async (req, res, next) => {
       });
     }
 
-    const payload = { financeStatus };
+    const payload = { financeStatus, documentType };
     if (req.file) {
       const allowedMimeTypes = [
         "application/pdf",

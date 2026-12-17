@@ -217,6 +217,13 @@ const PendingApprovalsBudget = () => {
       headerName: "Actual Amount (INR)",
       valueFormatter: (params) => inrFormat(params.value),
     },
+    { field: "gstRateDisplay", headerName: "GST Rate" },
+    {
+      field: "invoiceAmount",
+      headerName: "Invoice Amount (INR)",
+      valueFormatter: (params) => params.value == null ? "-" : inrFormat(params.value),
+    },
+    { field: "addOnsSummary", headerName: "Add-ons", flex: 1.5 },
     {
       field: "dueDate",
       headerName: "Due Date",
@@ -302,6 +309,8 @@ const PendingApprovalsBudget = () => {
               ...item,
               srNo: item.srNo,
               department: item.department?.name,
+              gstRateDisplay: item?.gstRate ? `${item.gstRate}%` : "-",
+              addOnsSummary: (item?.addOns || []).map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`).join(", ") || "-",
             };
           })}
           columns={kraColumn}
@@ -403,6 +412,14 @@ const PendingApprovalsBudget = () => {
                 title="Actual Amount"
                 detail={`INR ${inrFormat(selectedBudget.actualAmount)}`}
                 // detail={selectedBudget.actualAmount?.toLocaleString()}
+              />
+              <BudgetViewDetail title="GST Rate" detail={selectedBudget.gstRate ? `${selectedBudget.gstRate}%` : "-"} />
+              <BudgetViewDetail title="Invoice Amount" detail={selectedBudget.invoiceAmount == null ? "-" : `INR ${inrFormat(selectedBudget.invoiceAmount)}`} />
+              <BudgetViewDetail
+                title="Add-ons"
+                detail={selectedBudget.addOns?.length
+                  ? selectedBudget.addOns.map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`).join(", ")
+                  : "-"}
               />
               {/* <BudgetViewDetail title="GSTIN" detail={selectedBudget.gstIn} /> */}
               <BudgetViewDetail

@@ -53,6 +53,10 @@ const coworkingClientRevenue = new mongoose.Schema(
         type: Date,
       },
     },
+    documentType: {
+      type: String,
+      enum: ["Invoice", "Credit Note"],
+    },
     invoiceUploadedAt: {
       type: Date,
     },

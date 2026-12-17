@@ -141,6 +141,9 @@ const ManageBudgets = () => {
       flex: 1.6,
     },
     { field: "actualAmount", headerName: "Actual Amount (INR)", flex: 1.2 },
+    { field: "gstRateDisplay", headerName: "GST Rate", flex: 0.8 },
+    { field: "invoiceAmountDisplay", headerName: "Invoice Amount (INR)", flex: 1.2 },
+    { field: "addOnsSummary", headerName: "Add-ons", flex: 1.5 },
     { field: "dueDate", headerName: "Due Date", flex: 1.1 },
     {
       field: "status",
@@ -236,6 +239,9 @@ const ManageBudgets = () => {
           Number(item?.actualAmount || 0) - financeAmountRaw,
         ),
         actualAmount: inrFormat(item?.actualAmount || 0),
+        gstRateDisplay: item?.gstRate ? `${item.gstRate}%` : "-",
+        invoiceAmountDisplay: item?.invoiceAmount == null ? "-" : inrFormat(item.invoiceAmount),
+        addOnsSummary: (item?.addOns || []).map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`).join(", ") || "-",
         dueDate: item?.dueDate ? humanDate(item.dueDate) : "-",
         dueDateRaw: item?.dueDate ? dayjs(item.dueDate).toISOString() : null,
         invoiceName: invoice?.name || "-",
@@ -515,6 +521,14 @@ const ManageBudgets = () => {
             <BudgetViewDetail
               title="Actual Amount"
               detail={`INR ${Number(viewDetails.actualAmountRaw || 0).toLocaleString("en-IN")}`}
+            />
+            <BudgetViewDetail title="GST Rate" detail={viewDetails.gstRate ? `${viewDetails.gstRate}%` : "-"} />
+            <BudgetViewDetail title="Invoice Amount" detail={viewDetails.invoiceAmount == null ? "-" : `INR ${inrFormat(viewDetails.invoiceAmount)}`} />
+            <BudgetViewDetail
+              title="Add-ons"
+              detail={viewDetails.addOns?.length
+                ? viewDetails.addOns.map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`).join(", ")
+                : "-"}
             />
             <BudgetViewDetail
               title="Unit"

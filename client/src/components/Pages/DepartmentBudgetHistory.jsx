@@ -50,6 +50,9 @@ const DepartmentBudgetHistory = () => {
     { field: "financeAmount", headerName: "Paid Amount (INR)", flex: 1 },
     { field: "remainingAmount", headerName: "Remaining Amount (INR)", flex: 1 },
     { field: "actualAmount", headerName: "Actual Amount (INR)", flex: 1 },
+    { field: "gstRateDisplay", headerName: "GST Rate", flex: 0.8 },
+    { field: "invoiceAmountDisplay", headerName: "Invoice Amount (INR)", flex: 1.2 },
+    { field: "addOnsSummary", headerName: "Add-ons", flex: 1.5 },
     { field: "dueDate", headerName: "Due Date", flex: 1 },
     {
       field: "status",
@@ -146,6 +149,12 @@ const DepartmentBudgetHistory = () => {
         financeAmount: inrFormat(financeAmount),
         remainingAmount: inrFormat(actualAmount - financeAmount),
         actualAmount: inrFormat(actualAmount),
+        gstRateDisplay: item?.gstRate ? `${item.gstRate}%` : "-",
+        invoiceAmountDisplay:
+          item?.invoiceAmount == null ? "-" : inrFormat(item.invoiceAmount),
+        addOnsSummary: (item?.addOns || [])
+          .map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`)
+          .join(", ") || "-",
         dueDate: item?.dueDate ? humanDate(item.dueDate) : "-",
         dueDateRaw: item?.dueDate ? dayjs(item.dueDate).toISOString() : null,
         status: item?.status || "-",
@@ -292,6 +301,14 @@ const DepartmentBudgetHistory = () => {
             />
             <DetalisFormatted title="Remaining Amount" detail={`INR ${inrFormat(viewDetails.remainingAmountRaw ?? (Number(viewDetails.actualAmountRaw || 0) - Number(viewDetails.financeAmountRaw || 0)))}`} />
             <DetalisFormatted title="Actual Amount" detail={`INR ${inrFormat(viewDetails.actualAmountRaw || 0)}`} />
+            <DetalisFormatted title="GST Rate" detail={viewDetails.gstRate ? `${viewDetails.gstRate}%` : "-"} />
+            <DetalisFormatted title="Invoice Amount" detail={viewDetails.invoiceAmount == null ? "-" : `INR ${inrFormat(viewDetails.invoiceAmount)}`} />
+            <DetalisFormatted
+              title="Add-ons"
+              detail={viewDetails.addOns?.length
+                ? viewDetails.addOns.map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`).join(", ")
+                : "-"}
+            />
             <DetalisFormatted title="Due Date" detail={viewDetails.dueDate || "-"} />
             <DetalisFormatted title="Approval Status" detail={viewDetails.status || "-"} />
           </div>
