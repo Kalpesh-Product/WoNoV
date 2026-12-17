@@ -1,4 +1,5 @@
 const { getMeetingPaymentDetails, getBatchInvoiceDate } = require("../../utils/meetingPaymentDetails");
+const centralManagementParticulars = require("../../utils/centralManagementParticulars");
 const AlternateRevenue = require("../../models/sales/AlternateRevenue");
 const CoworkingRevenue = require("../../models/sales/CoworkingRevenue");
 const MeetingRevenue = require("../../models/sales/MeetingRevenue");
@@ -298,6 +299,7 @@ const fetchAlternateRevenueReportService = async ({
   company,
   dateFilter,
   isReport = false,
+  excludeCentralManagement = false,
 }) => {
   let filter = {};
   if (company) {
@@ -305,6 +307,10 @@ const fetchAlternateRevenueReportService = async ({
   }
   if (dateFilter) {
     filter.invoiceCreationDate = dateFilter.invoiceCreationDate;
+  }
+
+  if (excludeCentralManagement) {
+    filter.particulars = { $not: centralManagementParticulars };
   }
 
   const records = await AlternateRevenue.find(filter)

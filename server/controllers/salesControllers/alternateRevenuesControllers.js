@@ -310,8 +310,24 @@ const saveAlternateRevenueRecord = async (req, res, next) => {
   }
 };
 
-const createAlternateRevenue = async (req, res, next) =>
-  saveAlternateRevenueRecord(req, res, next);
+const createAlternateRevenue = async (req, res, next) => {
+  if (req.query.particularsGroup === "centre-management") {
+    if (req.query.accessContext !== "invoicing") {
+      return res.status(403).json({ message: "Central management access denied" });
+    }
+
+    req.body = {
+      ...req.body,
+      revenueId: undefined,
+      originalClientName: undefined,
+      name: "Dempo Biznest LLP",
+      clientInvoiceName: "Dempo Biznest LLP",
+      particulars: "Central Management",
+    };
+  }
+
+  return saveAlternateRevenueRecord(req, res, next);
+};
 
 const getAlternateRevenues = async (req, res, next) => {
   try {
@@ -325,6 +341,7 @@ const getAlternateRevenues = async (req, res, next) => {
     }
     const payload = await fetchAlternateRevenueReportService({
       company: req.company,
+      excludeCentralManagement: req.query.particularsGroup === "exclude-centre-management",
     });
 
     return res.status(200).json(payload);

@@ -23,7 +23,7 @@ import DetalisFormatted from "../../../components/DetalisFormatted";
 import UploadFileInput from "../../../components/UploadFileInput";
 import PrimaryButton from "../../../components/PrimaryButton";
 import ThreeDotMenu from "../../../components/ThreeDotMenu";
-import { inrFormat } from "../../../utils/currencyFormat";
+import { inrFormatExact } from "../../../utils/currencyFormat";
 import { queryClient } from "../../../main";
 import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import { FormSection } from "../../../components/Forms/FormLayout";
@@ -33,6 +33,13 @@ const ALTERNATE_INVOICE_FILTERS = [
   { label: "Paid", value: "paid" },
   { label: "Unpaid", value: "unpaid" },
 ];
+
+const CENTRAL_MANAGEMENT_FIELDS = {
+  selectedClient: "Dempo Biznest LLP",
+  name: "Dempo Biznest LLP",
+  clientInvoiceName: "Dempo Biznest LLP",
+  particulars: "Central Management",
+};
 
 const getNormalizedStatus = (status) =>
   String(status || "").trim().toLowerCase();
@@ -81,7 +88,7 @@ const getAlternateTaxCalculations = (taxableAmount, gstRate = 18) => {
   return { gst, invoiceAmount };
 };
 
-const getEmptyAlternateFormValues = () => ({
+const getEmptyAlternateFormValues = (centralManagement) => ({
   selectedClient: "",
   name: "",
   clientInvoiceName: "",
@@ -94,6 +101,7 @@ const getEmptyAlternateFormValues = () => ({
   invoicePaidDate: dayjs(),
   status: "Unpaid",
   invoiceFile: null,
+  ...(centralManagement ? CENTRAL_MANAGEMENT_FIELDS : {}),
 });
 
 const AlternateRevenueActions = ({ row, onView, onEdit }) => (
@@ -107,7 +115,7 @@ const AlternateRevenueActions = ({ row, onView, onEdit }) => (
       <MdOutlineRemoveRedEye size={18} />
     </button>
 
-    <ThreeDotMenu
+    {onEdit && <ThreeDotMenu
       rowId={row?._id || row?.id}
       menuItems={[
         {
@@ -115,7 +123,7 @@ const AlternateRevenueActions = ({ row, onView, onEdit }) => (
           onClick: () => onEdit(row),
         },
       ]}
-    />
+    />}
   </div>
 );
 
@@ -129,9 +137,20 @@ const AltRevenues = ({ showChart = true }) => {
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState("all");
   const [selectedFY, setSelectedFY] = useState(getCurrentFinancialYearLabel());
   const isBillingView = !showChart;
+  const centralManagement = particularsGroup === "centre-management";
+  const accessContext = isBillingView ? "invoicing" : "revenue";
+  const amountKey = centralManagement ? "invoiceAmount" : "taxableAmount";
+  const revenueLabel = centralManagement ? "Central Management" : "Alternate Revenue";
+  const addLabel = centralManagement ? "Add Central Management" : "Add Alternate";
+  const chartTitle = centralManagement
+    ? "ANNUAL MONTHLY CENTRAL MANAGEMENT AMOUNTS"
+    : "ANNUAL MONTHLY ALTERNATE REVENUES";
+  const tableTitle = centralManagement
+    ? isBillingView ? "Central Management Client Invoicing" : "Monthly Central Management Details"
+    : isBillingView ? "Alternate Revenue Source Invoicing" : "Monthly Revenue with Source Details";
 
   const { control, handleSubmit, reset, setValue, watch } = useForm({
-    defaultValues: getEmptyAlternateFormValues(),
+    defaultValues: getEmptyAlternateFormValues(centralManagement),
   });
 
   const selectedClientValue = watch("selectedClient");
@@ -140,17 +159,22 @@ const AltRevenues = ({ showChart = true }) => {
   const gstRateValue = watch("gstRate");
   const gstValue = watch("gst");
 
-  const { data: alternateRevenue = [], isLoading: isLoadingAlternateRevenue } =
+  const { data: alternateRevenue = [], isLoading: isLoadingAlternateRevenue, isError } =
     useQuery({
-      queryKey: ["alternateRevenue"],
+      queryKey: particularsGroup
+        ? ["alternateRevenue", particularsGroup, centralManagement ? accessContext : null]
+        : ["alternateRevenue"],
       queryFn: async () => {
-        const response = await axios.get("/api/sales/get-alternate-revenue");
+        const response = await axios.get("/api/sales/get-alternate-revenue", {
+          params: { particularsGroup, accessContext: centralManagement ? accessContext : undefined },
+        });
         return Array.isArray(response.data) ? response.data : [];
       },
     });
 
   const { data: alternateClients = [] } = useQuery({
     queryKey: ["alternateClients"],
+    enabled: !centralManagement,
     queryFn: async () => {
       const response = await axios.get("/api/sales/get-alternate-clients");
       return Array.isArray(response.data) ? response.data : [];
@@ -246,10 +270,9 @@ const AltRevenues = ({ showChart = true }) => {
             .filter((item) => item.normalizedStatus === "paid")
             .map((item) => ({
               ...item,
-              taxableAmount: getNumericAmount(item.taxableAmount),
-              vertical: "Alternate Revenue",
+              vertical: revenueLabel,
             })),
-    [isLoadingAlternateRevenue, tableData],
+    [isLoadingAlternateRevenue, revenueLabel, tableData],
   );
 
   const selectedFiscalYearRevenue = useMemo(
@@ -263,10 +286,10 @@ const AltRevenues = ({ showChart = true }) => {
   const maxAlternateRevenueAmount = useMemo(
     () =>
       selectedFiscalYearRevenue.reduce(
-        (max, item) => Math.max(max, getNumericAmount(item.taxableAmount)),
+        (max, item) => Math.max(max, getNumericAmount(item[amountKey])),
         0,
       ),
-    [selectedFiscalYearRevenue],
+    [amountKey, selectedFiscalYearRevenue],
   );
 
   const useLakhsScale = maxAlternateRevenueAmount >= 100000;
@@ -276,7 +299,7 @@ const AltRevenues = ({ showChart = true }) => {
       dataLabels: {
         enabled: true,
         formatter: function (val) {
-          return `${inrFormat(val)}`;
+          return inrFormatExact(val);
         },
         style: {
           fontSize: "10px",
@@ -321,7 +344,7 @@ const AltRevenues = ({ showChart = true }) => {
             <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 12px; color: #111827;">
               <span style="width: 12px; height: 12px; border-radius: 999px; background: ${color}; display: inline-block;"></span>
               <span>${seriesName}:</span>
-              <span style="font-weight: 700;">INR ${inrFormat(value)}</span>
+              <span style="font-weight: 700;">INR ${inrFormatExact(value)}</span>
             </div>
           </div>
         `;
@@ -347,7 +370,7 @@ const AltRevenues = ({ showChart = true }) => {
   const openCreate = () => {
     setModalMode("create");
     setEditRow(null);
-    reset(getEmptyAlternateFormValues());
+    reset(getEmptyAlternateFormValues(centralManagement));
   };
 
   const openEdit = (row) => {
@@ -397,12 +420,13 @@ const AltRevenues = ({ showChart = true }) => {
   const closeFormModal = () => {
     setModalMode(null);
     setEditRow(null);
-    reset(getEmptyAlternateFormValues());
+    reset(getEmptyAlternateFormValues(centralManagement));
   };
 
   const { mutate: saveAlternateRevenue, isPending: isSavingAlternateRevenue } =
     useMutation({
       mutationFn: async (values) => {
+        const identity = centralManagement ? CENTRAL_MANAGEMENT_FIELDS : values;
         const formData = new FormData();
         formData.append("revenueId", editRow?._id || "");
         if (editRow?.name) {
@@ -410,9 +434,9 @@ const AltRevenues = ({ showChart = true }) => {
         }
 
         [
-          ["name", values.name || values.selectedClient],
-          ["clientInvoiceName", values.clientInvoiceName],
-          ["particulars", values.particulars],
+          ["name", identity.name || identity.selectedClient],
+          ["clientInvoiceName", identity.clientInvoiceName],
+          ["particulars", identity.particulars],
           ["taxableAmount", values.taxableAmount],
           ["gstRate", values.gstRate],
           ["gst", values.gst],
@@ -442,17 +466,25 @@ const AltRevenues = ({ showChart = true }) => {
           formData.append("client-invoice", values.invoiceFile);
         }
 
-        await axios.patch("/api/sales/alternate-revenue-invoice", formData, {
+        const config = {
           headers: {
             "Content-Type": "multipart/form-data",
           },
-        });
+        };
+        if (centralManagement) {
+          await axios.post("/api/sales/create-alternate-revenue", formData, {
+            ...config,
+            params: { particularsGroup, accessContext },
+          });
+        } else {
+          await axios.patch("/api/sales/alternate-revenue-invoice", formData, config);
+        }
       },
       onSuccess: () => {
         toast.success(
           modalMode === "edit"
             ? "Alternate revenue updated successfully"
-            : "Alternate revenue added successfully",
+            : `${revenueLabel} added successfully`,
         );
         queryClient.invalidateQueries({ queryKey: ["alternateRevenue"] });
         queryClient.invalidateQueries({ queryKey: ["alternateClients"] });
@@ -461,7 +493,7 @@ const AltRevenues = ({ showChart = true }) => {
       },
       onError: (error) =>
         toast.error(
-          error.response?.data?.message || "Unable to save alternate revenue",
+          error.response?.data?.message || `Unable to save ${revenueLabel.toLowerCase()}`,
         ),
     });
 
@@ -472,7 +504,7 @@ const AltRevenues = ({ showChart = true }) => {
       headerName: "Taxable Amount (INR)",
       field: "taxableAmount",
       minWidth: 170,
-      cellRenderer: (params) => inrFormat(params.value || 0),
+      cellRenderer: (params) => inrFormatExact(params.value),
     },
     {
       headerName: "Revenue Collection Date",
@@ -492,7 +524,7 @@ const AltRevenues = ({ showChart = true }) => {
       headerName: "GST (INR)",
       field: "gst",
       minWidth: 130,
-      cellRenderer: (params) => inrFormat(params.value || 0),
+      cellRenderer: (params) => inrFormatExact(params.value),
     },
     {
       headerName: "Status",
@@ -528,17 +560,17 @@ const AltRevenues = ({ showChart = true }) => {
     {
       headerName: "Taxable Amount (INR)",
       field: "taxableAmount",
-      cellRenderer: (params) => inrFormat(params.value || 0),
+      cellRenderer: (params) => inrFormatExact(params.value),
     },
     {
       headerName: "GST (INR)",
       field: "gst",
-      cellRenderer: (params) => inrFormat(params.value || 0),
+      cellRenderer: (params) => inrFormatExact(params.value),
     },
     {
       headerName: "Invoice Amount (INR)",
       field: "invoiceAmount",
-      cellRenderer: (params) => inrFormat(params.value || 0),
+      cellRenderer: (params) => inrFormatExact(params.value),
     },
     {
       headerName: "Revenue Collection Date",
@@ -596,25 +628,32 @@ const AltRevenues = ({ showChart = true }) => {
         <AlternateRevenueActions
           row={params.data}
           onView={setViewRow}
-          onEdit={openEdit}
+          onEdit={centralManagement ? undefined : openEdit}
         />
       ),
     },
   ];
 
-  const columns = isBillingView ? billingColumns : revenueColumns;
+  const columns = isBillingView || centralManagement ? billingColumns : revenueColumns;
+
+  if (centralManagement && isError) {
+    return <p>Unable to load central management records. Please try again.</p>;
+  }
 
   return (
     <div className="flex flex-col gap-4">
       {showChart && (isLoadingAlternateRevenue ? (
-        <SalesDashboardPageSkeleton chartTitle="ANNUAL MONTHLY ALTERNATE REVENUES" />
+        <SalesDashboardPageSkeleton chartTitle={chartTitle} />
       ) : (
         <FyBarGraph
-          graphTitle="ANNUAL MONTHLY ALTERNATE REVENUES"
+          graphTitle={chartTitle}
           chartOptions={options}
           data={graphData}
           dateKey="invoiceCreationDate"
-          valueKey="taxableAmount"
+          valueKey={amountKey}
+          titleAmount={centralManagement ? `INR ${inrFormatExact(
+            selectedFiscalYearRevenue.reduce((sum, item) => sum + item.invoiceAmount, 0),
+          )}` : undefined}
           selectedFY={selectedFY}
           onSelectedFYChange={setSelectedFY}
           disableHoverCrosshair
@@ -646,7 +685,7 @@ const AltRevenues = ({ showChart = true }) => {
       ))}
 
       {isLoadingAlternateRevenue ? (
-        <SalesDashboardPageSkeleton tableTitle={isBillingView ? "Alternate Revenue Source Invoicing" : "Monthly Revenue with Source Details"} />
+        <SalesDashboardPageSkeleton tableTitle={tableTitle} />
       ) : (
         <WidgetTable
           standardTableStyle={
@@ -668,44 +707,40 @@ const AltRevenues = ({ showChart = true }) => {
           toolbarTabs={isBillingView ? ALTERNATE_INVOICE_FILTERS : []}
           activeToolbarTab={invoiceStatusFilter}
           onToolbarTabChange={setInvoiceStatusFilter}
-          tableTitle={
-            isBillingView
-              ? "Alternate Revenue Source Invoicing"
-              : "Monthly Revenue with Source Details"
-          }
+          tableTitle={tableTitle}
           data={filteredTableData}
           dateColumn="invoiceCreationDate"
-          totalKey="taxableAmount"
+          totalKey={amountKey}
           exportData
           search
           preserveCurrentMonthRange={isBillingView}
           titleAmountOverride=""
           titleAmountGreen={({ filteredData }) =>
-            `INR ${inrFormat(
+            `INR ${inrFormatExact(
               filteredData.reduce((sum, item) => {
                 if (item.normalizedStatus !== "paid") return sum;
-                return sum + getNumericAmount(item.taxableAmount);
+                return sum + item[amountKey];
               }, 0),
             )}`
           }
           titleAmountRed={({ filteredData }) =>
-            `INR ${inrFormat(
+            `INR ${inrFormatExact(
               filteredData.reduce((sum, item) => {
                 if (item.normalizedStatus !== "unpaid") return sum;
-                return sum + getNumericAmount(item.taxableAmount);
+                return sum + item[amountKey];
               }, 0),
             )}`
           }
-          titleAmountTotal={({ rangeTotal }) => `INR ${inrFormat(rangeTotal)}`}
+          titleAmountTotal={({ rangeTotal }) => `INR ${inrFormatExact(rangeTotal)}`}
           greenTitle="Paid"
           redTitle="Unpaid"
           totalTitle="Total"
           summaryChipVariant="ticket"
           headerActions={
-            isBillingView ? (
+            isBillingView && canAdd ? (
               <PrimaryButton
                 type="button"
-                title="Add Alternate"
+                title={addLabel}
                 icon={MdAdd}
                 iconSize={22}
                 variant="toolbar"
@@ -721,7 +756,7 @@ const AltRevenues = ({ showChart = true }) => {
         <CommonManageModal
           open
           onClose={() => setViewRow(null)}
-          title="Alternate Revenue Details"
+          title={`${revenueLabel} Details`}
           mode="view"
           headerIcon={MdReceiptLong}
           viewWidthClass="w-[min(94vw,650px)]"
@@ -759,7 +794,7 @@ const AltRevenues = ({ showChart = true }) => {
               <div className="flex flex-col gap-2">
             <DetalisFormatted
               title="Taxable Amount"
-              detail={`INR ${inrFormat(viewRow.taxableAmount || 0)}`}
+              detail={`INR ${inrFormatExact(viewRow.taxableAmount)}`}
             />
             <DetalisFormatted
               title="GST %"
@@ -771,11 +806,11 @@ const AltRevenues = ({ showChart = true }) => {
             />
             <DetalisFormatted
               title="GST Amount"
-              detail={`INR ${inrFormat(viewRow.gst || 0)}`}
+              detail={`INR ${inrFormatExact(viewRow.gst)}`}
             />
             <DetalisFormatted
               title="Invoice Amount"
-              detail={`INR ${inrFormat(viewRow.invoiceAmount || 0)}`}
+              detail={`INR ${inrFormatExact(viewRow.invoiceAmount)}`}
             />
             <DetalisFormatted
               title="Revenue Collection Date"
@@ -842,13 +877,13 @@ const AltRevenues = ({ showChart = true }) => {
         <CommonManageModal
           open
           onClose={closeFormModal}
-          title={modalMode === "edit" ? "Edit Alternate" : "Add Alternate"}
+          title={modalMode === "edit" ? "Edit Alternate" : addLabel}
           mode="edit"
           headerIcon={MdReceiptLong}
           sectionIcon={MdReceiptLong}
-          formSectionTitle="Alternate Revenue Information"
+          formSectionTitle={`${revenueLabel} Information`}
           formId="alternate-revenue-form"
-          submitLabel={modalMode === "edit" ? "Update Alternate" : "Add Alternate"}
+          submitLabel={modalMode === "edit" ? "Update Alternate" : addLabel}
           submitIcon={modalMode === "edit" ? MdSave : MdAdd}
           submitDisabled={isSavingAlternateRevenue}
           submitLoading={isSavingAlternateRevenue}
@@ -877,8 +912,8 @@ const AltRevenues = ({ showChart = true }) => {
                     fullWidth
                     displayEmpty
                     disabled={
-                      !selectedClientValue &&
-                      Boolean(String(clientNameValue || "").trim())
+                      centralManagement || (!selectedClientValue &&
+                      Boolean(String(clientNameValue || "").trim()))
                     }
                     onChange={(event) => {
                       const value = event.target.value;
@@ -897,6 +932,9 @@ const AltRevenues = ({ showChart = true }) => {
                     helperText={fieldState.error?.message}
                   >
                     <MenuItem value="">Select Client</MenuItem>
+                    {centralManagement && <MenuItem value={CENTRAL_MANAGEMENT_FIELDS.selectedClient}>
+                      {CENTRAL_MANAGEMENT_FIELDS.selectedClient}
+                    </MenuItem>}
                     {clientOptions.map((client) => (
                       <MenuItem key={client.value} value={client.value}>
                         {client.label}
@@ -915,7 +953,7 @@ const AltRevenues = ({ showChart = true }) => {
                     label="Client Name"
                     size="small"
                     fullWidth
-                    disabled={Boolean(selectedClientValue)}
+                    disabled={centralManagement || Boolean(selectedClientValue)}
                     error={!!fieldState.error}
                     helperText={fieldState.error?.message}
                   />
@@ -932,6 +970,7 @@ const AltRevenues = ({ showChart = true }) => {
                   label="Client Invoice Name"
                   size="small"
                   fullWidth
+                  disabled={centralManagement}
                   error={!!fieldState.error}
                   helperText={fieldState.error?.message}
                 />
@@ -947,6 +986,7 @@ const AltRevenues = ({ showChart = true }) => {
                   label="Particulars"
                   size="small"
                   fullWidth
+                  disabled={centralManagement}
                 />
               )}
             />
@@ -962,6 +1002,7 @@ const AltRevenues = ({ showChart = true }) => {
                     label="Taxable Amount"
                     size="small"
                     fullWidth
+                    slotProps={{ htmlInput: { step: "any" } }}
                   />
                 )}
               />
@@ -977,7 +1018,7 @@ const AltRevenues = ({ showChart = true }) => {
                     size="small"
                     fullWidth
                     helperText={
-                      gstValue !== "" ? `GST: INR ${inrFormat(gstValue)}` : ""
+                      gstValue !== "" ? `GST: INR ${inrFormatExact(gstValue)}` : ""
                     }
                     FormHelperTextProps={{ sx: { color: "#16a34a" } }}
                   >
@@ -997,6 +1038,7 @@ const AltRevenues = ({ showChart = true }) => {
                     label="Invoice Amount"
                     size="small"
                     fullWidth
+                    slotProps={{ htmlInput: { step: "any" } }}
                     disabled
                     InputProps={{ readOnly: true }}
                   />

@@ -242,6 +242,7 @@ router.patch(
 );
 router.post(
   "/create-alternate-revenue",
+  require("../middlewares/checkCentralManagementAccess"),
   upload.single("client-invoice"),
   createAlternateRevenue,
 );
