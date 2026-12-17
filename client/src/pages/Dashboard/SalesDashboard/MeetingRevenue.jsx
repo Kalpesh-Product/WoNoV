@@ -1,5 +1,6 @@
 import MeetingCreditPaymentDetails from "./MeetingCreditPaymentDetails";
 import { useFinanceNavigate as useNavigate } from "../FinanceDashboard/financeDashboard1";
+import { useLocation } from "react-router-dom";
 import MeetingPaymentDetails from "../../../components/MeetingPaymentDetails";
 import DayPassPaymentDetails from "../../../components/DayPassPaymentDetails";
 import { useMemo, useState } from "react";
@@ -588,6 +589,8 @@ const DayPassInvoiceFields = ({ revenue }) => {
   const axios = useAxiosPrivate();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isSalesMixBagRevenue = location.pathname.includes("/sales-dashboard/mix-bag/revenue/");
   const [selectedFY, setSelectedFY] = useState(getCurrentFinancialYearLabel());
   const [selectedRevenue, setSelectedRevenue] = useState(null);
   const [editingRevenue, setEditingRevenue] = useState(null);
@@ -1230,8 +1233,30 @@ const DayPassInvoiceFields = ({ revenue }) => {
               onSelectedFYChange={setSelectedFY}
               disableHoverCrosshair
               hideYearNavigation={dashboardView}
-              borderColor={dashboardView ? "#1E3D73" : undefined}
-              bodyBorderColor={dashboardView ? "#9FB2CF" : undefined}
+              totalHeaderChip={isSalesMixBagRevenue && !dashboardView}
+              borderColor={dashboardView ? "#1E3D73" : isSalesMixBagRevenue ? "#e5ebf3" : undefined}
+              bodyBorderColor={dashboardView ? "#9FB2CF" : isSalesMixBagRevenue ? "#e5ebf3" : undefined}
+              headerStyle={isSalesMixBagRevenue && !dashboardView ? {
+                boxSizing: "border-box",
+                width: "calc(100% + 24px)",
+                minHeight: "66px",
+                marginLeft: "-12px",
+                marginRight: "-12px",
+                padding: "0 24px",
+                border: 0,
+                borderBottom: "1px solid #e5ebf3",
+                borderRadius: 0,
+                background: "#fff",
+              } : undefined}
+              bodyStyle={isSalesMixBagRevenue && !dashboardView ? { border: 0, borderTop: 0, borderRadius: 0 } : undefined}
+              containerStyle={isSalesMixBagRevenue && !dashboardView ? {
+                boxSizing: "border-box",
+                padding: "12px",
+                border: "1px solid #e5e7eb",
+                borderRadius: "16px",
+                background: "#fff",
+                boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+              } : undefined}
               headerRightContent={
                 dashboardView ? (
                   <div className="flex items-center justify-center gap-2 rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
@@ -1249,7 +1274,20 @@ const DayPassInvoiceFields = ({ revenue }) => {
           )}
 
           {!graphOnly && <WidgetTable
-            standardTableStyle={!showChart}
+            standardTableStyle={
+              (isSalesMixBagRevenue && !dashboardView) || !showChart
+            }
+            searchAlignment={isSalesMixBagRevenue && !dashboardView ? "left" : undefined}
+            exportButtonVariant={isSalesMixBagRevenue && !dashboardView ? "light" : undefined}
+            rowHeight={isSalesMixBagRevenue && !dashboardView ? 46 : 50}
+            titleDivider={isSalesMixBagRevenue && !dashboardView}
+            titleClassName={isSalesMixBagRevenue && !dashboardView ? "!text-title" : ""}
+            centerDateControls={isSalesMixBagRevenue && !dashboardView}
+            tableContainerClassName={
+              isSalesMixBagRevenue && !dashboardView
+                ? "sales-mix-bag-revenue-table"
+                : ""
+            }
             singleLineHeader={!showChart}
             toolbarTabs={!showChart ? MEETING_INVOICE_FILTERS : []}
             activeToolbarTab={invoiceStatusFilter}

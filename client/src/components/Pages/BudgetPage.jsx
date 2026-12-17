@@ -1012,7 +1012,7 @@ const BudgetPage = () => {
         tableCardHeader={isStyledBudgetPage}
         tableContainerClassName={
           isStyledBudgetPage
-            ? "meeting-reports-table book-meetings-table"
+            ? "meeting-reports-table book-meetings-table budget-toolbar-single-line"
             : ""
         }
         tableFilterOptions={

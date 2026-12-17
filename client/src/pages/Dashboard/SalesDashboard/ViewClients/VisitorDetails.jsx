@@ -5,7 +5,6 @@ import { Skeleton, TextField } from "@mui/material";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
-import PrimaryButton from "../../../../components/PrimaryButton";
 import { DetailLayout, DetailRow, DetailSection, FormActions } from "../../../../components/Forms/FormLayout";
 import { LuBuilding2, LuFileText, LuPencil, LuUserRound, LuX } from "react-icons/lu";
 
@@ -191,18 +190,28 @@ const VisitorDetails = () => {
     }
 
     return (
-        <DetailLayout
-            title={currentVisitor?.purposeOfVisit === "Meeting Room Booking" ? "EXTERNAL CLIENT DETAILS" : "OPEN DESK CLIENT DETAILS"}
-            icon={LuUserRound}
-            embedded
-            actions={
-                <PrimaryButton
-                    handleSubmit={() => setIsEditing((prev) => !prev)}
-                    title={isEditing ? "Cancel" : "Edit"}
-                    icon={isEditing ? LuX : LuPencil}
-                />
-            }
-        >
+        <div className="vendor-detail-card-layout">
+            <DetailLayout embedded hideHeader>
+                <section className="shared-form-section vendor-details-heading-section">
+                    <div className="shared-form-section-heading vendor-details-section-heading">
+                        <span className="vendor-details-heading-icon" aria-hidden="true">
+                            <LuUserRound size={18} />
+                        </span>
+                        <h2>Client Details</h2>
+                        <button
+                            type="button"
+                            className="vendor-details-edit-button"
+                            onClick={() => setIsEditing((prev) => !prev)}
+                        >
+                            {isEditing ? (
+                                <LuX aria-hidden="true" />
+                            ) : (
+                                <LuPencil aria-hidden="true" />
+                            )}
+                            <span>{isEditing ? "Cancel" : "Edit"}</span>
+                        </button>
+                    </div>
+                </section>
             <div className="shared-form-section-grid">
 
             <div className="client-details-scroll-area col-span-full h-[51vh] overflow-y-scroll pr-3">
@@ -285,7 +294,8 @@ const VisitorDetails = () => {
                 </form>
             </div>
             </div>
-        </DetailLayout>
+            </DetailLayout>
+        </div>
     );
 };
 

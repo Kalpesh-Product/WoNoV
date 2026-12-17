@@ -1,6 +1,5 @@
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import AgTable from "../../../../components/AgTable";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { useSelector, useDispatch } from "react-redux";
@@ -120,11 +119,19 @@ export default function BuildingUnits() {
   );
 
   const columns = [
-    { headerName: "Sr No", field: "srNo", width: 100 },
+    {
+      headerName: "Sr No",
+      field: "srNo",
+      flex: 1,
+      minWidth: 100,
+      valueGetter: (params) => (params.node?.rowIndex ?? 0) + 1,
+      sortable: false,
+    },
     {
       headerName: "Unit No",
       field: "unitNo",
       flex: 1,
+      minWidth: 110,
       cellRenderer: (params) => {
         return (
           <Link
@@ -143,44 +150,46 @@ export default function BuildingUnits() {
         );
       },
     },
-    { headerName: "Unit Name", field: "unitName", flex: 1 },
+    { headerName: "Unit Name", field: "unitName", flex: 1, minWidth: 130, wrapText: true, autoHeight: true },
     {
       headerName: "Sqft",
       field: "sqft",
       flex: 1,
+      minWidth: 100,
       cellRenderer: (params) => inrFormat(params.value),
     },
     {
       headerName: "Total Desks",
       field: "totalDesks",
       flex: 1,
+      minWidth: 115,
       cellRenderer: (params) => inrFormat(params.value),
     },
-    { headerName: "Open Desks", field: "openDesks", flex: 1 },
-    { headerName: "Cabin Desks", field: "cabinDesks", flex: 1 },
-    { headerName: "Occupied Desks", field: "occupiedDesks", flex: 1 },
-    { headerName: "Free Desks", field: "freeDesks", flex: 1 },
+    { headerName: "Open Desks", field: "openDesks", flex: 1, minWidth: 115 },
+    { headerName: "Cabin Desks", field: "cabinDesks", flex: 1, minWidth: 115 },
+    { headerName: "Occupied Desks", field: "occupiedDesks", flex: 1, minWidth: 130 },
+    { headerName: "Free Desks", field: "freeDesks", flex: 1, minWidth: 110 },
   ];
 
   return (
     <div className="p-4 flex flex-col gap-4">
-      <PageFrame>
-        <AgTable
-          data={tableData}
-          columns={columns}
-          search
-          tableTitle={`${selectedBuilding || buildingName?.title || ""
-            } units`}
-          loading={isUnitsDataPending || isOccupancyDataPending}
-          titleRightContent={
-            <span className="font-pmedium text-title text-primary uppercase">
-              Total Desks : {totalDesksCount}
-            </span>
-          }
-          exportData
-
-        />
-      </PageFrame>
+      <AgTable
+        data={tableData}
+        columns={columns}
+        search
+        searchAlignment="left"
+        tableTitle={`${selectedBuilding || buildingName?.title || ""}
+          units`}
+        titleDivider
+        loading={isUnitsDataPending || isOccupancyDataPending}
+        titleRightContent={
+          <span className="inline-flex items-center rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
+            TOTAL DESKS : {totalDesksCount}
+          </span>
+        }
+        exportData
+        exportButtonVariant="light"
+      />
     </div>
   );
 }

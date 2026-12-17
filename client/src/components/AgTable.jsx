@@ -24,7 +24,10 @@ import {
   TableHeaderBorderContext,
   shouldHideTableHeaderDivider,
 } from "./TableHeaderBorderContext";
-import { shouldStackTableToolbar } from "../utils/tableToolbarSizing";
+import {
+  getToolbarGroupWidth,
+  shouldStackTableToolbar,
+} from "../utils/tableToolbarSizing";
 import {
   filterTableRows,
   getTableDateFields,
@@ -249,16 +252,15 @@ const AgTableComponent = React.memo(
       const measure = () => {
         if (!toolbarRef.current) return;
         const actions = toolbarActionsRef.current;
-        const buttons = Array.from(actions?.querySelectorAll("button") || []);
-        const buttonWidth = buttons.reduce(
-          (total, button) => total + button.getBoundingClientRect().width,
-          0,
-        );
-        const actionsWidth = Math.max(
-          buttonWidth + Math.max(0, buttons.length - 1) * 16,
-          ...Array.from(actions?.children || []).map(
-            (child) => child.scrollWidth,
+        const actionItems = Array.from(actions?.children || []);
+        const actionGap = actions
+          ? Number.parseFloat(window.getComputedStyle(actions).columnGap) || 0
+          : 0;
+        const actionsWidth = getToolbarGroupWidth(
+          actionItems.map((child) =>
+            Math.max(child.getBoundingClientRect().width, child.scrollWidth),
           ),
+          actionGap,
         );
         const dateWidth = Math.max(
           0,
@@ -854,7 +856,14 @@ const AgTableComponent = React.memo(
                     onToolbarTabChange?.(event.target.value);
                   }}
                   className="table-toolbar-filter-select shrink-0"
-                  sx={{ width: 165, backgroundColor: "#fff" }}
+                  sx={{
+                    width: 165,
+                    "&": { backgroundColor: "transparent !important" },
+                    "& .MuiOutlinedInput-root": {
+                      backgroundColor: "#fff",
+                      borderRadius: "12px",
+                    },
+                  }}
                   SelectProps={{ MenuProps: { PaperProps: { sx: { maxHeight: 280 } } } }}
                 >
                   {normalizedToolbarTabs.map((tab) => (

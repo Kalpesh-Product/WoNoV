@@ -31,7 +31,7 @@ const ViewClientLayout = () => {
       basePath={basePath}
       defaultTabPath="client-details"
       tabs={tabs}
-      containerClassName="external-client-tab-layout"
+      containerClassName="external-client-tab-layout external-client-tab-layout--plain"
       contentClassName="external-client-tab-content"
     />
   );

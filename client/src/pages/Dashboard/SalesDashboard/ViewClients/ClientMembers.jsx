@@ -514,6 +514,8 @@ const ClientMembers = () => {
             key={selectedClient?._id}
             search={true}
             searchColumn="Email"
+            searchAlignment="left"
+            titleDivider
             tableTitle={`${selectedClient?.clientName || "Client"} Members`}
             data={memberData}
             columns={viewEmployeeColumns}
@@ -535,7 +537,6 @@ const ClientMembers = () => {
             exportData
             exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
             rowHeight={46}
-            hideHeaderDivider
           />
         </>
       </div>

@@ -98,13 +98,14 @@ const VirtualOfficeClientRevenue = () => {
                     loading={isLoading}
                     search
                     searchColumn="clientName"
+                    searchAlignment="left"
+                    titleDivider
                     dateColumn="rentDate"
                     tableTitle={`Client Revenue Details (${selectedClient?.clientName || "Client"})`}
                     data={tableData}
                     exportData
                     exportButtonVariant="light"
                     rowHeight={46}
-                    hideHeaderDivider
                     columns={[
                         { field: "srNo", headerName: "SR No", width: 90 },
                         {

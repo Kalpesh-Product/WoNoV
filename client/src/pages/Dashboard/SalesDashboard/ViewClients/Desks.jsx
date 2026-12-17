@@ -199,6 +199,7 @@ const Desks = () => {
                   containerClassName="visitor-team-members-table coworking-desks-table"
                   search
                   searchColumn="Email"
+                  searchAlignment="left"
                   data={rows}
                   columns={[
                     { field: "totalSeats", headerName: "Total Seats", flex: 1 },

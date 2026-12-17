@@ -7,7 +7,7 @@ import {
   Skeleton,
   TextField,
 } from "@mui/material";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Country, State, City } from "country-state-city";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -74,6 +74,7 @@ const canCreateVendorTypeOption = (user) => {
 const Vendor = () => {
   const { auth } = useAuth();
   const canCreateVendorType = canCreateVendorTypeOption(auth?.user);
+  const location = useLocation();
   const navigate = useNavigate();
   const axios = useAxiosPrivate();
   const queryClient = useQueryClient();
@@ -88,6 +89,9 @@ const Vendor = () => {
   const [selectedCity, setSelectedCity] = useState("");
   const [vendorTypeOptions, setVendorTypeOptions] = useState([]);
   const [vendorTypeInput, setVendorTypeInput] = useState("");
+  const isSalesVendorOnboarding = location.pathname
+    .toLowerCase()
+    .startsWith("/app/dashboard/sales-dashboard/");
 
   const {
     data: savedVendorTypeOptions = [],
@@ -295,7 +299,7 @@ const Vendor = () => {
       title="Vendor Onboarding Form"
       icon={LuUserPlus}
       onSubmit={handleSubmit(onSubmit)}
-      className="-mx-4 -mt-8"
+      className={isSalesVendorOnboarding ? "" : "-mx-4 -mt-8"}
       actions={
         <FormActions
           onReset={handleReset}

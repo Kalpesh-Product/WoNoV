@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { FormSection } from "./FormLayout";
 import PrimaryButton from "../PrimaryButton";
 
-const CommonManageModal = ({ open, onClose, onReset, formId, submitLabel = "Save Changes", submitIcon, submitDisabled = false, submitLoading = false, submitButtonClassName = "", viewSectionTitle, formSectionTitle = "Details", formSectionActions, footerAlignWithContent = false, headerIcon: HeaderIcon = MdOutlinePerson, sectionIcon: SectionIcon = HeaderIcon, title, children, mode = "view", viewHeightClass = "h-[86vh]", viewWidthClass = "w-[min(94vw,620px)]", editWidthClass = "w-[min(94vw,650px)]", editMaxWidth = 650, viewContentClassName = "visitor-view-modal-content" }) => {
+const CommonManageModal = ({ open, onClose, onReset, showCancelButton = false, cancelLabel = "Cancel", formId, submitLabel = "Save Changes", submitIcon, submitDisabled = false, submitLoading = false, submitButtonClassName = "", viewSectionTitle, formSectionTitle = "Details", formSectionActions, footerAlignWithContent = false, headerIcon: HeaderIcon = MdOutlinePerson, sectionIcon: SectionIcon = HeaderIcon, title, children, mode = "view", viewHeightClass = "h-[86vh]", viewWidthClass = "w-[min(94vw,620px)]", editWidthClass = "w-[min(94vw,650px)]", editMaxWidth = 650, viewContentClassName = "visitor-view-modal-content" }) => {
   const isDetailsMode = mode === "view" || mode === "edit";
   const modalTitle = title || (mode === "edit" ? "Edit Visitor" : "Visitor Details");
   const [detailsModalWidth, setDetailsModalWidth] = useState(null);
@@ -92,17 +92,29 @@ const CommonManageModal = ({ open, onClose, onReset, formId, submitLabel = "Save
                 <MdOutlineReplay size={18} />
                 Reset
               </button>
-              <PrimaryButton
-                type="submit"
-                form={formId}
-                title={submitLabel}
-                disabled={submitDisabled}
-                isLoading={submitLoading}
-                padding="px-6 py-2"
-                className={submitButtonClassName}
-                icon={submitIcon || (submitLabel === "Create" ? IoCreate : undefined)}
-                iconSize={20}
-              />
+              <div className="flex items-center gap-3">
+                {showCancelButton && (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="inline-flex items-center gap-2 rounded-md bg-[#FF7F7F] px-5 py-2 text-sm text-white transition-colors hover:bg-[#f06f6f]"
+                  >
+                    <MdOutlineClose size={18} />
+                    <span>{cancelLabel}</span>
+                  </button>
+                )}
+                <PrimaryButton
+                  type="submit"
+                  form={formId}
+                  title={submitLabel}
+                  disabled={submitDisabled}
+                  isLoading={submitLoading}
+                  padding="px-6 py-2"
+                  className={submitButtonClassName}
+                  icon={submitIcon || (submitLabel === "Create" ? IoCreate : undefined)}
+                  iconSize={20}
+                />
+              </div>
             </footer>
           )}
         </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { FormControl, InputLabel, Select, MenuItem } from "@mui/material";
+import { TextField, MenuItem, InputAdornment } from "@mui/material";
 import PrimaryButton from "../../../../components/PrimaryButton";
 import { Controller, useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -8,6 +8,37 @@ import { useQuery } from "@tanstack/react-query";
 import WidgetSection from "../../../../components/WidgetSection";
 import NormalBarGraph from "../../../../components/graphs/NormalBarGraph";
 import FinanceCard from "../../../../components/FinanceCard";
+import { LuArrowRight } from "react-icons/lu";
+import {
+  MdLocationOn,
+  MdOutlineApartment,
+  MdOutlineGroups,
+  MdOutlineInventory2,
+  MdOutlineLayers,
+} from "react-icons/md";
+
+const inventorySelectSx = {
+  "& .inventory-field-icon, & .MuiSelect-icon": {
+    color: "#64748b",
+    transition: "color 150ms ease",
+  },
+  "& .MuiOutlinedInput-root": {
+    minHeight: 42,
+    borderRadius: "10px",
+    backgroundColor: "#fff",
+    boxShadow: "0 1px 3px rgba(15, 23, 42, 0.06)",
+    "& fieldset": { borderColor: "#cbd5e1" },
+    "&:hover fieldset": { borderColor: "#0A2472" },
+    "&.Mui-focused fieldset": { borderColor: "#0A2472" },
+  },
+  "& .MuiInputLabel-root.Mui-focused": { color: "#0A2472" },
+  "& .MuiOutlinedInput-root.Mui-focused .inventory-field-icon, & .MuiOutlinedInput-root.Mui-focused .MuiSelect-icon": {
+    color: "#0A2472",
+  },
+  "&.inventory-select-active .MuiInputLabel-root, &.inventory-select-active .inventory-field-icon, &.inventory-select-active .MuiSelect-icon": {
+    color: "#0A2472",
+  },
+};
 import SalesDashboardPageSkeleton from "../SalesDashboardPageSkeleton";
 import dayjs from "dayjs";
 
@@ -1030,15 +1061,15 @@ const CheckAvailability = ({
     <WidgetSection
       layout={1}
       border
-      borderColor={investorGraphStyle ? "#1E3D73" : undefined}
-      bodyBorderColor={investorGraphStyle ? "#9FB2CF" : undefined}
       normalCase
       title={graphTitle}
-      TitleAmount={
+      TitleAmountTotal={
         investorGraphStyle && monthlyView
-          ? ""
-          : `TOTAL INVENTORY : ${totalInventoryCount}`
+          ? undefined
+          : totalInventoryCount
       }
+      totalTitle="Total Inventory"
+      summaryChipVariant="ticket"
       headerRightContent={
         investorGraphStyle && monthlyView ? (
           <span className="rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
@@ -1046,6 +1077,29 @@ const CheckAvailability = ({
           </span>
         ) : null
       }
+      borderColor="#e5ebf3"
+      bodyBorderColor="#e5ebf3"
+      headerStyle={{
+        boxSizing: "border-box",
+        width: "calc(100% + 24px)",
+        minHeight: "66px",
+        marginLeft: "-12px",
+        marginRight: "-12px",
+        padding: "0 24px",
+        border: 0,
+        borderBottom: "1px solid #e5ebf3",
+        borderRadius: 0,
+        background: "#fff",
+      }}
+      bodyStyle={{ border: 0, borderTop: 0, borderRadius: 0 }}
+      containerStyle={{
+        boxSizing: "border-box",
+        padding: "12px",
+        border: "1px solid #e5e7eb",
+        borderRadius: "16px",
+        background: "#fff",
+        boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+      }}
     >
       {inventoryGraphData.length > 0 ? (
         <div className="w-full min-w-0 overflow-hidden">
@@ -1073,6 +1127,8 @@ const CheckAvailability = ({
       >
         <FinanceCard
           cardTitle="Inventory"
+          headerBg="#E8EBEF"
+          headerIcon={<MdOutlineInventory2 />}
           titleCenter
           highlightNegativePositive
           disableColorChange
@@ -1083,6 +1139,8 @@ const CheckAvailability = ({
 
         <FinanceCard
           cardTitle="Occupancy"
+          headerBg="#E8EBEF"
+          headerIcon={<MdOutlineGroups />}
           titleCenter
           highlightNegativePositive
           disableColorChange
@@ -1093,6 +1151,8 @@ const CheckAvailability = ({
 
         <FinanceCard
           cardTitle="Free Inventory"
+          headerBg="#E8EBEF"
+          headerIcon={<MdOutlineLayers />}
           titleCenter
           highlightNegativePositive
           disableColorChange
@@ -1120,24 +1180,44 @@ const CheckAvailability = ({
 
 
       {!hideCheckInventory && (
-        <div className="border-default border-borderGray p-4 rounded-md text-center">
-        <h2 className="font-pregular text-title text-primary mt-20 mb-10 uppercase">
-          Check Inventory
-        </h2>
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col items-center"
-        >
-          <div className="flex justify-center gap-4 mb-10 px-20 w-full">
-            {/* Location Dropdown */}
-            <FormControl className="w-1/2">
-              <InputLabel>Select Location</InputLabel>
+        <section className="rounded-2xl border border-[#e3e9f1] bg-white px-5 py-6 text-center shadow-[0_6px_20px_rgba(15,23,42,0.06)] sm:px-8">
+          <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-xl bg-[#0A2472] text-white shadow-md shadow-[#0A2472]/20">
+            <MdOutlineInventory2 size={26} aria-hidden="true" />
+          </div>
+          <h2 className="font-pregular text-title text-primary">
+            Check Inventory
+          </h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Choose a location and floor to check inventory.
+          </p>
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="mx-auto mt-5 flex max-w-5xl flex-col items-center"
+          >
+            <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
+              {/* Location Dropdown */}
               <Controller
                 name="location"
                 control={control}
                 render={({ field }) => (
-                  <Select {...field} label="Select Location">
+                  <TextField
+                    {...field}
+                    label="Select Location"
+                    fullWidth
+                    select
+                    size="small"
+                    className={field.value ? "inventory-select-active" : ""}
+                    sx={inventorySelectSx}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <MdLocationOn className="inventory-field-icon" size={18} />
+                        </InputAdornment>
+                      ),
+                    }}
+                  >
                     <MenuItem value="" disabled>
+                      {" "}
                       Select Location
                     </MenuItem>
                     {uniqueBuildings.length > 0 ? (
@@ -1149,23 +1229,31 @@ const CheckAvailability = ({
                     ) : (
                       <MenuItem disabled>No locations available</MenuItem>
                     )}
-                  </Select>
+                  </TextField>
                 )}
               />
-            </FormControl>
 
-            {/* Meeting Room Dropdown */}
-            <FormControl className="w-1/2">
-              <InputLabel>Select Floor</InputLabel>
+              {/* Floor Dropdown */}
               <Controller
                 name="floor"
                 control={control}
                 render={({ field }) => (
-                  <Select
+                  <TextField
                     {...field}
                     label="Select Floor"
+                    fullWidth
+                    select
+                    size="small"
                     disabled={!selectedLocation}
-                    value={field.value}
+                    className={field.value ? "inventory-select-active" : ""}
+                    sx={inventorySelectSx}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <MdOutlineApartment className="inventory-field-icon" size={18} />
+                        </InputAdornment>
+                      ),
+                    }}
                     onChange={(event) => field.onChange(event.target.value)}
                   >
                     <MenuItem value="">Select Floor</MenuItem>
@@ -1188,20 +1276,21 @@ const CheckAvailability = ({
                     ) : (
                       <MenuItem disabled>No floors found</MenuItem>
                     )}
-                  </Select>
+                  </TextField>
                 )}
               />
-            </FormControl>
-          </div>
+            </div>
 
-          <PrimaryButton
-            title="Check Availability"
-            type="submit"
-            fontSize="text-content"
-            externalStyles="w-48 mb-20"
-          />
-        </form>
-        </div>
+            <PrimaryButton
+              title="Check Availability"
+              type="submit"
+              icon={LuArrowRight}
+              iconPosition="end"
+              fontSize="text-content"
+              externalStyles="mt-5 min-w-48 !bg-primary [&>svg]:shrink-0"
+            />
+          </form>
+        </section>
       )}
     </div>
   );

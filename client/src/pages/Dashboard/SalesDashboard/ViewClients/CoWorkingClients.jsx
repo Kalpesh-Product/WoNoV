@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import AgTable from "../../../../components/AgTable";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
@@ -434,12 +433,12 @@ const CoWorkingClients = ({ clientSegment = "coworking" }) => {
   });
 
   return (
-    <div className="p-4">
-      <div className="w-full">
-        <PageFrame>
-          <AgTable
+    <div className="p-4 flex flex-col gap-4">
+      <AgTable
             containerClassName="visitor-team-members-table coworking-client-list-table"
             search={true}
+            searchAlignment="left"
+            titleDivider
             tableTitle={
               isFlexibleDeskView
                 ? "FLEXIBLE DESK CLIENT DETAILS"
@@ -471,15 +470,12 @@ const CoWorkingClients = ({ clientSegment = "coworking" }) => {
             data={filteredTableData}
             columns={viewEmployeeColumns}
             exportData
-            exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+            exportButtonVariant="light"
             toolbarTabs={CLIENT_STATUS_TABS}
             activeToolbarTab={activeClientStatus}
             onToolbarTabChange={setActiveClientStatus}
             rowHeight={46}
-            hideHeaderDivider
-          />
-        </PageFrame>
-      </div>{" "}
+      />
     </div>
   );
 };

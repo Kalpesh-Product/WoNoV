@@ -88,6 +88,7 @@ const FyBarGraph = ({
   bodyStyle,
   containerStyle,
   titleClassName = "",
+  totalHeaderChip = false,
 }) => {
   const [internalSelectedFY, setInternalSelectedFY] = useState(
     getCurrentFinancialYearLabel(),
@@ -309,10 +310,24 @@ const FyBarGraph = ({
     [stackedSeries],
   );
 
+  const effectiveTitleAmountTotal =
+    TitleAmountTotal !== undefined
+      ? TitleAmountTotal
+      : totalHeaderChip
+        ? `INR ${inrFormat(fyTotal)}`
+        : undefined;
+  const effectiveTotalTitle =
+    totalTitle !== undefined ? totalTitle : totalHeaderChip ? "Total" : undefined;
+  const effectiveSummaryChipVariant =
+    summaryChipVariant !== undefined
+      ? summaryChipVariant
+      : totalHeaderChip
+        ? "ticket"
+        : undefined;
   const hasSummaryChips =
     TitleAmountGreen !== undefined ||
     TitleAmountRed !== undefined ||
-    TitleAmountTotal !== undefined;
+    effectiveTitleAmountTotal !== undefined;
 
   return (
     <WidgetSection
@@ -331,11 +346,11 @@ const FyBarGraph = ({
       TitleAmount={hasSummaryChips ? "" : titleAmount || `INR ${inrFormat(fyTotal)}`}
       TitleAmountGreen={TitleAmountGreen}
       TitleAmountRed={TitleAmountRed}
-      TitleAmountTotal={TitleAmountTotal}
+      TitleAmountTotal={effectiveTitleAmountTotal}
       greenTitle={greenTitle}
       redTitle={redTitle}
-      totalTitle={totalTitle}
-      summaryChipVariant={summaryChipVariant}
+      totalTitle={effectiveTotalTitle}
+      summaryChipVariant={effectiveSummaryChipVariant}
       headerRightContent={headerRightContent}
     >
       <div className="flex flex-col gap-4 rounded-md">

@@ -10,14 +10,16 @@ import {
 } from "@mui/material";
 import {
   IoIosArrowDown,
-  IoIosArrowForward,
   IoMdNotificationsOutline,
 } from "react-icons/io";
 import { IoVolumeHighOutline, IoVolumeMuteOutline } from "react-icons/io5";
-import { MdOutlineMailOutline } from "react-icons/md";
+import {
+  MdKeyboardDoubleArrowLeft,
+  MdKeyboardDoubleArrowRight,
+  MdOutlineMailOutline,
+} from "react-icons/md";
 import { useSidebar } from "../context/SideBarContext";
 import biznestLogo from "../assets/biznest/biznest_logo.jpg";
-import { GiHamburgerMenu } from "react-icons/gi";
 import useAuth from "../hooks/useAuth";
 import { useLocation, useNavigate } from "react-router-dom";
 import useLogout from "../hooks/useLogout";
@@ -251,9 +253,16 @@ const Header = ({
               {!isMobile && (
                 <button
                   onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                  className="p-2 text-gray-500 text-xl"
+                  type="button"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#0A2472] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_2px_5px_rgba(10,36,114,0.22)] transition-colors hover:bg-[#12358A]"
+                  aria-label={isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+                  title={isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
                 >
-                  {isSidebarOpen ? <GiHamburgerMenu /> : <IoIosArrowForward />}
+                  {isSidebarOpen ? (
+                    <MdKeyboardDoubleArrowLeft size={18} />
+                  ) : (
+                    <MdKeyboardDoubleArrowRight size={18} />
+                  )}
                 </button>
               )}
             </div>

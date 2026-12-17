@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Controller, useForm } from "react-hook-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MenuItem, TextField } from "@mui/material";
@@ -122,6 +123,8 @@ const WorkationInvoiceActions = ({ row, onView, onEdit }) => (
 );
 
 const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
+  const location = useLocation();
+  const isSalesMixBagRevenue = location.pathname.includes("/sales-dashboard/mix-bag/revenue/");
   const axios = useAxiosPrivate();
   const [viewRow, setViewRow] = useState(null);
   const [editRow, setEditRow] = useState(null);
@@ -589,12 +592,44 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
           selectedFY={selectedFY}
           onSelectedFYChange={setSelectedFY}
           disableHoverCrosshair
+          totalHeaderChip={isSalesMixBagRevenue}
+          sectionBorderColor={isSalesMixBagRevenue ? "#e5ebf3" : undefined}
+          sectionBodyBorderColor={isSalesMixBagRevenue ? "#e5ebf3" : undefined}
+          headerStyle={isSalesMixBagRevenue ? {
+            boxSizing: "border-box",
+            width: "calc(100% + 24px)",
+            minHeight: "66px",
+            marginLeft: "-12px",
+            marginRight: "-12px",
+            padding: "0 24px",
+            border: 0,
+            borderBottom: "1px solid #e5ebf3",
+            borderRadius: 0,
+            background: "#fff",
+          } : undefined}
+          bodyStyle={isSalesMixBagRevenue ? { border: 0, borderTop: 0, borderRadius: 0 } : undefined}
+          containerStyle={isSalesMixBagRevenue ? {
+            boxSizing: "border-box",
+            padding: "12px",
+            border: "1px solid #e5e7eb",
+            borderRadius: "16px",
+            background: "#fff",
+            boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+          } : undefined}
         />
       ) : null}
 
       <WidgetTable
-        standardTableStyle={showInvoiceProjections}
-        centerDateControls={showInvoiceProjections}
+        standardTableStyle={isSalesMixBagRevenue || showInvoiceProjections}
+        searchAlignment={isSalesMixBagRevenue ? "left" : undefined}
+        exportButtonVariant={isSalesMixBagRevenue ? "light" : undefined}
+        rowHeight={isSalesMixBagRevenue ? 46 : 50}
+        titleDivider={isSalesMixBagRevenue}
+        titleClassName={isSalesMixBagRevenue ? "!text-title" : ""}
+        centerDateControls={isSalesMixBagRevenue || showInvoiceProjections}
+        tableContainerClassName={
+          isSalesMixBagRevenue ? "sales-mix-bag-revenue-table" : ""
+        }
         toolbarTabs={showInvoiceProjections ? WORKATION_INVOICE_FILTERS : []}
         activeToolbarTab={invoiceStatusFilter}
         onToolbarTabChange={setInvoiceStatusFilter}

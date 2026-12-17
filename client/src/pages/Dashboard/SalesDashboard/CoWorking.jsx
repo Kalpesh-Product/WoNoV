@@ -13,6 +13,7 @@ import {
   MdSave,
 } from "react-icons/md";
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Controller, useForm } from "react-hook-form";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { useMutation } from "@tanstack/react-query";
@@ -313,6 +314,8 @@ const getUnpaidInvoiceRowsForMonth = (
 // const CoWorking = () => {
   // const CoWorking = ({ showChart = true }) => {
 const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSegment = "all" }) => {
+  const location = useLocation();
+  const isSalesMixBagRevenue = location.pathname.includes("/sales-dashboard/mix-bag/revenue/");
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState("all");
   const axios = useAxiosPrivate();
   const [viewRow, setViewRow] = useState(null);
@@ -607,6 +610,30 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
             ? "ANNUAL MONTHLY FLEXY DESK REVENUES"
             : "ANNUAL MONTHLY CO WORKING REVENUES"}
           disableHoverCrosshair
+          totalHeaderChip={isSalesMixBagRevenue}
+          sectionBorderColor={isSalesMixBagRevenue ? "#e5ebf3" : undefined}
+          sectionBodyBorderColor={isSalesMixBagRevenue ? "#e5ebf3" : undefined}
+          headerStyle={isSalesMixBagRevenue ? {
+            boxSizing: "border-box",
+            width: "calc(100% + 24px)",
+            minHeight: "66px",
+            marginLeft: "-12px",
+            marginRight: "-12px",
+            padding: "0 24px",
+            border: 0,
+            borderBottom: "1px solid #e5ebf3",
+            borderRadius: 0,
+            background: "#fff",
+          } : undefined}
+          bodyStyle={isSalesMixBagRevenue ? { border: 0, borderTop: 0, borderRadius: 0 } : undefined}
+          containerStyle={isSalesMixBagRevenue ? {
+            boxSizing: "border-box",
+            padding: "12px",
+            border: "1px solid #e5e7eb",
+            borderRadius: "16px",
+            background: "#fff",
+            boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+          } : undefined}
         />
       ) : (
         <SalesDashboardPageSkeleton
@@ -617,7 +644,16 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
 
       {!isCoWorkingLoading ? (
         <WidgetTable
-          standardTableStyle={showInvoiceProjections}
+          standardTableStyle={isSalesMixBagRevenue || showInvoiceProjections}
+          searchAlignment={isSalesMixBagRevenue ? "left" : undefined}
+          exportButtonVariant={isSalesMixBagRevenue ? "light" : undefined}
+          rowHeight={isSalesMixBagRevenue ? 46 : 50}
+          titleDivider={isSalesMixBagRevenue}
+          titleClassName={isSalesMixBagRevenue ? "!text-title" : ""}
+          centerDateControls={isSalesMixBagRevenue || showInvoiceProjections}
+          tableContainerClassName={
+            isSalesMixBagRevenue ? "sales-mix-bag-revenue-table" : ""
+          }
           toolbarTabs={showInvoiceProjections ? INVOICE_STATUS_FILTERS : []}
           activeToolbarTab={invoiceStatusFilter}
           onToolbarTabChange={setInvoiceStatusFilter}

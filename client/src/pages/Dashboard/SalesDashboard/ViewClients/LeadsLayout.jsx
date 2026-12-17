@@ -940,8 +940,8 @@ const LeadsLayout = ({
       <WidgetSection
         layout={1}
         border
-        borderColor={investorBlueStyle ? "#1E3D73" : undefined}
-        bodyBorderColor={investorBlueStyle ? "#9FB2CF" : undefined}
+        borderColor={investorBlueStyle ? "#1E3D73" : "#e5ebf3"}
+        bodyBorderColor={investorBlueStyle ? "#9FB2CF" : "#e5ebf3"}
         padding
         title={title}
         TitleAmount={
@@ -958,12 +958,35 @@ const LeadsLayout = ({
             >
               {resolvedTitleAmount}
             </span>
-          ) : titleAmountChip ? (
-            <span className="rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
+          ) : (
+            <span className="inline-flex items-center rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
               {resolvedTitleAmount}
             </span>
-          ) : null
+          )
         }
+        {...(!investorBlueStyle && {
+          headerStyle: {
+            boxSizing: "border-box",
+            width: "calc(100% + 24px)",
+            minHeight: "66px",
+            marginLeft: "-12px",
+            marginRight: "-12px",
+            padding: "0 24px",
+            border: 0,
+            borderBottom: "1px solid #e5ebf3",
+            borderRadius: 0,
+            background: "#fff",
+          },
+          bodyStyle: { border: 0, borderTop: 0, borderRadius: 0 },
+          containerStyle: {
+            boxSizing: "border-box",
+            padding: "12px",
+            border: "1px solid #e5e7eb",
+            borderRadius: "16px",
+            background: "#fff",
+            boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+          },
+        })}
       >
         <div className="p-1"></div>
 

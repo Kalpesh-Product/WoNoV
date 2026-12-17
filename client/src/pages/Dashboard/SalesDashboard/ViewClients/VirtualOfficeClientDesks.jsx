@@ -50,15 +50,16 @@ const VirtualOfficeClientDesks = () => {
                     containerClassName="visitor-team-members-table"
                     loading={isLoading}
                     search
+                    searchAlignment="left"
+                    titleDivider
                     tableTitle={`${selectedClient?.clientName || "Client"} Desk Details`}
                     data={tableData}
                     exportData
-                    exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+                    exportButtonVariant="light"
                     rowHeight={46}
-                    hideHeaderDivider
                     columns={[
-                        { field: "srNo", headerName: "SR No", flex:2 },
-                        { field: "openDesks", headerName: "Open Desks", flex: 2 },
+                        { field: "srNo", headerName: "SR No", flex: 1 },
+                        { field: "openDesks", headerName: "Open Desks", flex: 1 },
                         // { field: "cabinDesks", headerName: "Cabin Desks", flex: 1 },
                         { field: "totalDesks", headerName: "Total Desks", flex: 1 },
                         // { field: "location", headerName: "Location", flex: 1 },

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Controller, useForm } from "react-hook-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MenuItem, TextField } from "@mui/material";
@@ -119,6 +120,8 @@ const AlternateRevenueActions = ({ row, onView, onEdit }) => (
 );
 
 const AltRevenues = ({ showChart = true }) => {
+  const location = useLocation();
+  const isSalesMixBagRevenue = location.pathname.includes("/sales-dashboard/mix-bag/revenue/");
   const axios = useAxiosPrivate();
   const [viewRow, setViewRow] = useState(null);
   const [editRow, setEditRow] = useState(null);
@@ -615,6 +618,30 @@ const AltRevenues = ({ showChart = true }) => {
           selectedFY={selectedFY}
           onSelectedFYChange={setSelectedFY}
           disableHoverCrosshair
+          totalHeaderChip={isSalesMixBagRevenue && showChart}
+          sectionBorderColor={isSalesMixBagRevenue && showChart ? "#e5ebf3" : undefined}
+          sectionBodyBorderColor={isSalesMixBagRevenue && showChart ? "#e5ebf3" : undefined}
+          headerStyle={isSalesMixBagRevenue && showChart ? {
+            boxSizing: "border-box",
+            width: "calc(100% + 24px)",
+            minHeight: "66px",
+            marginLeft: "-12px",
+            marginRight: "-12px",
+            padding: "0 24px",
+            border: 0,
+            borderBottom: "1px solid #e5ebf3",
+            borderRadius: 0,
+            background: "#fff",
+          } : undefined}
+          bodyStyle={isSalesMixBagRevenue && showChart ? { border: 0, borderTop: 0, borderRadius: 0 } : undefined}
+          containerStyle={isSalesMixBagRevenue && showChart ? {
+            boxSizing: "border-box",
+            padding: "12px",
+            border: "1px solid #e5e7eb",
+            borderRadius: "16px",
+            background: "#fff",
+            boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+          } : undefined}
         />
       ))}
 
@@ -622,8 +649,22 @@ const AltRevenues = ({ showChart = true }) => {
         <SalesDashboardPageSkeleton tableTitle={isBillingView ? "Alternate Revenue Source Invoicing" : "Monthly Revenue with Source Details"} />
       ) : (
         <WidgetTable
-          standardTableStyle={isBillingView}
-          centerDateControls={isBillingView}
+          standardTableStyle={
+            (isSalesMixBagRevenue && showChart) || isBillingView
+          }
+          searchAlignment={isSalesMixBagRevenue && showChart ? "left" : undefined}
+          exportButtonVariant={isSalesMixBagRevenue && showChart ? "light" : undefined}
+          rowHeight={isSalesMixBagRevenue && showChart ? 46 : 50}
+          titleDivider={isSalesMixBagRevenue && showChart}
+          titleClassName={isSalesMixBagRevenue && showChart ? "!text-title" : ""}
+          centerDateControls={
+            (isSalesMixBagRevenue && showChart) || isBillingView
+          }
+          tableContainerClassName={
+            isSalesMixBagRevenue && showChart
+              ? "sales-mix-bag-revenue-table"
+              : ""
+          }
           toolbarTabs={isBillingView ? ALTERNATE_INVOICE_FILTERS : []}
           activeToolbarTab={invoiceStatusFilter}
           onToolbarTabChange={setInvoiceStatusFilter}

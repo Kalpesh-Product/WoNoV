@@ -737,8 +737,8 @@ const updateVirtualOfficeClient = async (req, res) => {
       _id: { $ne: id },
     });
 
-    if (clientExists) {
-      return res.status(400).json({ message: "Client already exists" });
+    if (!clientExists) {
+      return res.status(400).json({ message: "Client does not exist" });
     }
     let selectedUnit = null;
     //if (updates.unit || updates.building) {

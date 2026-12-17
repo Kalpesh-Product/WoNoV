@@ -1,18 +1,23 @@
 import { useMemo, useState } from "react";
-import { MenuItem, Tab, Tabs, TextField } from "@mui/material";
+import { MenuItem, TextField } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { toast } from "sonner";
 import WidgetTable from "../../../components/Tables/WidgetTable";
+import TabLayout from "../../../components/Tabs/TabLayout";
 import MuiModal from "../../../components/MuiModal";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import DetalisFormatted from "../../../components/DetalisFormatted";
-import PrimaryButton from "../../../components/PrimaryButton";
 import UploadMultipleFilesInput from "../../../components/UploadMultipleFilesInput";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { useSearchParams } from "react-router-dom";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import {
+  MdAdd,
+  MdBusinessCenter,
+  MdHistory,
+  MdOutlineRemoveRedEye,
+} from "react-icons/md";
 import { HiPencilSquare } from "react-icons/hi2";
-import { MdHistory } from "react-icons/md";
 import SalesEditHistory from "./SalesEditHistory";
 import { isLinkedInProfileUrl } from "../../../utils/validators";
 
@@ -22,6 +27,8 @@ const submissionTabs = [
   { kind: "subscription", label: "Subscription" },
   { kind: "contact", label: "Contact" },
 ];
+
+const AddEnquiryIcon = (props) => <MdAdd {...props} size={22} />;
 
 const partnershipFields = [
   ["name", "Name"],
@@ -108,6 +115,22 @@ const blankPartner = {
 };
 const MESSAGE_LIMIT = 500;
 const PARTNERSHIP_STATUSES = ["Pending", "Follow Up", "Converted", "Not Proceeding"];
+const getPartnerFormValues = (row) => ({
+  ...blankPartner,
+  name: row?.name || "",
+  email: row?.email || "",
+  mobile: row?.mobile || "",
+  phone: row?.phone || "",
+  subject: row?.subject || "",
+  startupName: row?.startupName || "",
+  websiteUrl: row?.websiteUrl || "",
+  linkedinProfileUrl: row?.linkedinProfileUrl || "",
+  message: row?.message || "",
+  presentation: row?.presentation?.url
+    ? { ...row.presentation, name: row.presentation.filename }
+    : null,
+  status: PARTNERSHIP_STATUSES.includes(row?.status) ? row.status : "",
+});
 const normalizePhone = (value) => {
   const digits = String(value || "").replace(/\D/g, "");
   if (digits.length === 11 && digits.startsWith("0")) return digits.slice(1);
@@ -211,6 +234,23 @@ const SalesPartners = () => {
     setHistoryRow(null);
   };
 
+  const handleSubmissionTabChange = (index) => {
+    const kind = submissionTabs[index]?.kind;
+    if (!kind) return;
+
+    setViewRow(null);
+    closeHistory();
+    setFormOpen(false);
+    setEditingRow(null);
+    setForm(blankPartner);
+    setFormErrors({});
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set("kind", kind);
+      return next;
+    });
+  };
+
   const savePartner = useMutation({
     mutationFn: async (values) => (await axios.post("/api/sales/partnership", values)).data,
     onSuccess: () => {
@@ -301,16 +341,20 @@ const SalesPartners = () => {
   const openEditForm = (row) => {
     if (!row?._id && !isWebsiteRow(row)) return;
     setEditingRow(row);
-    setForm({
-      ...blankPartner,
-      name: row.name || "", email: row.email || "", mobile: row.mobile || "", phone: row.phone || "",
-      subject: row.subject || "", startupName: row.startupName || "", websiteUrl: row.websiteUrl || "",
-      linkedinProfileUrl: row.linkedinProfileUrl || "", message: row.message || "",
-      presentation: row.presentation?.url ? { ...row.presentation, name: row.presentation.filename } : null,
-      status: PARTNERSHIP_STATUSES.includes(row.status) ? row.status : "",
-    });
+    setForm(getPartnerFormValues(row));
     setFormErrors({});
     setFormOpen(true);
+  };
+
+  const closeForm = () => {
+    setFormOpen(false);
+    setEditingRow(null);
+    setFormErrors({});
+  };
+
+  const resetPartnerForm = () => {
+    setForm(editingRow ? getPartnerFormValues(editingRow) : blankPartner);
+    setFormErrors({});
   };
 
   const fields = selectedKind === "partnership" ? partnershipFields : mewoFields[selectedKind];
@@ -449,44 +493,18 @@ const SalesPartners = () => {
   };
 
   return (
-    <div className="p-4">
-      <Tabs
-        value={selectedKind}
-        onChange={(_, kind) => {
-          setViewRow(null);
-          closeHistory();
-          setFormOpen(false);
-          setEditingRow(null);
-          setForm(blankPartner);
-          setFormErrors({});
-          setSearchParams((previous) => {
-            const next = new URLSearchParams(previous);
-            next.set("kind", kind);
-            return next;
-          });
-        }}
-        variant="scrollable"
-        scrollButtons="auto"
-        TabIndicatorProps={{ style: { display: "none" } }}
-        sx={{
-          mb: 2,
-          border: "1px solid #d1d5db",
-          borderRadius: 2,
-          "& .MuiTab-root": {
-            flex: 1,
-            fontSize: "1rem",
-            fontWeight: 500,
-            padding: "12px 16px",
-            textTransform: "none",
-            color: "#1E3D73",
-            borderRight: "1px solid #d1d5db",
-          },
-          "& .MuiTab-root:last-of-type": { borderRight: 0 },
-          "& .Mui-selected": { backgroundColor: "#1E3D73", color: "white !important" },
-        }}
+    <div className="w-full min-w-0 max-w-none p-4">
+      <TabLayout
+        tabs={submissionTabs.map((tab) => ({
+          label: tab.label,
+          path: tab.kind,
+        }))}
+        activeTabIndex={submissionTabs.findIndex((tab) => tab.kind === selectedKind)}
+        onTabChange={handleSubmissionTabChange}
+        containerClassName="p-0"
+        contentClassName="pt-4"
+        tabTransition={{ type: "tween", duration: 0.35, ease: "easeInOut" }}
       >
-        {submissionTabs.map((tab) => <Tab key={tab.kind} value={tab.kind} label={tab.label} />)}
-      </Tabs>
       {websiteError && (
         <p role="alert" className="mb-3 text-red-600">
           {websiteRequestError?.response?.data?.message || "Unable to load website submissions."} Local entries remain available.
@@ -498,6 +516,8 @@ const SalesPartners = () => {
         </p>
       )}
       <WidgetTable
+        standardTableStyle
+        centerDateControls
         tableTitle={selectedLabel}
         titleAmountOverride=""
         data={rows}
@@ -507,6 +527,8 @@ const SalesPartners = () => {
         exportData
         processExportCell={formatEnquiryExportCell}
         buttonTitle={`Add ${selectedLabel}`}
+        buttonIcon={AddEnquiryIcon}
+        buttonVariant="toolbar"
         handleSubmit={() => {
           setEditingRow(null);
           setForm(blankPartner);
@@ -517,50 +539,64 @@ const SalesPartners = () => {
         tableHeight={450}
       />
 
-      <MuiModal open={formOpen} onClose={() => { setFormOpen(false); setEditingRow(null); }} title={`${editingRow ? "Edit" : "Add"} ${selectedLabel}`} widthClass="w-4/5 lg:w-2/5">
-        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <CommonManageModal
+        open={formOpen}
+        onClose={closeForm}
+        title={`${editingRow ? "Edit" : "Add"} ${selectedLabel}`}
+        mode="edit"
+        formId="sales-enquiry-form"
+        formSectionTitle={`${selectedLabel} Information`}
+        headerIcon={editingRow ? HiPencilSquare : MdBusinessCenter}
+        sectionIcon={MdBusinessCenter}
+        onReset={resetPartnerForm}
+        showCancelButton
+        submitLabel={editingRow ? "Save Changes" : `Add ${selectedLabel}`}
+        submitIcon={editingRow ? HiPencilSquare : MdAdd}
+        submitDisabled={savePartner.isPending || editPartner.isPending || editWebsitePartner.isPending || editWebsiteSubmission.isPending}
+        submitLoading={savePartner.isPending || editPartner.isPending || editWebsitePartner.isPending || editWebsiteSubmission.isPending}
+      >
+        <form id="sales-enquiry-form" onSubmit={submit} noValidate className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {selectedKind !== "subscription" && <TextField label="Name" value={form.name} onChange={updateField("name")} required size="small" error={Boolean(formErrors.name)} helperText={formErrors.name} />}
           {selectedKind === "startup" && <TextField label="Startup Name" value={form.startupName} onChange={updateField("startupName")} required size="small" error={Boolean(formErrors.startupName)} helperText={formErrors.startupName} />}
-          <TextField label="Email" type="email" value={form.email} onChange={updateField("email")} required size="small" error={Boolean(formErrors.email)} helperText={formErrors.email} />
-          {selectedKind === "partnership" && <TextField label="Mobile" type="tel" value={form.mobile} onChange={updateField("mobile")} required size="small" error={Boolean(formErrors.mobile)} helperText={formErrors.mobile} slotProps={{ htmlInput: { maxLength: 10, inputMode: "numeric" } }} />}
+          <TextField className={selectedKind === "subscription" ? "sm:col-span-2" : ""} label="Email" type="email" value={form.email} onChange={updateField("email")} required size="small" error={Boolean(formErrors.email)} helperText={formErrors.email} />
+          {selectedKind === "partnership" && <TextField className="sm:col-span-2" label="Mobile" type="tel" value={form.mobile} onChange={updateField("mobile")} required size="small" error={Boolean(formErrors.mobile)} helperText={formErrors.mobile} slotProps={{ htmlInput: { maxLength: 10, inputMode: "numeric" } }} />}
           {(selectedKind === "startup" || selectedKind === "contact") && <TextField label="Phone" type="tel" value={form.phone} onChange={updateField("phone")} size="small" error={Boolean(formErrors.phone)} helperText={formErrors.phone} slotProps={{ htmlInput: { maxLength: 13, inputMode: "tel" } }} />}
           {selectedKind === "contact" && <TextField label="Subject" value={form.subject} onChange={updateField("subject")} required size="small" error={Boolean(formErrors.subject)} helperText={formErrors.subject} />}
           {selectedKind === "startup" && <>
             <TextField label="Website URL" value={form.websiteUrl} onChange={updateField("websiteUrl")} size="small" error={Boolean(formErrors.websiteUrl)} helperText={formErrors.websiteUrl} />
             <TextField label="LinkedIn Profile URL" value={form.linkedinProfileUrl} onChange={updateField("linkedinProfileUrl")} size="small" error={Boolean(formErrors.linkedinProfileUrl)} helperText={formErrors.linkedinProfileUrl} />
-            {!isWebsiteRow(editingRow) && <div>
-              <UploadMultipleFilesInput
-                id="startup-presentation"
-                label="Upload Files"
-                value={form.presentation ? [form.presentation] : []}
-                onChange={(files) => {
-                  setForm((previous) => ({ ...previous, presentation: files[0] || null }));
-                  setFormErrors((previous) => ({ ...previous, presentation: undefined }));
-                }}
-                allowedExtensions={["pdf", "ppt", "pptx"]}
-                maxFiles={1}
-                maxSizeMb={10}
-                showMaxInLabel={false}
-                displayCount
-                showPreviews={false}
-                showClearAll={false}
-                helperText={formErrors.presentation || "Maximum 1 file, 10 MB. PDF or PowerPoint."}
-              />
-            </div>}
+            {!isWebsiteRow(editingRow) && (
+              <div className="min-w-0 sm:col-span-2">
+                <UploadMultipleFilesInput
+                  id="startup-presentation"
+                  label="Upload Files"
+                  value={form.presentation ? [form.presentation] : []}
+                  onChange={(files) => {
+                    setForm((previous) => ({ ...previous, presentation: files[0] || null }));
+                    setFormErrors((previous) => ({ ...previous, presentation: undefined }));
+                  }}
+                  allowedExtensions={["pdf", "ppt", "pptx"]}
+                  maxFiles={1}
+                  maxSizeMb={10}
+                  showMaxInLabel={false}
+                  displayCount
+                  showPreviews={false}
+                  showClearAll={false}
+                  helperText={formErrors.presentation || "Maximum 1 file, 10 MB. PDF or PowerPoint."}
+                />
+              </div>
+            )}
+            <TextField className="sm:col-span-2" label="Message" value={form.message} onChange={updateField("message")} multiline minRows={3} required size="small" error={Boolean(formErrors.message)} helperText={formErrors.message || `${form.message.length}/${MESSAGE_LIMIT} characters`} slotProps={{ htmlInput: { maxLength: MESSAGE_LIMIT } }} />
           </>}
-          {selectedKind !== "subscription" && <TextField label="Message" value={form.message} onChange={updateField("message")} multiline minRows={3} required size="small" error={Boolean(formErrors.message)} helperText={formErrors.message || `${form.message.length}/${MESSAGE_LIMIT} characters`} slotProps={{ htmlInput: { maxLength: MESSAGE_LIMIT } }} />}
+          {selectedKind !== "subscription" && selectedKind !== "startup" && <TextField className="sm:col-span-2" label="Message" value={form.message} onChange={updateField("message")} multiline minRows={3} required size="small" error={Boolean(formErrors.message)} helperText={formErrors.message || `${form.message.length}/${MESSAGE_LIMIT} characters`} slotProps={{ htmlInput: { maxLength: MESSAGE_LIMIT } }} />}
           {editingRow && (
             <TextField select label="Status" value={form.status} onChange={updateField("status")} required size="small" error={Boolean(formErrors.status)} helperText={formErrors.status}>
               <MenuItem value="" disabled>Select status</MenuItem>
               {PARTNERSHIP_STATUSES.map((status) => <MenuItem key={status} value={status}>{status}</MenuItem>)}
             </TextField>
           )}
-          <div className="flex justify-end gap-3">
-            <PrimaryButton title="Cancel" type="button" handleSubmit={() => { setFormOpen(false); setEditingRow(null); }} />
-            <PrimaryButton title={editingRow ? "Save Changes" : `Add ${selectedLabel}`} type="submit" isLoading={savePartner.isPending || editPartner.isPending || editWebsitePartner.isPending || editWebsiteSubmission.isPending} />
-          </div>
         </form>
-      </MuiModal>
+      </CommonManageModal>
 
       <MuiModal open={Boolean(viewRow)} onClose={() => setViewRow(null)} title={`${selectedLabel} Details`} widthClass="w-4/5 lg:w-2/5">
         <div className="flex flex-col gap-3">
@@ -583,6 +619,7 @@ const SalesPartners = () => {
         historyError={historyError}
         onClose={closeHistory}
       />}
+      </TabLayout>
     </div>
   );
 };

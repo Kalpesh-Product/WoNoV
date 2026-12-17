@@ -36,7 +36,7 @@ export default function SalesEditHistory({ title, editHistory, historyPending, h
           >
             <IoMdClose size={19} />
           </button>
-          <header className="shared-form-hero -mx-4 -mt-2 mb-4 px-4">
+          <header className="shared-form-hero -mx-4 -mt-2 mb-4 !px-4 !pb-5">
             <div className="shared-form-hero-icon" aria-hidden="true">
               <MdHistory />
             </div>
@@ -57,7 +57,7 @@ export default function SalesEditHistory({ title, editHistory, historyPending, h
         <Popover open={Boolean(historyCalendarAnchor)} anchorEl={historyCalendarAnchor} onClose={() => setHistoryCalendarAnchor(null)} anchorOrigin={{ vertical: "bottom", horizontal: "center" }} transformOrigin={{ vertical: "top", horizontal: "center" }}>
           <DateRangePicker ranges={[activeHistoryRange]} onChange={({ selection }) => setHistoryDateRange(selection)} moveRangeOnFirstSelection={false} direction="vertical" />
         </Popover>
-        <div className="max-h-[65vh] overflow-auto rounded-md border border-borderGray">
+        <div className="max-h-[65vh] overflow-auto rounded-xl border border-gray-300 bg-white shadow-sm [&_tbody_tr:last-child_td]:border-b-0">
           <table className="w-full min-w-[760px] border-collapse text-left text-sm">
             <thead className="sticky top-0 bg-gray-50 text-primary">
               <tr>

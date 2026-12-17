@@ -109,12 +109,13 @@ const ExternalClientRevenue = () => {
                     tableTitle={`${selectedClient?.clientName || "Unknown"} Revenue Details`}
                     search={true}
                     searchColumn="paymentStatus"
+                    searchAlignment="left"
+                    titleDivider
                     data={tableData}
                     columns={columns}
                     exportData
                     exportButtonVariant="light"
                     rowHeight={46}
-                    hideHeaderDivider
                 />
             </>
         </div>

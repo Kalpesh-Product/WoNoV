@@ -11,7 +11,6 @@ import { toast } from "sonner";
 import AgTable from "../../../../components/AgTable";
 import CommonManageModal from "../../../../components/Forms/CommonManageModal";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 
 const getEmptyFormValues = () => ({
@@ -263,11 +262,12 @@ const AlternateClients = ({ autoOpenCreate = false }) => {
   ];
 
   return (
-    <div className="p-4">
-      <PageFrame>
-        <AgTable
+    <div className="p-4 flex flex-col gap-4">
+      <AgTable
           containerClassName="visitor-team-members-table"
           search
+          searchAlignment="left"
+          titleDivider
           tableTitle="ALTERNATE CLIENT DETAILS"
           titleRightContent={
             <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -286,14 +286,12 @@ const AlternateClients = ({ autoOpenCreate = false }) => {
           data={isLoading ? [] : filteredTableData}
           columns={columns}
           exportData
-          exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+          exportButtonVariant="light"
           toolbarTabs={CLIENT_STATUS_TABS}
           activeToolbarTab={activeClientStatus}
           onToolbarTabChange={setActiveClientStatus}
           rowHeight={46}
-          hideHeaderDivider
         />
-      </PageFrame>
 
       {viewClient && (
         <CommonManageModal

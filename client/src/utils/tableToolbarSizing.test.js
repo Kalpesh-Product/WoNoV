@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shouldStackTableToolbar } from "./tableToolbarSizing.js";
+import {
+  getToolbarGroupWidth,
+  shouldStackTableToolbar,
+} from "./tableToolbarSizing.js";
 import fs from "node:fs";
 
 test("Profile HR sidebar leaves enough space for search, dates and filter on one line", () => {
@@ -36,4 +39,24 @@ test("crowded self-KRA actions use separate control rows instead of overlapping 
 test("narrow containers and long operation labels trigger the fallback even on a wide viewport", () => {
   assert.equal(shouldStackTableToolbar({ width: 900, searchWidth: 280, dateWidth: 384, actionsWidth: 360 }), true);
   assert.equal(shouldStackTableToolbar({ width: 1300, searchWidth: 280, dateWidth: 384, actionsWidth: 500 }), true);
+});
+
+test("Budget toolbar measurement includes the filter select as well as every button", () => {
+  const actionsWidth = getToolbarGroupWidth([165, 214, 44, 44], 16);
+  assert.equal(actionsWidth, 515);
+  assert.equal(shouldStackTableToolbar({
+    width: 1127,
+    searchWidth: 190,
+    dateWidth: 389,
+    actionsWidth,
+  }), true);
+});
+
+test("Finance Budget overrides the stacked fallback with a single desktop row", () => {
+  const page = fs.readFileSync(new URL("../components/Pages/BudgetPage.jsx", import.meta.url), "utf8");
+  const css = fs.readFileSync(new URL("../index.css", import.meta.url), "utf8");
+  assert.ok(page.includes("budget-toolbar-single-line"));
+  assert.match(css, /\.budget-toolbar-single-line \.table-toolbar\[data-stacked="true"\]/);
+  assert.match(css, /grid-template-columns: minmax\(150px, 190px\) max-content max-content !important/);
+  assert.match(css, /\.budget-toolbar-single-line[\s\S]*?\.table-toolbar-actions[\s\S]*?flex-wrap: nowrap/);
 });

@@ -136,6 +136,14 @@ button[data-export-action="true"] {
   background: #fff;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
 }
+.external-client-tab-layout--plain {
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
 .external-client-tab-content {
   padding-top: 1.5rem;
 }
@@ -318,6 +326,10 @@ button[data-export-action="true"] {
   border-radius: 0;
   padding: 16px 24px;
 }
+.total-revenue-breakup-table .table-toolbar,
+.sales-mix-bag-revenue-table .table-toolbar {
+  border-bottom: 1px solid #e5ebf3;
+}
 .standard-widget-table .table-toolbar:not([data-stacked="true"]) {
   grid-template-columns: minmax(180px, 280px) minmax(0, 1fr) auto !important;
 }
@@ -336,6 +348,49 @@ button[data-export-action="true"] {
 }
 .standard-widget-table .ag-theme-quartz {
   width: 100%;
+}
+
+/* Finance > Budget keeps its complete desktop toolbar on one line. The
+   shared centred-date layout uses absolute positioning, which can place the
+   calendar below the filter/actions when this toolbar is crowded. */
+@media (min-width: 1024px) {
+  .budget-toolbar-single-line .table-toolbar,
+  .budget-toolbar-single-line .table-toolbar[data-stacked="true"] {
+    grid-template-columns: minmax(150px, 190px) max-content max-content !important;
+    column-gap: 12px;
+    row-gap: 0;
+    justify-content: space-between;
+  }
+  .budget-toolbar-single-line .table-toolbar > * {
+    grid-row: 1 !important;
+  }
+  .budget-toolbar-single-line .table-toolbar .table-toolbar-search {
+    grid-column: 1 !important;
+    width: 100%;
+    justify-self: start;
+  }
+  .budget-toolbar-single-line .table-toolbar .table-toolbar-dates {
+    position: static !important;
+    left: auto !important;
+    grid-column: 2 !important;
+    width: max-content;
+    max-width: none;
+    flex-wrap: nowrap;
+    justify-self: center;
+    transform: none !important;
+  }
+  .budget-toolbar-single-line .table-toolbar .table-toolbar-dates .whitespace-nowrap {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+  .budget-toolbar-single-line .table-toolbar .table-toolbar-actions {
+    grid-column: 3 !important;
+    width: max-content;
+    max-width: none;
+    flex-wrap: nowrap;
+    gap: 12px;
+    justify-self: end;
+  }
 }
 @media (min-width: 1024px) {
   .standard-widget-table--center-dates .table-toolbar:not([data-stacked="true"]) .table-toolbar-dates {
