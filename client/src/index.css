@@ -378,6 +378,92 @@ button[data-export-action="true"] {
   line-height: 1.75rem;
   text-transform: uppercase;
 }
+.logs-departments-card .MuiAccordion-root {
+  overflow: hidden;
+  border: 1px solid #e3e9f1;
+  border-radius: 14px !important;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+.logs-departments-card .MuiAccordion-root::before {
+  display: none;
+}
+.logs-departments-card .MuiAccordion-root + .MuiAccordion-root {
+  margin-top: 12px;
+}
+.logs-departments-card .MuiAccordionSummary-root {
+  min-height: 62px;
+  padding: 0 20px;
+}
+.logs-departments-card .MuiAccordionSummary-root.Mui-expanded {
+  min-height: 62px;
+}
+.logs-departments-card .MuiAccordionSummary-content {
+  align-items: center;
+  gap: 12px;
+}
+.logs-departments-card .logs-department-icon {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #eeeeee;
+  color: #404040;
+}
+.logs-departments-card .MuiAccordionSummary-content > .MuiTypography-root {
+  color: #000;
+  font-family: Poppins-SemiBold, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+.logs-departments-card .MuiAccordionSummary-content > .MuiTypography-root > .MuiTypography-root {
+  color: #dc2626;
+  font-family: Poppins-SemiBold, sans-serif;
+  font-weight: 600;
+}
+.logs-departments-card .MuiAccordionDetails-root {
+  border-top: 1px solid #e5ebf3;
+  padding: 16px 20px;
+}
+.logs-departments-card .logs-employee-card {
+  min-height: 60px;
+  padding: 7px 14px;
+  border: 1px solid #e3e9f1;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.logs-departments-card .logs-employee-card .MuiTypography-root:first-child {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.logs-departments-card .logs-employee-card .MuiTypography-body2 {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.logs-departments-card .MuiStack-root > * + * {
+  margin-top: 12px;
+}
+.logs-departments-card .logs-employee-card:hover {
+  border-color: #c8d7ed;
+  box-shadow: 0 4px 12px rgba(30, 61, 115, 0.1);
+}
+.logs-departments-card .logs-employee-card > div:last-child {
+  border-color: #dbe4f0;
+  border-radius: 10px;
+  color: #1e3d73;
+}
+.logs-departments-card .logs-employee-card > div:last-child:hover {
+  border-color: #1e3d73;
+  background: #1e3d73;
+  color: #fff;
+}
 @container (min-width: 820px) {
   .profile-hr-attendance-table .table-toolbar[data-has-date-controls="true"]:not([data-has-tabs="true"]) {
     grid-template-columns: 170px minmax(0, 1fr) auto !important;
@@ -488,22 +574,21 @@ button[data-export-action="true"] {
    shared centred-date layout uses absolute positioning, which can place the
    calendar below the filter/actions when this toolbar is crowded. */
 @media (min-width: 1024px) {
-  .budget-toolbar-single-line .table-toolbar,
-  .budget-toolbar-single-line .table-toolbar[data-stacked="true"] {
+  .budget-toolbar-single-line .table-toolbar:not([data-stacked="true"]) {
     grid-template-columns: minmax(150px, 190px) max-content max-content !important;
     column-gap: 12px;
     row-gap: 0;
     justify-content: space-between;
   }
-  .budget-toolbar-single-line .table-toolbar > * {
+  .budget-toolbar-single-line .table-toolbar:not([data-stacked="true"]) > * {
     grid-row: 1 !important;
   }
-  .budget-toolbar-single-line .table-toolbar .table-toolbar-search {
+  .budget-toolbar-single-line .table-toolbar:not([data-stacked="true"]) .table-toolbar-search {
     grid-column: 1 !important;
     width: 100%;
     justify-self: start;
   }
-  .budget-toolbar-single-line .table-toolbar .table-toolbar-dates {
+  .budget-toolbar-single-line .table-toolbar:not([data-stacked="true"]) .table-toolbar-dates {
     position: static !important;
     left: auto !important;
     grid-column: 2 !important;
@@ -513,11 +598,11 @@ button[data-export-action="true"] {
     justify-self: center;
     transform: none !important;
   }
-  .budget-toolbar-single-line .table-toolbar .table-toolbar-dates .whitespace-nowrap {
+  .budget-toolbar-single-line .table-toolbar:not([data-stacked="true"]) .table-toolbar-dates .whitespace-nowrap {
     padding-right: 16px;
     padding-left: 16px;
   }
-  .budget-toolbar-single-line .table-toolbar .table-toolbar-actions {
+  .budget-toolbar-single-line .table-toolbar:not([data-stacked="true"]) .table-toolbar-actions {
     grid-column: 3 !important;
     width: max-content;
     max-width: none;

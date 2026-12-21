@@ -952,7 +952,7 @@ const BudgetPage = () => {
   // BUDGET NEW END
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex w-full min-w-0 max-w-full flex-col gap-8">
       <SummaryCards cards={budgetSummaryCards} columns={3} className="mt-6" />
       {isHrLoading ? (
         <WidgetSection border title={`BIZ Nest ${department?.name?.toUpperCase()} DEPARTMENT EXPENSE`}>

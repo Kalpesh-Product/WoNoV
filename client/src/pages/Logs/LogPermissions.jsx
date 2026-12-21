@@ -1,6 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
+import {
+  MdAdminPanelSettings,
+  MdApps,
+  MdBadge,
+  MdCoffee,
+  MdConfirmationNumber,
+  MdHistory,
+  MdInventory2,
+  MdLocalPrintshop,
+  MdLogin,
+  MdMeetingRoom,
+  MdPeople,
+} from "react-icons/md";
 
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { PERMISSIONS } from "../../constants/permissions";
@@ -8,6 +21,18 @@ import {
   getModuleDisplayName,
   groupPermissionsByModule,
 } from "../../utils/permissionModules";
+
+const moduleIcons = {
+  auth: MdLogin,
+  assets: MdInventory2,
+  tickets: MdConfirmationNumber,
+  visitors: MdPeople,
+  printout: MdLocalPrintshop,
+  meetings: MdMeetingRoom,
+  admin: MdAdminPanelSettings,
+  cafe: MdCoffee,
+  profile: MdBadge,
+};
 
 const LogPermissions = () => {
   const axios = useAxiosPrivate();
@@ -61,41 +86,48 @@ const LogPermissions = () => {
   ];
 
   return (
-    <div className="bg-white p-4 flex flex-col gap-4">
-      <span className="text-title text-primary font-pmedium">
-        Manage Logs
-      </span>
+    <div className="p-4">
+      <section className="overflow-hidden rounded-2xl border border-[#dce3ed] bg-white shadow-[0_4px_14px_rgba(15,23,42,0.08)]">
+        <header className="flex items-center gap-4 border-b border-[#e1e7ef] bg-[#fafafb] px-5 py-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#0A2472] text-white shadow-sm">
+            <MdHistory aria-hidden="true" size={23} />
+          </span>
+          <h2 className="text-title font-pmedium uppercase text-[#1e3d73]">Manage Logs</h2>
+        </header>
 
-      {isLoading ? (
-        <div className="text-content">Loading modules...</div>
-      ) : (
-        <div className="grid grid-cols-3 gap-4">
-          {cards.map(([module]) => (
-            <div
-              key={module}
-              role="button"
-              tabIndex={0}
-              className="p-4 rounded-md cursor-pointer flex flex-col gap-2 shadow-md hover:bg-gray-100"
-              onClick={() =>
-                navigate(module.toLowerCase(), {
-                  state: { module: module.toLowerCase(), user },
-                })
-              }
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  navigate(module.toLowerCase(), {
-                    state: { module: module.toLowerCase(), user },
-                  });
-                }
-              }}
-            >
-              <span className="text-subtitle font-pmedium">
-                {getModuleDisplayName(module)}
-              </span>
+        <div className="p-4 sm:p-5">
+          {isLoading ? (
+            <div className="text-content">Loading modules...</div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {cards.map(([module]) => {
+                const moduleName = module.toLowerCase();
+                const ModuleIcon = moduleIcons[moduleName] || MdApps;
+
+                return (
+                  <button
+                    key={module}
+                    type="button"
+                    className="flex min-h-20 w-full items-center justify-between gap-4 rounded-[20px] border border-slate-100 border-l-[5px] border-l-[#0A2472] bg-white px-5 py-3 text-left shadow-[0_4px_16px_rgba(15,23,42,0.07)] transition-colors hover:bg-[#f8fbff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A2472]"
+                    onClick={() =>
+                      navigate(moduleName, {
+                        state: { module: moduleName, user },
+                      })
+                    }
+                  >
+                    <span className="min-w-0 break-words text-sm font-pmedium uppercase tracking-[0.12em] text-[#0A2472]">
+                      {getModuleDisplayName(module)}
+                    </span>
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#eff5ff] text-[#0A2472]">
+                      <ModuleIcon aria-hidden="true" size={21} />
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-          ))}
+          )}
         </div>
-      )}
+      </section>
     </div>
   );
 };

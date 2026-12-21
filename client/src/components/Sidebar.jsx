@@ -865,7 +865,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className={`flex items-center rounded-lg border border-transparent px-1 py-0 text-red-500 transition-all duration-150 hover:border-red-200 hover:bg-red-50 hover:text-red-600 ${
+                  className={`flex items-center rounded-lg border border-transparent px-1 py-0 text-red-500 ${
                     isSidebarOpen ? "" : "justify-center"
                   }`}
                 >

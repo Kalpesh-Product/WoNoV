@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   Avatar,
-  Chip,
   Table,
   TableBody,
   TableCell,
@@ -21,6 +20,60 @@ import PrimaryButton from "../../components/PrimaryButton";
 import { toast } from "sonner";
 import { setSelectedEmployeeMongoId } from "../../redux/slices/hrSlice";
 import { useSelector } from "react-redux";
+import {
+  MdAccountBalance,
+  MdAdminPanelSettings,
+  MdApps,
+  MdAssessment,
+  MdAssignment,
+  MdBuild,
+  MdBusiness,
+  MdComputer,
+  MdConfirmationNumber,
+  MdDescription,
+  MdEmail,
+  MdGroups,
+  MdInventory2,
+  MdLocalCafe,
+  MdLocalPrintshop,
+  MdLocationOn,
+  MdLockOutline,
+  MdMeetingRoom,
+  MdMenu,
+  MdPeople,
+  MdPerson,
+  MdPhone,
+  MdShowChart,
+  MdStorefront,
+  MdTrendingUp,
+  MdWeb,
+} from "react-icons/md";
+
+const moduleIcons = {
+  ACCESS: MdLockOutline,
+  ADMIN: MdAdminPanelSettings,
+  ASSETS: MdInventory2,
+  CAFE: MdLocalCafe,
+  FINANCE: MdAccountBalance,
+  FINANCE1: MdAccountBalance,
+  FRONTEND: MdWeb,
+  HR: MdGroups,
+  INVESTOR: MdTrendingUp,
+  IT: MdComputer,
+  KRAKPA: MdAssessment,
+  MAINTENANCE: MdBuild,
+  MEETINGS: MdMeetingRoom,
+  PERFORMANCE: MdShowChart,
+  PRINTOUT: MdLocalPrintshop,
+  PROFILE: MdPerson,
+  REPORTS: MdDescription,
+  SALES: MdStorefront,
+  SALES1: MdStorefront,
+  SIDEBAR: MdMenu,
+  TASKS: MdAssignment,
+  TICKETS: MdConfirmationNumber,
+  VISITORS: MdPeople,
+};
 
 const AccessProfile = () => {
   const location = useLocation();
@@ -35,6 +88,14 @@ const AccessProfile = () => {
   });
 
   const user = useSelector((state) => state.hr.selectedEmployee);
+  const selectedUser = user || location.state?.user;
+  const isActive = selectedUser?.status === "Active" || selectedUser?.status === true;
+  const profileInfoRows = [
+    { icon: MdEmail, label: "Email", value: selectedUser?.email },
+    { icon: MdPhone, label: "Phone", value: selectedUser?.phone },
+    { icon: MdBusiness, label: "Department", value: selectedUser?.department },
+    { icon: MdLocationOn, label: "Work Location", value: selectedUser?.workLocation },
+  ];
 
   const { data: permissionCatalogue = {}, isPending: isCataloguePending, isError: isCatalogueError } = useQuery({
     queryKey: ['permissionCatalogue'],
@@ -149,84 +210,76 @@ const AccessProfile = () => {
   return (
     <div className="bg-white p-4 flex flex-col gap-4">
       {/* User Details */}
-      <div className="flex items-center gap-8 w-full border-2 border-gray-200 p-4 rounded-md">
-        <div className="flex gap-6 items-center">
-          <div className="w-40 h-40">
+      <section className="flex flex-col items-center gap-4 rounded-2xl border border-[#e3e9f1] bg-white px-5 py-4 shadow-[0_2px_8px_rgba(15,23,42,0.06)] xl:grid xl:grid-cols-[minmax(620px,1fr)_minmax(420px,0.9fr)] xl:items-center xl:gap-6">
+        <div className="flex flex-col items-center text-center xl:self-stretch xl:border-r xl:border-borderGray xl:pr-6 xl:text-left xl:flex-row xl:gap-6">
+          <div className="shrink-0 overflow-hidden rounded-full">
             <Avatar
-              style={{
-                backgroundColor: user.avatarColor,
-                width: "100%",
-                height: "100%",
-                fontSize: "5rem",
-              }}
-              src={user.profilePicture}
+              src={selectedUser?.profilePicture}
+              style={{ backgroundColor: selectedUser?.avatarColor || "#1976d2", width: 160, height: 160, fontSize: "3.5rem" }}
             >
-              {user.email !== "abrar@biznest.co.in" && user.name.charAt(0)}
+              {selectedUser?.name?.charAt(0)}
             </Avatar>
           </div>
-          <div className="flex flex-col gap-6">
-            <span className="text-title flex items-center gap-3">
-              {user.name}
-              <Chip
-                label={user.status ? "Active" : "InActive"}
-                sx={{
-                  backgroundColor: user.status ? "green" : "grey",
-                  color: "white",
-                }}
-              />
+          <div className="flex flex-col items-center xl:items-start">
+            <h2 className="mt-2 break-words text-[22px] font-pbold leading-snug text-primary xl:mt-0">{selectedUser?.name}</h2>
+            {selectedUser?.designation && <p className="break-words text-[16px] text-[#4b5b7a]">{Array.isArray(selectedUser.designation) ? selectedUser.designation.join(", ") : selectedUser.designation}</p>}
+            <span className={`mt-1 inline-flex items-center rounded-full px-3 py-1 text-xs font-pmedium text-white ${isActive ? "bg-green-600" : "bg-gray-400"}`}>
+              {isActive ? "Active" : "Inactive"}
             </span>
-            <span className="text-subtitle">{user.designation}</span>
           </div>
         </div>
-        <div className="flex flex-col gap-4 flex-1">
-          <div className="flex flex-col gap-4 w-full text-gray-600">
-            {[
-              { label: "User Name", value: user.name },
-              { label: "Email", value: user.email },
-              { label: "Designation", value: user.designation },
-            ].map((item, index) => (
-              <div key={index} className="flex items-start gap-2">
-                <div className="w-40 capitalize">{item.label}</div>
-                <div className="w-2">:</div>
-                <div className="text-gray-500 flex-1">{item.value}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
 
-      {/* Permissions Table */}
-      <span className="text-title text-primary font-pmedium">
-        Manage Access
-      </span>
-      <div className="grid grid-cols-3 gap-4">
-        {Object.entries(groupedPermissions).map(([module, permissions]) => (
-          <div className="" key={module}>
-            <div
-              className="p-4 rounded-md cursor-pointer flex flex-col gap-2 shadow-md hover:bg-gray-100"
-              onClick={() =>
-                navigate(`${module}`, {
-                  state: {
-                    module,
-                    permissions,
-                    user,
-                    currentPermissions: accessProfile?.permissions || [],
-                  },
-                })
-              }
-            >
-              <span className="text-subtitle font-pmedium">
-                {module === "KRAKPA"
-                  ? "KRA & KPA"
-                  : module.charAt(0).toUpperCase() + module.slice(1)}
-              </span>
-              <span className="text-content">
-                {permissions.length} permissions
-              </span>
+        <div className="flex w-full flex-col gap-3 border-t border-borderGray pt-3 xl:self-center xl:border-t-0 xl:pt-0">
+          {profileInfoRows.map(({ icon: Icon, label, value }) => (
+            <div key={label} className="flex min-w-0 items-center gap-2">
+              <Icon size={16} className="shrink-0 text-primary" aria-hidden="true" />
+              <span className="w-[150px] shrink-0 whitespace-nowrap text-[16px] text-gray-600">{label} :</span>
+              <span className="min-w-0 break-words text-left text-[16px] text-gray-500">{value || "—"}</span>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border border-[#dce3ed] bg-white shadow-[0_4px_14px_rgba(15,23,42,0.08)]">
+        <header className="flex items-center gap-4 border-b border-[#e1e7ef] bg-[#fafafb] px-5 py-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#0A2472] text-white shadow-sm">
+            <MdLockOutline aria-hidden="true" size={23} />
+          </span>
+          <h2 className="text-title font-pmedium uppercase text-[#1e3d73]">Manage Access</h2>
+        </header>
+        <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
+          {Object.entries(groupedPermissions).map(([module, permissions]) => {
+            const ModuleIcon = moduleIcons[module] || MdApps;
+            return (
+              <button
+                key={module}
+                type="button"
+                className="relative flex flex-col gap-2 rounded-lg border border-[#e3e9f1] bg-white p-4 pr-16 text-left shadow-[0_2px_8px_rgba(15,23,42,0.06)] hover:bg-[#f8fbff]"
+                onClick={() =>
+                  navigate(`${module}`, {
+                    state: {
+                      module,
+                      permissions,
+                      user: selectedUser,
+                      currentPermissions: accessProfile?.permissions || [],
+                    },
+                  })
+                }
+              >
+                <span className="text-subtitle font-pmedium">
+                  {module === "KRAKPA"
+                    ? "KRA & KPA"
+                    : module.charAt(0).toUpperCase() + module.slice(1)}
+                </span>
+                <span className="text-content">{permissions.length} permissions</span>
+                <span className="absolute right-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg bg-[#eeeeee] text-[#404040]">
+                  <ModuleIcon aria-hidden="true" size={20} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 };
