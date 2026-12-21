@@ -176,9 +176,17 @@ const MainLayout = () => {
               id="scrollable-content"
               className="bg-white h-[80vh] overflow-y-auto flex flex-col justify-between"
             >
-              <ScrollToTop />
+              <ScrollToTop preserveWithinPath="/app/profile/HR" />
               {permissionChecked ? (
-                <div key={location.pathname} className="route-transition">
+                <div
+                  key={
+                    location.pathname === "/app/profile/HR" ||
+                    location.pathname.startsWith("/app/profile/HR/")
+                      ? "/app/profile/HR"
+                      : location.pathname
+                  }
+                  className="route-transition"
+                >
                   <Outlet />
                 </div>
               ) : null}

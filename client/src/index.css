@@ -340,6 +340,32 @@ button[data-export-action="true"] {
   padding: 12px;
   box-shadow: 0 3px 10px rgba(30, 61, 115, 0.09);
 }
+.profile-hr-attendance-table {
+  container-type: inline-size;
+  margin-bottom: 0;
+}
+@container (max-width: 960px) {
+  .profile-hr-attendance-table .table-toolbar[data-has-date-controls="true"]:not([data-stacked="true"]):not([data-has-tabs="true"]) {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    row-gap: 12px;
+  }
+  .profile-hr-attendance-table .table-toolbar[data-has-date-controls="true"]:not([data-stacked="true"]):not([data-has-tabs="true"]) .table-toolbar-dates {
+    position: static;
+    transform: none;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+  }
+  .profile-hr-attendance-table .table-toolbar[data-has-date-controls="true"]:not([data-stacked="true"]):not([data-has-tabs="true"]) .table-toolbar-search {
+    grid-column: 1 !important;
+    grid-row: 1;
+    justify-self: start;
+  }
+  .profile-hr-attendance-table .table-toolbar[data-has-date-controls="true"]:not([data-stacked="true"]):not([data-has-tabs="true"]) .table-toolbar-actions {
+    grid-column: 2 !important;
+    grid-row: 1;
+  }
+}
 .standard-widget-table {
   overflow: hidden;
   border: 1px solid #e5e7eb;
@@ -386,6 +412,10 @@ button[data-export-action="true"] {
 }
 .standard-widget-table .ag-theme-quartz {
   width: 100%;
+}
+
+.finance-manage-meetings [data-meeting-booking-action] {
+  display: none;
 }
 
 /* Finance > Budget keeps its complete desktop toolbar on one line. The

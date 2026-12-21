@@ -252,6 +252,43 @@ const updateClientAgreement = async (req, res, next) => {
     }
 };
 
+const deleteClientAgreement = async (req, res, next) => {
+    try {
+        const { clientId, documentName, documentUrl } = req.body;
+        if (!clientId || !documentName || !documentUrl) {
+            return res.status(400).json({ message: "Client and agreement are required" });
+        }
+
+        const client = await CoworkingClient.findById(clientId).exec();
+        if (
+            !client ||
+            !client.isActive ||
+            client.clientAgreementStatus?.isDeleted ||
+            client.clientAgreementStatus?.permanentlyDeleted
+        ) {
+            return res.status(404).json({ message: "Client not found" });
+        }
+
+        const documentIndex = client.documents.findIndex(
+            (document) => document.name === documentName && document.url === documentUrl,
+        );
+        if (documentIndex === -1) {
+            return res.status(404).json({ message: "Agreement not found" });
+        }
+
+        const document = client.documents[documentIndex];
+        if (document.documentId) {
+            await handleDocumentDelete(document.documentId);
+        }
+        client.documents.splice(documentIndex, 1);
+        await client.save({ validateBeforeSave: false });
+
+        return res.status(200).json({ message: "Agreement deleted successfully" });
+    } catch (error) {
+        next(error);
+    }
+};
+
 const updateClientAgreementClientName = async (req, res, next) => {
     try {
         const { clientId, name } = req.body;
@@ -381,6 +418,7 @@ module.exports = {
     createClientAgreementClient,
     addClientAgreement,
     updateClientAgreement,
+    deleteClientAgreement,
     updateClientAgreementClientName,
     manageClientAgreementEntry,
 };

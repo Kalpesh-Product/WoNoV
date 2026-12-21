@@ -142,9 +142,11 @@ const AllocatedBudget = ({
   enableActionMenu = false,
   filterApprovedAndPendingOnly = false,
   exportData = false,
-  searchAlignment = "right",
-  exportButtonVariant = "primary",
+  searchAlignment,
+  exportButtonVariant,
   tableCardHeader = false,
+  standardTableStyle = false,
+  centerToolbarDates = false,
   tableContainerClassName = "",
   onRequestBudget,
   onDateRangeChange,
@@ -153,6 +155,10 @@ const AllocatedBudget = ({
   tableFilterOptions = [],
 }) => {
   const axios = useAxiosPrivate();
+  const resolvedSearchAlignment =
+    searchAlignment || (standardTableStyle ? "left" : "right");
+  const resolvedExportButtonVariant =
+    exportButtonVariant || (standardTableStyle ? "light" : "primary");
   const { auth } = useAuth();
   const canPermanentlyDelete = (auth?.user?.departments || []).some(
     isPermanentDeleteDepartment,
@@ -1105,20 +1111,20 @@ const AllocatedBudget = ({
         sx={{
           width: 36,
           height: 36,
-          border: `1px solid ${exportButtonVariant === "light" ? "#dfe6ef" : "#0A2472"}`,
+          border: `1px solid ${resolvedExportButtonVariant === "light" ? "#dfe6ef" : "#0A2472"}`,
           borderRadius: "12px",
-          bgcolor: exportButtonVariant === "light" ? "#fff" : "#0A2472",
-          color: exportButtonVariant === "light" ? "#0A2472" : "#fff",
+          bgcolor: resolvedExportButtonVariant === "light" ? "#fff" : "#0A2472",
+          color: resolvedExportButtonVariant === "light" ? "#0A2472" : "#fff",
           boxShadow: "0 1px 3px rgba(15, 23, 42, 0.12)",
           "&:hover": {
-            bgcolor: exportButtonVariant === "light" ? "#f5f8ff" : "#081d5b",
+            bgcolor: resolvedExportButtonVariant === "light" ? "#f5f8ff" : "#081d5b",
           },
         }}
       >
         <FileDownloadOutlined />
       </IconButton>
     ) : undefined,
-    [exportData, exportButtonVariant, handleExportPass],
+    [exportData, resolvedExportButtonVariant, handleExportPass],
   );
 
   const sectionTitle =
@@ -1166,16 +1172,29 @@ const AllocatedBudget = ({
   const budgetTable = (
     <div className="flex flex-col gap-4 rounded-md">
       <AgTable
-        containerClassName={tableContainerClassName}
+        containerClassName={[
+          standardTableStyle
+            ? "meeting-reports-table book-meetings-table"
+            : "",
+          tableContainerClassName,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        useMeetingTableCard={!standardTableStyle}
+        standardToolbarStyle={standardTableStyle}
+        compactToolbar={standardTableStyle}
         tableTitle={tableCardHeader ? sectionTitle : undefined}
         titleRightContent={tableCardHeader ? headerSummary : undefined}
-        titleDivider={tableCardHeader}
+        titleDivider={tableCardHeader || standardTableStyle}
         toolbarDateControls={dateControls}
+        centerToolbarDates={centerToolbarDates}
         toolbarActions={toolbarButtons}
         exportAction={exportControls}
+        exportButtonVariant={resolvedExportButtonVariant}
         showDateControls={false}
         search
-        searchAlignment={searchAlignment}
+        searchAlignment={resolvedSearchAlignment}
+        rowHeight={standardTableStyle ? 46 : 50}
         data={filteredRows}
         columns={tableColumns}
         tableRef={agGridRef}
@@ -1218,7 +1237,7 @@ const AllocatedBudget = ({
                 loading
                 showTableControls={false}
                 hideTitle
-                searchAlignment={searchAlignment}
+                searchAlignment={resolvedSearchAlignment}
                 tableHeight={350}
               />
             </div>
@@ -1268,6 +1287,9 @@ const AllocatedBudget = ({
             : []
         }
         summaryChipVariant="budget"
+        className={standardTableStyle ? "standard-widget-table" : ""}
+        flushBody={standardTableStyle}
+        titleClassName={standardTableStyle ? "!text-title" : ""}
         border
       >
         {budgetTable}

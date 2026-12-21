@@ -306,10 +306,23 @@ const selectedFiscalYearPaidUnitsData = useMemo(
     plotOptions: {
       bar: {
         horizontal: false,
-        borderRadius: 4,
+        borderRadius: 5,
+        borderRadiusApplication: "end",
         columnWidth: "40%",
         dataLabels: {
           position: "top",
+        },
+      },
+    },
+    states: {
+      hover: {
+        filter: {
+          type: "none",
+        },
+      },
+      active: {
+        filter: {
+          type: "none",
         },
       },
     },
@@ -319,9 +332,13 @@ const selectedFiscalYearPaidUnitsData = useMemo(
         val === null || Number(val) === 0 ? "" : inrFormat(val),
       style: {
         fontSize: "12px",
+        fontWeight: 600,
         colors: ["#000"],
       },
-      offsetY: -24,
+      offsetY: -20,
+    },
+    fill: {
+      opacity: 1,
     },
     xaxis: {
       categories: selectedFiscalYearMonths,
@@ -340,13 +357,26 @@ const selectedFiscalYearPaidUnitsData = useMemo(
       tickAmount: rentTickAmount,
       labels: {
         formatter: (val) => `${Math.round(val / 100000)}`,
+        minWidth: 25,
+        maxWidth: 35,
+        style: {
+          fontFamily: "Poppins-Regular, Arial, sans-serif",
+          fontSize: "11px",
+        },
       },
       title: {
         text: "Amount in INR (Lakhs)",
       },
     },
     legend: {
+      show: true,
       position: "top",
+      labels: {
+        colors: ["#4B4B4B"],
+      },
+      markers: {
+        fillColors: ["#9DD9B8"],
+      },
     },
     // tooltip: {
     //   y: {
@@ -546,7 +576,7 @@ const unpaidText =
     `;
   },
 },
-    colors: ["#54C4A7"],
+    colors: ["#9DD9B8"],
     noData: {
       text: "No data available",
       align: "center",
@@ -575,7 +605,32 @@ const unpaidText =
         <WidgetSection
           title="LANDLORD MONTHLY RENT"
           titleLabel={selectedFiscalYear}
-          TitleAmount={`INR ${inrFormat(totalRent)}`}
+          TitleAmountTotal={`INR ${inrFormat(totalRent)}`}
+          summaryChipVariant="ticket"
+          titleClassName="!text-title"
+          borderColor="#e5ebf3"
+          bodyBorderColor="#e5ebf3"
+          headerStyle={{
+            boxSizing: "border-box",
+            width: "calc(100% + 24px)",
+            minHeight: "66px",
+            marginLeft: "-12px",
+            marginRight: "-12px",
+            padding: "0 24px",
+            border: 0,
+            borderBottom: "1px solid #e5ebf3",
+            borderRadius: 0,
+            background: "#fff",
+          }}
+          bodyStyle={{ border: 0, borderTop: 0, borderRadius: 0 }}
+          containerStyle={{
+            boxSizing: "border-box",
+            padding: "12px",
+            border: "1px solid #e5e7eb",
+            borderRadius: "16px",
+            background: "#fff",
+            boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+          }}
           border
         >
           <BarGraph

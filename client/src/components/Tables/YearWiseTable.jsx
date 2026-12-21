@@ -23,7 +23,10 @@ const YearWiseTable = ({
   formatTime = true,
   formatDate = true,
   tableHeight,
+  gridHeight,
+  autoHeight = false,
   tableTitle,
+  exportFileName,
   buttonTitle,
   buttonIcon,
   buttonDisabled,
@@ -105,6 +108,7 @@ const YearWiseTable = ({
   searchAlignment = "right",
   titleDivider = false,
   removePageFrame = false,
+  standardTableStyle = false,
 }) => {
   const agGridRef = useRef(null);
   const [exportTable, setExportTable] = useState(false);
@@ -368,7 +372,7 @@ const YearWiseTable = ({
   const handleExportPass = () => {
     if (agGridRef.current?.api) {
       agGridRef.current.api.exportDataAsCsv({
-        fileName: `${tableTitle || "data"}.csv`,
+        fileName: `${exportFileName || tableTitle || "data"}.csv`,
         allColumns: exportAllColumns,
         processCellCallback: (params) => {
           const field = params?.column?.getColDef?.()?.field || "";
@@ -451,6 +455,7 @@ const YearWiseTable = ({
   ) : null;
   const bookRoomAction = onBookRoom ? (
     <Button
+      data-meeting-booking-action
       variant="contained"
       startIcon={<Add />}
       onClick={onBookRoom}
@@ -676,7 +681,7 @@ const YearWiseTable = ({
           ) : undefined;
 
   return (
-    <div className={`flex flex-col gap-4 meeting-table-card ${removePageFrame ? "meeting-table-card--page-frame-removed" : ""} ${titleDivider ? "meeting-table-card--title-divider" : ""} ${containerClassName}`}>
+    <div className={`flex flex-col gap-4 meeting-table-card ${removePageFrame || standardTableStyle ? "meeting-table-card--page-frame-removed" : ""} ${titleDivider ? "meeting-table-card--title-divider" : ""} ${standardTableStyle ? "meeting-reports-table book-meetings-table" : ""} ${containerClassName}`}>
       {/* Header */}
 {tableTitle && (
         <div
@@ -711,6 +716,7 @@ const YearWiseTable = ({
             onToolbarTabChange={onToolbarTabChange}
             bookRoomAction={bookRoomAction}
             compactToolbar={compactToolbar}
+            standardToolbarStyle={standardTableStyle}
             rowHeight={rowHeight}
             exportAction={exportControls}
             titleRightContent={titleRightContent}
@@ -728,6 +734,8 @@ const YearWiseTable = ({
             checkAll={checkAll}
             tableTitle={tableTitle}
             tableHeight={tableHeight || 300}
+            gridHeight={gridHeight}
+            autoHeight={autoHeight}
             columns={formattedColumns}
             data={finalTableData}
             hideFilter={hideFilter}

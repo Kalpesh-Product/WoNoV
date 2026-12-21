@@ -72,6 +72,7 @@ const HrCommonDocuments = () => {
     <div>
       <PageFrame>
         <YearWiseTable
+          useMeetingTableCard={false}
           loading={isLoading}
           compactToolbar
           dateColumn={"uploadedDate"}

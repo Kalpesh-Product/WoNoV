@@ -1,28 +1,35 @@
 import React, { useState } from "react";
-import AgTable from "../../components/AgTable";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CircularProgress, TextField } from "@mui/material";
+import { MenuItem, TextField } from "@mui/material";
 import { toast } from "sonner";
-import { MdOutlineRateReview, MdOutlineRemoveRedEye } from "react-icons/md";
+import { MdInfoOutline, MdMeetingRoom, MdOutlineRemoveRedEye, MdPeopleOutline, MdPlace } from "react-icons/md";
 import DetalisFormatted from "../../components/DetalisFormatted";
 import PrimaryButton from "../../components/PrimaryButton";
 import { Controller, useForm } from "react-hook-form";
 import MuiModal from "../../components/MuiModal";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
+import { FormSection } from "../../components/Forms/FormLayout";
 import { queryClient } from "../../main";
 import useAuth from "../../hooks/useAuth";
 import CustomRating from "../../components/CustomRating";
-import humanTime from "../../utils/humanTime";
-import humanDateFormat from "../../utils/humanDateForamt";
-import humanDate from "../../utils/humanDateForamt";
 import { formatMeetingDateRange } from "../../utils/formatMeetingDateRange";
-import PageFrame from "../../components/Pages/PageFrame";
+import { getMeetingDisplayStatus } from "../../utils/meetingStatus";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
+
+const MEETING_FILTERS = [
+  { label: "All", value: "all" },
+  { label: "Upcoming", value: "upcoming" },
+  { label: "Ongoing", value: "ongoing" },
+  { label: "Completed", value: "completed" },
+  { label: "Cancel", value: "cancel" },
+];
 
 const MeetingRoomCredits = ({ pageTitle }) => {
   const [selectedMeeting, setSelectedMeeting] = useState(null);
   const [openModal, setOpenModal] = useState(false);
   const [detailsModal, setDetailsModal] = useState(false);
+  const [meetingFilter, setMeetingFilter] = useState("all");
   const { auth } = useAuth();
   const axios = useAxiosPrivate();
   const { data: myMeetings = [], isPending: isMyMeetingsPending } = useQuery({
@@ -83,8 +90,23 @@ const MeetingRoomCredits = ({ pageTitle }) => {
     setDetailsModal(true);
   };
 
+  const matchesMeetingFilter = (meeting) => {
+    if (meetingFilter === "all") return true;
+    const status = getMeetingDisplayStatus(meeting).trim().toLowerCase();
+    if (meetingFilter === "cancel") return status === "cancelled";
+    if (meetingFilter === "ongoing") return status === "ongoing" || status === "extended";
+    return status === meetingFilter;
+  };
+
   const myMeetingsColumn = [
-    { field: "srNo", headerName: "Sr No", sort: "desc" },
+    {
+      field: "srNo",
+      headerName: "Sr No",
+      width: 90,
+      sortable: false,
+      valueGetter: (params) =>
+        Number.isInteger(params.node?.rowIndex) ? params.node.rowIndex + 1 : "",
+    },
     { field: "agenda", headerName: "Agenda", flex: 1 },
     { field: "date", headerName: "Date" },
     { field: "roomName", headerName: "Room Name" },
@@ -95,47 +117,51 @@ const MeetingRoomCredits = ({ pageTitle }) => {
     {
       field: "actions",
       headerName: "Actions",
+      pinned: "right",
+      lockPinned: true,
       cellRenderer: (params) => {
-        const rawReview = params.data?.reviews;
-
-        const meetingReviews = Array.isArray(rawReview)
-          ? rawReview
-          : rawReview
-            ? [rawReview]
-            : [];
-
         return (
-          <div className="p-2 flex items-center gap-2">
-            {/* {meetingReviews.length > 0 ? (
-              "Review added"
-            ) : (
-              <span
-                onClick={() => handleAddReview(params.data)}
-                className="cursor-pointer"
-              >
-                <MdOutlineRateReview size={20} />
-              </span>
-            )} */}
-            <span
-              className="text-subtitle cursor-pointer"
-              onClick={() => handleViewDetails(params.data)}
-            >
-              <MdOutlineRemoveRedEye />
-            </span>
-          </div>
+          <button
+            type="button"
+            aria-label="View meeting details"
+            className="p-2 text-subtitle cursor-pointer"
+            onClick={() => handleViewDetails(params.data)}
+          >
+            <MdOutlineRemoveRedEye />
+          </button>
         );
       },
     },
   ];
   return (
     <>
-    <PageFrame>
       <YearWiseTable
+        containerClassName="meeting-reports-table book-meetings-table"
         loading={isMyMeetingsPending}
         dateColumn={"date"}
         tableTitle={"My Meetings"}
+        titleDivider
+        searchAlignment="left"
+        toolbarActions={
+          <TextField
+            select
+            size="small"
+            label="Select Filter"
+            value={meetingFilter}
+            onChange={(event) => setMeetingFilter(event.target.value)}
+            sx={{ minWidth: 205, backgroundColor: "#fff" }}
+          >
+            {MEETING_FILTERS.map((filter) => (
+              <MenuItem key={filter.value} value={filter.value}>
+                {filter.label}
+              </MenuItem>
+            ))}
+          </TextField>
+        }
+        exportData
+        exportButtonVariant="light"
         data={[
-          ...myMeetings.map((meeting, index) => {
+          ...myMeetings.filter(matchesMeetingFilter).map((meeting, index) => {
             const bookedByName =
               typeof meeting.bookedBy === "string" &&
               meeting.bookedBy !== "Unknown"
@@ -164,9 +190,9 @@ const MeetingRoomCredits = ({ pageTitle }) => {
               receptionist: meeting.receptionist || "Unknown",
               reviews: meeting.reviews,
               location: meeting.location ? `${meeting.location?.unitNo}` : "N/A",
-              buildingName: meeting.location.building.buildingName,
+              buildingName: meeting.location?.building?.buildingName || "N/A",
               participants:
-                meeting.participants
+                (meeting.participants || [])
                   .map((p) =>
                     p.employeeName
                       ? p.employeeName
@@ -181,7 +207,6 @@ const MeetingRoomCredits = ({ pageTitle }) => {
         columns={myMeetingsColumn}
         search
       />
-    </PageFrame>
 
       <MuiModal
         open={openModal}
@@ -232,13 +257,19 @@ const MeetingRoomCredits = ({ pageTitle }) => {
           />
         </form>
       </MuiModal>
-      <MuiModal
-        open={detailsModal}
+      <CommonManageModal
+        open={detailsModal && Boolean(selectedMeeting)}
         onClose={() => setDetailsModal(false)}
-        title={"Meeting Details"}
+        title="Meeting Details"
+        mode="view"
+        headerIcon={MdMeetingRoom}
+        sectionIcon={MdMeetingRoom}
+        viewWidthClass="w-[min(94vw,680px)]"
+        viewHeightClass="h-auto"
+        viewContentClassName="ticket-view-modal-content"
       >
         {selectedMeeting ? (
-          <div className="w-full grid grid-cols-1 md:grid-cols-1 gap-4">
+          <div className="flex w-full flex-col gap-4">
             {/* <DetalisFormatted
               title="Agenda"
               detail={selectedMeeting?.agenda || "N/A"}
@@ -255,10 +286,10 @@ const MeetingRoomCredits = ({ pageTitle }) => {
               title="Location"
               detail={selectedMeeting?.location || "N/A"}
             /> */}
-            <div className="font-bold">Basic Info</div>
+            <FormSection title="Basic Info" icon={MdInfoOutline} fullWidth bodyClassName="!grid !grid-cols-1 !gap-2 !p-4">
             <DetalisFormatted
               title="Title"
-              detail={selectedMeeting?.title || "Title"}
+              detail={selectedMeeting?.title || selectedMeeting?.agenda || "N/A"}
             />
             <DetalisFormatted
               title="Agenda"
@@ -322,8 +353,8 @@ const MeetingRoomCredits = ({ pageTitle }) => {
                             detail={humanTime(selectedMeeting?.extendTime)}
                           />
                         )} */}
-            <br />
-            <div className="font-bold">People Involved</div>
+            </FormSection>
+            <FormSection title="People Involved" icon={MdPeopleOutline} fullWidth bodyClassName="!grid !grid-cols-1 !gap-2 !p-4">
             {/* <div className="col-span-1 ">
                           <DetalisFormatted
                             title={"Participants"}
@@ -359,16 +390,15 @@ const MeetingRoomCredits = ({ pageTitle }) => {
             />
             <DetalisFormatted
               title="Receptionist"
-              // detail={selectedMeeting.receptionist}
-              detail={`N/A`}
+              detail={selectedMeeting.receptionist || "N/A"}
             />
             <DetalisFormatted
               title="Department"
-              detail={selectedMeeting.department || "Top Management"}
+              detail={selectedMeeting.department || "N/A"}
             />
 
-            <br />
-            <div className="font-bold">Venue Details</div>
+            </FormSection>
+            <FormSection title="Venue Details" icon={MdPlace} fullWidth bodyClassName="!grid !grid-cols-1 !gap-2 !p-4">
             {/* <DetalisFormatted
                           title={"Room Name"}
                           detail={selectedMeeting?.roomName}
@@ -379,7 +409,7 @@ const MeetingRoomCredits = ({ pageTitle }) => {
             <DetalisFormatted title="Room" detail={selectedMeeting.roomName} />
             <DetalisFormatted
               title="Location"
-              detail={`${selectedMeeting.location}`}
+              detail={selectedMeeting.location || "N/A"}
             />
             <DetalisFormatted
               title="Building"
@@ -394,11 +424,10 @@ const MeetingRoomCredits = ({ pageTitle }) => {
                           title={"Department"}
                           detail={selectedMeeting?.department}
                         /> */}
+            </FormSection>
           </div>
-        ) : (
-          <CircularProgress />
-        )}
-      </MuiModal>
+        ) : null}
+      </CommonManageModal>
     </>
   );
 };

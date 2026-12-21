@@ -125,7 +125,7 @@ const WorkationInvoiceActions = ({ row, onView, onEdit }) => (
 
 const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
   const location = useLocation();
-  const isSalesMixBagRevenue = location.pathname.includes("/sales-dashboard/mix-bag/revenue/");
+  const isSalesMixBagRevenue = location.pathname.includes("/mix-bag/revenue/");
   const axios = useAxiosPrivate();
   const [viewRow, setViewRow] = useState(null);
   const [editRow, setEditRow] = useState(null);

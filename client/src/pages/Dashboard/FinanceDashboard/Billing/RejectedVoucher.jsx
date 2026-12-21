@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Chip } from "@mui/material";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { MdOutlineDescription, MdOutlineRemoveRedEye, MdOutlineCancel } from "react-icons/md";
 import { useQuery } from "@tanstack/react-query";
-import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../../components/Forms/FormLayout";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
-import PageFrame from "../../../../components/Pages/PageFrame";
+import WidgetSection from "../../../../components/WidgetSection";
+import SummaryCards from "../../../../components/SummaryCards";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { inrFormat } from "../../../../utils/currencyFormat";
@@ -14,6 +16,10 @@ const RejectedVoucher = () => {
   const axios = useAxiosPrivate();
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedBudget, setSelectedBudget] = useState(null);
+  const [selectedMonthCount, setSelectedMonthCount] = useState(0);
+  const handleDateFilterChange = useCallback(({ filteredData }) => {
+    setSelectedMonthCount(filteredData.length);
+  }, []);
 
   const { data: rejectedVouchers = [], isPending: isRejectedLoading } = useQuery({
     queryKey: ["rejectedVouchers"],
@@ -110,10 +116,11 @@ const RejectedVoucher = () => {
     },
   ];
 
-  const tableData = rejectedVouchers.map((item, index) => ({
-    ...item,
-    srNo: item.srNo,
-    srno: index + 1,
+  const tableData = rejectedVouchers.map((item) => {
+    const { srNo: voucherSerial, ...budgetFields } = item;
+    return {
+    ...budgetFields,
+    voucherSrNo: voucherSerial || "-",
     department: item.department?.name,
     unitName: item.unit?.unitName || "-",
     unitNo: item.unit?.unitNo || "-",
@@ -123,7 +130,6 @@ const RejectedVoucher = () => {
     dueDateRaw: item?.dueDate || null,
     projectedAmount: inrFormat(item.projectedAmount),
     status: item?.status || "Rejected",
-    voucherSrNo: item.srNo || "-",
       expanseName: item.expanseName || "-",
       expanseType: item.expanseType || "-",
 
@@ -172,36 +178,79 @@ const RejectedVoucher = () => {
       invoiceDate: item.invoice?.date ? humanDate(item.invoice.date) : "-",
       voucherName: item.voucher?.name || "-",
       voucherLink: item.voucher?.link || "-",
-  }));
+  };});
 
   return (
-    <div>
-      <PageFrame>
+    <div className="flex flex-col gap-8">
+      <SummaryCards
+        columns={2}
+        cards={[
+          {
+            id: "total-rejected-vouchers",
+            label: "Total Rejected Voucher",
+            value: rejectedVouchers.length,
+            subtitle: "All rejected vouchers",
+            icon: MdOutlineDescription,
+            color: "#1E3D73",
+            iconBackground: "#eaf0ff",
+          },
+          {
+            id: "rejected-vouchers-month",
+            label: "Rejected Voucher",
+            value: selectedMonthCount,
+            subtitle: "Selected month",
+            icon: MdOutlineCancel,
+            color: "#1E3D73",
+            iconBackground: "#eaf0ff",
+          },
+        ]}
+      />
+      <WidgetSection
+        title="Reject Voucher"
+        titleClassName="!text-title"
+        className="standard-widget-table standard-widget-table--center-dates"
+        border
+        flushBody
+      >
         <YearWiseTable
-          dateColumn={"dueDateRaw"}
-          search={true}
-          tableTitle={"Rejected Voucher"}
+          dateColumn="dueDateRaw"
+          onDateFilterChange={handleDateFilterChange}
+          search
           data={tableData}
           columns={columns}
           loading={isRejectedLoading}
           exportData
+          exportFileName="Rejected Voucher"
+          standardTableStyle
+          compactToolbar
+          searchAlignment="left"
+          exportButtonVariant="light"
+          rowHeight={46}
+          containerClassName="rejected-voucher-table"
         />
-      </PageFrame>
+      </WidgetSection>
 
-      <MuiModal
+      <CommonManageModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={"Rejected Voucher Details"}
+        mode="view"
+        headerIcon={MdOutlineDescription}
+        viewWidthClass="w-[min(94vw,620px)]"
+        viewHeightClass="h-auto max-h-[90vh]"
       >
         {selectedBudget && (
-           <div className="flex flex-col gap-4">
-              <span className="text-subtitle font-pmedium text-primary my-0.5 uppercase">
-                 Rejected Voucher
-                </span>
+          <FormSection
+            title="Rejected Voucher"
+            icon={MdOutlineDescription}
+            fullWidth
+            bodyClassName="!block !p-4"
+          >
+           <div className="flex flex-col gap-2">
               {/* <DetalisFormatted title="Sr No" detail={selectedBudget.srNo} /> */}
               <DetalisFormatted
                 title="Sr No"
-                detail={selectedBudget.srNo}
+                detail={selectedBudget.voucherSrNo}
               />
               <DetalisFormatted
                 title="Expense Name"
@@ -338,8 +387,9 @@ const RejectedVoucher = () => {
               />
               <DetalisFormatted title="Due Date" detail={selectedBudget.dueDate || "-"} />
             </div>
+          </FormSection>
         )}
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

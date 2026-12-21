@@ -1,19 +1,19 @@
 import { useFinanceNavigate as useNavigate } from "../financeDashboard1";
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import AgTable from "../../../../components/AgTable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
+import { Add } from "@mui/icons-material";
 import { TextField } from "@mui/material";
 import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
-import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
 import { Controller, useForm } from "react-hook-form";
 import PageFrame from "../../../../components/Pages/PageFrame";
-import PrimaryButton from "../../../../components/PrimaryButton";
 import { toast } from "sonner";
 import { isAlphanumeric, noOnlyWhitespace } from "../../../../utils/validators";
 import { HiPencilSquare } from "react-icons/hi2";
-import { MdDeleteForever, MdOutlineRestore } from "react-icons/md";
+import { MdClose, MdDeleteForever, MdOutlineBusinessCenter, MdOutlineRestore, MdSave } from "react-icons/md";
 import useAuth from "../../../../hooks/useAuth";
 import ConfirmationModal from "../../../../components/ConfirmationModal";
 
@@ -47,6 +47,18 @@ const LandlordAgreements = () => {
     setOpenModal(false);
     setEditingLandlord(null);
     reset({ name: "" });
+  };
+
+  const openAddModal = () => {
+    setEditingLandlord(null);
+    reset({ name: "" });
+    setOpenModal(true);
+  };
+
+  const openEditModal = (landlord) => {
+    setEditingLandlord(landlord);
+    reset({ name: landlord.name });
+    setOpenModal(true);
   };
 
   const { data: landlordData = [], isLoading } = useQuery({
@@ -206,11 +218,13 @@ const LandlordAgreements = () => {
       field: "actions",
       headerName: "Actions",
       width: 150,
+      headerClass: "book-meetings-actions-header",
+      cellClass: "book-meetings-actions-cell",
       sortable: false,
       filter: false,
       cellRenderer: ({ data }) =>
         data.isDeleted ? (
-          <div className="flex h-full items-center gap-2">
+          <div className="flex h-full items-center justify-center gap-1">
             <button
               type="button"
               title="Restore landlord"
@@ -233,16 +247,12 @@ const LandlordAgreements = () => {
             </button>
           </div>
         ) : (
-          <div className="flex h-full items-center gap-2">
+          <div className="flex h-full items-center justify-center gap-1">
             <button
               type="button"
               title="Edit landlord"
               aria-label="Edit landlord"
-              onClick={() => {
-                setEditingLandlord(data);
-                reset({ name: data.name });
-                setOpenModal(true);
-              }}
+              onClick={() => openEditModal(data)}
               className="flex h-8 w-8 items-center justify-center text-black hover:text-primary"
             >
               <HiPencilSquare size={24} />
@@ -315,26 +325,48 @@ const LandlordAgreements = () => {
 
   return (
     <div className="p-4 space-y-4">
-      <PageFrame>
+      <PageFrame className="!border-0 !p-0">
 
         {!isLoading ? (
           <AgTable
             buttonTitle="Add New Landlord"
-            handleClick={() => { setEditingLandlord(null); reset({ name: "" }); setOpenModal(true); }}
+            buttonIcon={Add}
+            handleClick={openAddModal}
             columns={columns}
             data={tableData}
             tableTitle="Landlord Agreements"
             tableHeight={400}
-            hideFilter
             search
+            exportData
+            standardToolbarStyle
+            compactToolbar
+            rowHeight={46}
+            titleDivider
+            searchAlignment="left"
+            exportButtonVariant="light"
+            containerClassName="meeting-reports-table book-meetings-table"
           />
         ) : (
           <FinanceLoadingSkeleton variant="table" />
         )}
       </PageFrame>
 
-      <MuiModal title={editingLandlord ? "Edit Landlord" : "Add New Landlord"} open={openModal} onClose={closeModal}>
-        <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4">
+      <CommonManageModal
+        title={editingLandlord ? "Edit Landlord" : "Add New Landlord"}
+        open={openModal}
+        onClose={closeModal}
+        mode="edit"
+        headerIcon={MdOutlineBusinessCenter}
+        sectionIcon={MdOutlineBusinessCenter}
+        formSectionTitle="Landlord Details"
+        formId="landlord-agreement-landlord-form"
+        submitLabel={editingLandlord ? "Save Changes" : "Add Landlord"}
+        submitIcon={editingLandlord ? MdSave : Add}
+        submitLoading={isCreating || isUpdating}
+        submitDisabled={isCreating || isUpdating}
+        onReset={() => reset({ name: editingLandlord?.name || "" })}
+      >
+        <form id="landlord-agreement-landlord-form" onSubmit={handleSubmit(onSubmit)} className="shared-form">
           <Controller
             name="name"
             control={control}
@@ -356,14 +388,8 @@ const LandlordAgreements = () => {
               />
             )}
           />
-          <PrimaryButton
-            type="submit"
-            title={editingLandlord ? "Save Changes" : "Create"}
-            isLoading={isCreating || isUpdating}
-            disabled={isCreating || isUpdating}
-          />
         </form>
-      </MuiModal>
+      </CommonManageModal>
 
       <ConfirmationModal
         open={Boolean(confirmationAction)}
@@ -372,6 +398,8 @@ const LandlordAgreements = () => {
         confirmText="Yes"
         cancelText="No"
         isLoading={isManaging}
+        confirmIcon={confirmationAction?.type === "restore" ? MdOutlineRestore : MdDeleteForever}
+        cancelIcon={MdClose}
         onClose={() => setConfirmationAction(null)}
         onConfirm={confirmLandlordAction}
       />

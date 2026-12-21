@@ -1,6 +1,6 @@
-import { Tabs } from "@mui/material";
 import { useEffect } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { motion } from "motion/react";
 
 const HrCommonLayout = () => {
   const location = useLocation();
@@ -23,59 +23,35 @@ const HrCommonLayout = () => {
     }
   }, [location, navigate]);
 
-  // Determine active tab
-  const activeTab = tabs.findIndex((tab) =>
-    location.pathname.includes(tab.path)
-  );
-
   return (
-    <div className="flex h-[68vh] overflow-y-auto gap-4 p-2 px-0">
-      {/* Sidebar Tabs */}
-      <Tabs
-        value={activeTab}
-        orientation="vertical"
-        TabIndicatorProps={{ style: { display: "none" } }}
-        sx={{
-          width: "250px",
-          backgroundColor: "white",
-          borderRadius: 2,
-          border: "1px solid #d1d5db",
-          "& .MuiTab-root": {
-            textTransform: "none",
-            fontWeight: "medium",
-            padding: "12px 16px",
-            borderBottom: "1px solid #d1d5db",
-            alignItems: "start",
-            justifyContent: "flex-start",
-            width: "100%",
-          },
-          "& .Mui-selected": {
-            backgroundColor: "#1E3D73",
-            color: "white",
-          },
-        }}
-      >
-        {tabs.map((tab, index) => (
+    <div className="flex min-h-0 flex-col gap-4 lg:min-h-[68vh] lg:flex-row">
+      <nav aria-label="HR sections" className="w-full shrink-0 self-stretch rounded-2xl border border-[#dbe4f0] bg-white p-2 shadow-[0_3px_10px_rgba(30,61,115,0.09)] lg:w-[250px]">
+        {tabs.map((tab) => (
           <NavLink
-            key={index}
+            key={tab.path}
             to={tab.path}
-            style={({ isActive }) => ({
-              textDecoration: "none",
-              color: isActive ? "white" : "#1E3D73",
-              width: "100%",
-              padding: "12px 16px",
-              display: "block",
-              backgroundColor: isActive ? "#1E3D73" : "white",
-              borderRadius: "4px",
-            })}
+            end
+            className={({ isActive }) =>
+              `relative block rounded-xl px-4 py-3 text-[16px] font-medium transition-colors ${isActive ? "text-white" : "text-[#1E3D73] hover:bg-[#f1f5fb]"}`
+            }
           >
-            {tab.label}
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <motion.span
+                    layoutId="profileHrActivePill"
+                    transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-0 rounded-xl bg-[#1E3D73]"
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
+              </>
+            )}
           </NavLink>
         ))}
-      </Tabs>
+      </nav>
 
-      {/* Content Section */}
-      <div className="flex-1 p-4 rounded-md shadow-md overflow-y-auto">
+      <div className="min-w-0 flex-1">
         <Outlet />
       </div>
     </div>

@@ -1,6 +1,8 @@
 import DetalisFormatted from "./DetalisFormatted";
 import { inrFormat } from "../utils/currencyFormat";
 import humanDate from "../utils/humanDateForamt";
+import { FormSection } from "./Forms/FormLayout";
+import { MdPayments, MdReceiptLong } from "react-icons/md";
 
 const DetailSection = ({ title }) => (
   <div className="font-bold text-lg pt-4 first:pt-0">{title}</div>
@@ -15,11 +17,8 @@ const FileDetail = ({ file, label = "View File" }) => {
   ) : "-";
 };
 
-const DayPassPaymentDetails = ({ revenue, showFinanceDetails = true }) => (
+const PaymentFields = ({ revenue, showFinanceDetails }) => (
   <>
-      {/* Payment Details */}
-      <DetailSection title="Payment Details" />
-
       <DetalisFormatted
         title="Desk Amount"
         detail={`INR ${inrFormat(revenue.deskAmount ?? (Number(revenue.taxable || 0) + Number(revenue.discount || 0)))}`}
@@ -70,11 +69,11 @@ const DayPassPaymentDetails = ({ revenue, showFinanceDetails = true }) => (
         detail={revenue.paymentVerification || "N/A"}
       />
 
-      {showFinanceDetails && (
-        <>
-      {/* Finance Invoice Details */}
-      <DetailSection title="Finance Invoice Details" />
+  </>
+);
 
+const FinanceFields = ({ revenue }) => (
+  <>
       <DetalisFormatted
         title="Invoice Uploaded At"
         detail={
@@ -93,9 +92,41 @@ const DayPassPaymentDetails = ({ revenue, showFinanceDetails = true }) => (
         title="Finance Status"
         detail={revenue.financeStatus || "Pending"}
       />
-        </>
-      )}
   </>
 );
+
+const DayPassPaymentDetails = ({ revenue, showFinanceDetails = true, showHeading = true, sectioned = false }) => {
+  if (sectioned) {
+    return (
+      <>
+        <FormSection title="Payment Details" icon={MdPayments} fullWidth bodyClassName="!block !p-4">
+          <div className="flex flex-col gap-2">
+            <PaymentFields revenue={revenue} showFinanceDetails={showFinanceDetails} />
+          </div>
+        </FormSection>
+        {showFinanceDetails && (
+          <FormSection title="Finance Invoice Details" icon={MdReceiptLong} fullWidth bodyClassName="!block !p-4">
+            <div className="flex flex-col gap-2">
+              <FinanceFields revenue={revenue} />
+            </div>
+          </FormSection>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <>
+      {showHeading && <DetailSection title="Payment Details" />}
+      <PaymentFields revenue={revenue} showFinanceDetails={showFinanceDetails} />
+      {showFinanceDetails && (
+        <>
+          <DetailSection title="Finance Invoice Details" />
+          <FinanceFields revenue={revenue} />
+        </>
+      )}
+    </>
+  );
+};
 
 export default DayPassPaymentDetails;

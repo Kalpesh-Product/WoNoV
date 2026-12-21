@@ -1,15 +1,18 @@
 import { useFinanceNavigate as useNavigate } from "../financeDashboard1";
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import { Chip } from "@mui/material";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { Chip, MenuItem, TextField } from "@mui/material";
+import { CancelOutlined, CheckCircleOutline, DescriptionOutlined } from "@mui/icons-material";
+import { MdOutlineDescription, MdOutlineRemoveRedEye } from "react-icons/md";
 import { toast } from "sonner";
 
 import DetalisFormatted from "../../../../components/DetalisFormatted";
 import PaidAmountHistory from "../../../../components/PaidAmountHistory";
-import MuiModal from "../../../../components/MuiModal";
-import PageFrame from "../../../../components/Pages/PageFrame";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../../components/Forms/FormLayout";
+import WidgetSection from "../../../../components/WidgetSection";
+import SummaryCards from "../../../../components/SummaryCards";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
@@ -20,7 +23,22 @@ import getUserName from "../../../../utils/getUserName";
 import { queryClient } from "../../../../main";
 
 const TECH_DEPARTMENT_ID = "6798ba9de469e809084e2494";
+const EMPTY_BUDGET_HISTORY = [];
 const getBudgetHistoryRowId = ({ data }) => String(data._id);
+const refreshDepartmentInvoiceBudget = (budgetIds) => {
+  const ids = new Set(budgetIds.map(String));
+  queryClient.setQueryData(["departmentInvoiceBudgets"], (current) =>
+    Array.isArray(current)
+      ? current.map((budget) =>
+          ids.has(String(budget._id)) ? { ...budget, status: "Pending" } : budget,
+        )
+      : current,
+  );
+  queryClient.invalidateQueries({
+    queryKey: ["departmentInvoiceBudgets"],
+    refetchType: "all",
+  });
+};
 
 const isTechDepartmentUser = (user) =>
   (Array.isArray(user?.departments) ? user.departments : []).some(
@@ -44,11 +62,16 @@ const BudgetHistory = () => {
   const { auth } = useAuth();
   const navigate = useNavigate();
   const [viewDetails, setViewDetails] = useState(null);
+  const [selectedStatus, setSelectedStatus] = useState("All");
+  const [selectedMonthRows, setSelectedMonthRows] = useState([]);
+  const handleDateFilterChange = useCallback(({ filteredData }) => {
+    setSelectedMonthRows(filteredData);
+  }, []);
   const canUseBulkBudgetActions = isTechDepartmentUser(auth?.user);
   const pendingApprovalsPath =
     "/app/dashboard/finance-dashboard/billing/budget-request/pending-approvals-budget";
 
-  const { data: budgetHistory = [], isPending: isBudgetLoading } = useQuery({
+  const { data: budgetHistory = EMPTY_BUDGET_HISTORY, isPending: isBudgetLoading } = useQuery({
     queryKey: ["budgetHistory"],
     queryFn: async () => {
       try {
@@ -71,8 +94,9 @@ const BudgetHistory = () => {
         );
         return response.data;
       },
-      onSuccess: (data) => {
+      onSuccess: (data, budgetId) => {
         toast.success(data.message || "Budget returned to pending approvals");
+        refreshDepartmentInvoiceBudget([budgetId]);
         queryClient.invalidateQueries({ queryKey: ["budgetHistory"] });
         queryClient.invalidateQueries({ queryKey: ["pendingApprovalsBudget"] });
         queryClient.invalidateQueries({ queryKey: ["allBudgets"] });
@@ -109,6 +133,7 @@ const BudgetHistory = () => {
     },
     onSuccess: (_, selectedRows) => {
       toast.success(`${selectedRows.length} budget(s) returned to pending`);
+      refreshDepartmentInvoiceBudget(selectedRows.map((row) => row._id));
       queryClient.invalidateQueries({ queryKey: ["budgetHistory"] });
       queryClient.invalidateQueries({ queryKey: ["pendingApprovalsBudget"] });
       queryClient.invalidateQueries({ queryKey: ["allBudgets"] });
@@ -187,16 +212,16 @@ const BudgetHistory = () => {
       field: "actions",
       headerName: "Actions",
       pinned: "right",
-      width: canUseBulkBudgetActions ? 110 : 90,
+      width: canUseBulkBudgetActions ? 140 : 100,
       cellRenderer: (params) => {
         const isApproved =
           String(params.data?.status || "").toLowerCase() === "approved";
 
         return (
-          <div className="flex h-full items-center gap-2">
+          <div className="flex h-full w-full items-center justify-center gap-3 px-2">
             <button
               type="button"
-              className="text-subtitle text-primary cursor-pointer"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-subtitle text-primary hover:bg-[#eef3fb]"
               title="View budget details"
               aria-label="View budget details"
               onClick={() =>
@@ -215,6 +240,7 @@ const BudgetHistory = () => {
             {canUseBulkBudgetActions && isApproved && (
               <ThreeDotMenu
                 rowId={params.data?._id}
+                buttonSx={{ width: 36, height: 36, color: "#1E3D73" }}
                 menuItems={[
                   {
                     label: isUnapprovePending ? "Returning..." : "Unapprove",
@@ -230,9 +256,28 @@ const BudgetHistory = () => {
         );
       },
     },
-  ];
+  ].map((column) => ({
+    ...column,
+    minWidth: {
+      srNo: 90,
+      expanseName: 210,
+      expanseType: 170,
+      paymentType: 160,
+      projectedAmount: 190,
+      actualAmount: 190,
+      gstRateDisplay: 110,
+      invoiceAmountDisplay: 190,
+      addOnsSummary: 200,
+      financeAmount: 180,
+      remainingAmount: 190,
+      dueDate: 150,
+      status: 155,
+      actions: canUseBulkBudgetActions ? 140 : 100,
+    }[column.field] || 160,
+    tooltipField: column.field === "actions" ? undefined : column.field,
+  }));
 
-  const tableData = budgetHistory
+  const tableData = useMemo(() => budgetHistory
     .filter((item) => {
       const hasBudgetShape =
         item?.expanseName || item?.expanseType || item?.projectedAmount;
@@ -256,13 +301,15 @@ const BudgetHistory = () => {
       );
     })
     .map((item) => {
+      const { srNo: budgetSerial, ...budgetFields } = item;
       const invoice = item?.invoice || {};
       const unit = item?.unit || {};
       const projectedAmountRaw = Number(item?.projectedAmount || 0);
       const financeAmountRaw = Number(item?.financeAmount || 0);
 
       return {
-        ...item,
+        ...budgetFields,
+        budgetSrNo: budgetSerial || "-",
         department: item?.department?.name || item?.department || "-",
         unitName: unit?.unitName || "-",
         unitNo: unit?.unitNo || "-",
@@ -288,7 +335,14 @@ const BudgetHistory = () => {
         status: item?.status || "-",
         isPaid: item?.status === "Approved" ? "Paid" : "Unpaid",
       };
-    });
+    }), [budgetHistory]);
+
+  const statusCounts = selectedMonthRows.reduce((counts, row) => {
+    counts.total += 1;
+    const status = String(row.status || "").trim().toLowerCase();
+    if (status === "approved" || status === "rejected") counts[status] += 1;
+    return counts;
+  }, { total: 0, approved: 0, rejected: 0 });
 
   const invoiceFiles = viewDetails
     ? (viewDetails?.invoices?.length
@@ -327,16 +381,81 @@ const BudgetHistory = () => {
   );
 
   return (
-    <PageFrame>
+    <div className="flex flex-col gap-8">
+      <SummaryCards
+        columns={3}
+        cards={[
+          {
+            id: "budget-history-total",
+            label: "Total Budget",
+            value: statusCounts.total,
+            subtitle: "Selected month",
+            icon: DescriptionOutlined,
+            color: "#1E3D73",
+            iconBackground: "#eaf0ff",
+          },
+          {
+            id: "budget-history-rejected",
+            label: "Rejected Budget",
+            value: statusCounts.rejected,
+            subtitle: "Selected month",
+            icon: CancelOutlined,
+            color: "#1E3D73",
+            iconBackground: "#eaf0ff",
+          },
+          {
+            id: "budget-history-approved",
+            label: "Approved Budget",
+            value: statusCounts.approved,
+            subtitle: "Selected month",
+            icon: CheckCircleOutline,
+            color: "#1E3D73",
+            iconBackground: "#eaf0ff",
+          },
+        ]}
+      />
+      <WidgetSection
+        title="Budget History"
+        titleClassName="!text-title"
+        className="standard-widget-table standard-widget-table--center-dates"
+        border
+        flushBody
+      >
       <YearWiseTable
         data={tableData}
+        tableDataFilter={(row) =>
+          selectedStatus === "All" ||
+          String(row.status || "").trim().toLowerCase() === selectedStatus.toLowerCase()
+        }
+        onDateFilterChange={handleDateFilterChange}
         columns={columns}
         dateColumn="dueDateRaw"
+        preserveCurrentMonthRange
         search
-        tableTitle="Budget History"
         tableHeight={450}
-        isLoading={isBudgetLoading}
+        loading={isBudgetLoading}
         exportData
+        exportFileName="Budget History"
+        standardTableStyle
+        compactToolbar
+        searchAlignment="left"
+        exportButtonVariant="light"
+        rowHeight={46}
+        toolbarActions={
+          <TextField
+            select
+            size="small"
+            label="Status Filter"
+            value={selectedStatus}
+            onChange={(event) => setSelectedStatus(event.target.value)}
+            className="table-toolbar-filter-select shrink-0"
+            sx={{ width: 170, backgroundColor: "#fff" }}
+          >
+            {["All", "Rejected", "Approved"].map((status) => (
+              <MenuItem key={status} value={status}>{status}</MenuItem>
+            ))}
+          </TextField>
+        }
         checkbox={canUseBulkBudgetActions}
         checkAll={canUseBulkBudgetActions}
         getRowId={getBudgetHistoryRowId}
@@ -357,18 +476,26 @@ const BudgetHistory = () => {
           unapproveSelectedBudgets(selectedRows);
         }}
       />
+      </WidgetSection>
 
       {viewDetails && (
-        <MuiModal
+        <CommonManageModal
           open={Boolean(viewDetails)}
           onClose={() => setViewDetails(null)}
-          title={
-            <span className="text-subtitle font-pmedium text-primary my-4 uppercase">
-              Department-Invoice Approval Budget Summary
-            </span>
-          }
+          title="Budget History Details"
+          mode="view"
+          headerIcon={MdOutlineDescription}
+          viewWidthClass="w-[min(94vw,620px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
+          viewContentClassName="ticket-view-modal-content"
         >
-          <div className="space-y-3">
+          <FormSection
+            title="Department-Invoice Approval Budget Summary"
+            icon={MdOutlineDescription}
+            fullWidth
+            bodyClassName="!block !p-4"
+          >
+          <div className="flex flex-col gap-2">
             <BudgetViewDetail title="Sr No" detail={viewDetails.srNo} />
             <BudgetViewDetail
               title="Department"
@@ -487,9 +614,10 @@ const BudgetHistory = () => {
               detail={viewDetails.approvalLevel || "\u2014"}
             />
           </div>
-        </MuiModal>
+          </FormSection>
+        </CommonManageModal>
       )}
-    </PageFrame>
+    </div>
   );
 };
 

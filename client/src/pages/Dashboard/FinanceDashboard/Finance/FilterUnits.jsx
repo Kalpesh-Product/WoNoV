@@ -1,12 +1,35 @@
 import { useFinanceNavigate as useNavigate } from "../financeDashboard1";
 import React, { useEffect, useMemo, useRef } from "react";
 import {
-  FormControl,
-  InputLabel,
-  Select,
+  InputAdornment,
   MenuItem,
   Skeleton,
+  TextField,
 } from "@mui/material";
+import { MdLocationOn, MdApartment, MdArrowForward } from "react-icons/md";
+
+const selectSx = {
+  "& .booking-field-icon, & .MuiSelect-icon": {
+    color: "#64748b",
+    transition: "color 150ms ease",
+  },
+  "& .MuiOutlinedInput-root": {
+    minHeight: 42,
+    borderRadius: "10px",
+    backgroundColor: "#fff",
+    boxShadow: "0 1px 3px rgba(15, 23, 42, 0.06)",
+    "& fieldset": { borderColor: "#cbd5e1" },
+    "&:hover fieldset": { borderColor: "#0A2472" },
+    "&.Mui-focused fieldset": { borderColor: "#0A2472" },
+  },
+  "& .MuiInputLabel-root.Mui-focused": { color: "#0A2472" },
+  "& .MuiOutlinedInput-root.Mui-focused .booking-field-icon, & .MuiOutlinedInput-root.Mui-focused .MuiSelect-icon": {
+    color: "#0A2472",
+  },
+  "&.booking-select-active .MuiInputLabel-root, &.booking-select-active .booking-field-icon, &.booking-select-active .MuiSelect-icon": {
+    color: "#0A2472",
+  },
+};
 import PrimaryButton from "../../../../components/PrimaryButton";
 import { Controller, useForm } from "react-hook-form";
 import { useLocation } from "react-router-dom";
@@ -119,95 +142,114 @@ const CheckAvailability = ({ landlord }) => {
   };
 
   return (
-    <div className="border-default border-borderGray p-4 rounded-md text-center">
-      <h2 className="font-pregular text-title text-primary mt-20 mb-10">
+    <section className="rounded-2xl border border-[#e3e9f1] bg-white px-5 py-6 text-center shadow-[0_6px_20px_rgba(15,23,42,0.06)] sm:px-8">
+      <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-[#0A2472] text-white shadow-md shadow-[#0A2472]/20">
+        <MdLocationOn size={23} aria-hidden="true" />
+      </div>
+      <h2 className="font-pregular text-title text-primary">
         Select Location
       </h2>
+      <p className="mt-1 text-sm text-slate-500">
+        Choose a location and unit to view landlord payments.
+      </p>
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="flex flex-col items-center"
+        className="mx-auto mt-5 flex max-w-5xl flex-col items-center"
       >
-        <div className="flex justify-center gap-4 mb-10 px-20 w-full">
+        <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
           {/* Location Dropdown */}
-          <FormControl className="w-1/2">
-            <InputLabel>Select Building</InputLabel>
-            <Controller
-              name="location"
-              control={control}
-              render={({ field }) => (
-                <Select {...field} label="Select Location">
-                  <MenuItem value="" disabled>
-                    Select Building
+          <Controller
+            name="location"
+            control={control}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                label="Select Location"
+                fullWidth
+                select
+                size="small"
+                className={field.value ? "booking-select-active" : ""}
+                sx={selectSx}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <MdLocationOn className="booking-field-icon" size={18} />
+                    </InputAdornment>
+                  ),
+                }}
+              >
+                <MenuItem value="" disabled>
+                  Select Location
+                </MenuItem>
+                {locationsLoading ? (
+                  <MenuItem disabled>
+                    <Skeleton variant="text" width={100} />
                   </MenuItem>
-                  {locationsLoading ? (
-                    <MenuItem disabled>
-                      <Skeleton variant="text" width={100} />
+                ) : locationsError ? (
+                  <MenuItem disabled>Error fetching units</MenuItem>
+                ) : (
+                  uniqueBuildings.map(([id, name]) => (
+                    <MenuItem key={id} value={name}>
+                      {name}
                     </MenuItem>
-                  ) : locationsError ? (
-                    <MenuItem disabled>Error fetching units</MenuItem>
-                  ) : (
-                    uniqueBuildings.map(([id, name]) => (
-                      <MenuItem key={id} value={name}>
-                        {name}
-                      </MenuItem>
-                    ))
-                  )}
-                </Select>
-              )}
-            />
-          </FormControl>
+                  ))
+                )}
+              </TextField>
+            )}
+          />
 
-          {/* Meeting Room Dropdown */}
-          <FormControl className="w-1/2">
-            <InputLabel>Select Unit</InputLabel>
-            <Controller
-              name="floor"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  {...field}
-                  label="Select Unit"
-                  disabled={!selectedLocation}
-                  value={field.value}
-                  onChange={(event) => field.onChange(event.target.value)}
-                >
-                  <MenuItem value="">Select Unit</MenuItem>
-
-                  {/* {units.map((unit) =>
-                    unit.building.buildingName === selectedLocation ? (
-                      <MenuItem key={unit._id} value={unit.unitNo}>
-                        {unit.unitNo}
-                      </MenuItem>
-                    ) : (
-                      <></>
-                    )
-                  )} */}
-
-                  {filteredUnits
-                    .filter(
-                      (unit) =>
-                        unit.building &&
-                        unit.building.buildingName === selectedLocation
-                    )
-                    .map((unit) => (
-                      <MenuItem key={unit._id} value={unit.unitNo}>
-                        {unit.unitNo}
-                      </MenuItem>
-                    ))}
-                </Select>
-              )}
-            />
-          </FormControl>
+          {/* Unit Dropdown */}
+          <Controller
+            name="floor"
+            control={control}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                label="Select Unit"
+                fullWidth
+                select
+                size="small"
+                className={field.value ? "booking-select-active" : ""}
+                sx={selectSx}
+                disabled={!selectedLocation}
+                onChange={(event) => field.onChange(event.target.value)}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <MdApartment className="booking-field-icon" size={18} />
+                    </InputAdornment>
+                  ),
+                }}
+              >
+                <MenuItem value="" disabled>
+                  Select Unit
+                </MenuItem>
+                {filteredUnits
+                  .filter(
+                    (unit) =>
+                      unit.building &&
+                      unit.building.buildingName === selectedLocation
+                  )
+                  .map((unit) => (
+                    <MenuItem key={unit._id} value={unit.unitNo}>
+                      {unit.unitNo}
+                    </MenuItem>
+                  ))}
+              </TextField>
+            )}
+          />
         </div>
 
         <PrimaryButton
           title="Next"
           type="submit"
+          icon={MdArrowForward}
+          iconPosition="end"
           fontSize="text-content"
-          externalStyles="w-48 mb-20"
+          externalStyles="mt-5 w-40 !bg-primary"
         />
       </form>
-    </div>
+    </section>
   );
 };
 

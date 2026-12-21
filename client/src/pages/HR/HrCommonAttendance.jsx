@@ -52,7 +52,13 @@ const HrCommonAttendance = () => {
   });
 
   const attendanceColumns = [
-    { field: "srNo", headerName: "Sr No", width: 100 },
+    {
+      field: "srNo",
+      headerName: "Sr No",
+      width: 90,
+      sortable: false,
+      valueGetter: (params) => params.data?.srNo ?? "",
+    },
     {
       field: "date",
       headerName: "Date",
@@ -116,9 +122,17 @@ const HrCommonAttendance = () => {
     <div className="flex flex-col gap-8">
       <div>
         <YearWiseTable
+            containerClassName="meeting-reports-table book-meetings-table profile-hr-attendance-table"
+            useMeetingTableCard={false}
+            gridHeight={480}
             loading={isLoading}
-            compactToolbar
-            tableTitle={`Attendance Table`}
+            tableTitle="Attendance Table"
+            titleDivider
+            searchAlignment="left"
+            clientPagination
+            paginationPageSize={25}
+            exportData
+            exportButtonVariant="light"
             dateColumn={"date"}
             columns={attendanceColumns}
             buttonTitle={"Correction Request"}
@@ -133,9 +147,7 @@ const HrCommonAttendance = () => {
               });
               setOpenModal(true);
             }}
-            data={
-              attendance.length > 0
-                ? attendance.map((record, index) => ({
+            data={attendance.map((record, index) => ({
                     id: index + 1,
                     date: record?.inTime ? record?.inTime : "N/A",
                     inTime: record?.inTime ? humanTime(record.inTime) : "N/A",
@@ -151,19 +163,7 @@ const HrCommonAttendance = () => {
                       record?.inTime && record?.outTime
                         ? formatDuration(record.inTime, record.outTime)
                         : "N/A",
-                  }))
-                : [
-                    {
-                      id: 1,
-                      date: "No Data",
-                      inTime: "-",
-                      outTime: "-",
-                      workHours: "-",
-                      breakHours: "-",
-                      totalHours: "-",
-                    },
-                  ]
-            }
+                  }))}
           />
       </div>
 

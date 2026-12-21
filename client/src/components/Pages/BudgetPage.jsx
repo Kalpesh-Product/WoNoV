@@ -839,10 +839,10 @@ const BudgetPage = () => {
       markers: {
         fillColors: [
           // Actual marker
-          hiddenBudgetSeries.actual ? "#E1F5EF" : "#54C4A7",
+          hiddenBudgetSeries.actual ? "#E1F5EF" : "#9DD9B8",
 
           // Projected marker
-          hiddenBudgetSeries.projected ? "#E2E2E2" : "#C4C4C4",
+          hiddenBudgetSeries.projected ? "#E2E2E2" : "#8C8C8C",
         ],
       },
     },

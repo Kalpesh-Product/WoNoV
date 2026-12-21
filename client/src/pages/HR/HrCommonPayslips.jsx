@@ -84,6 +84,7 @@ const HrCommonPayslips = () => {
     <div className="flex flex-col gap-8">
       <div>
         <YearWiseTable
+          useMeetingTableCard={false}
           compactToolbar
           search={true}
           tableHeight={300}

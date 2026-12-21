@@ -1,13 +1,18 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import PrimaryButton from "../../../../components/PrimaryButton";
 import { useNavigate } from "react-router-dom";
 import AgTable from "../../../../components/AgTable";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { MdOutlineDescription, MdOutlineRemoveRedEye } from "react-icons/md";
+import { CheckCircleOutline, DescriptionOutlined } from "@mui/icons-material";
 import { TextField, IconButton, Chip } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../../components/Forms/FormLayout";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
+import SummaryCards from "../../../../components/SummaryCards";
+import WidgetSection from "../../../../components/WidgetSection";
 import { toast } from "sonner";
 import { useForm, Controller } from "react-hook-form";
 import { inrFormat } from "../../../../utils/currencyFormat";
@@ -15,7 +20,6 @@ import { LuImageUp } from "react-icons/lu";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import humanDate from "../../../../utils/humanDateForamt";
 
 const VoucherCreation = () => {
@@ -24,16 +28,22 @@ const VoucherCreation = () => {
   const [viewModal, setViewModal] = useState(false);
   const [viewDetails, setViewDetails] = useState(null);
   const [viewAddVoucherModal, setViewVoucherModal] = useState(false);
+  const [selectedMonthCount, setSelectedMonthCount] = useState(0);
+  const handleDateFilterChange = useCallback(({ filteredData }) => {
+    setSelectedMonthCount(filteredData.length);
+  }, []);
 
   const { data: voucherData = [], isPending: isVoucherPending } = useQuery({
-    queryKey: ["voucherData"],
+    queryKey: ["voucherHistory"],
     queryFn: async () => {
       const response = await axios.get("/api/budget/company-budget");
-      return Array.isArray(response.data.allBudgets)
-        ? response.data.allBudgets
+      const budgets = response.data.allBudgets;
+      return Array.isArray(budgets)
+        ? budgets.filter((budget) =>
+            String(budget.status || "").trim().toLowerCase() === "approved" &&
+            Boolean(budget.finance?.voucher?.name || budget.finance?.voucher?.link),
+          )
         : [];
-      // const response = await axios.get("/api/budget/approved-budgets");
-      // return response.data.allBudgets;
     },
   });
 
@@ -115,67 +125,111 @@ const VoucherCreation = () => {
     },
   ];
 
+  const historyRows = useMemo(() => voucherData.map((item) => {
+    const { srNo: voucherSerial, ...budgetFields } = item;
+    const finance = item.finance || {};
+    const particulars = Array.isArray(finance.particulars) ? finance.particulars : [];
+    return {
+      ...budgetFields,
+      voucherSrNo: voucherSerial || "-",
+      voucherName: finance.voucher?.name || "-",
+      voucherLink: finance.voucher?.link || "-",
+      financeVoucherLink: finance.voucher?.link || "-",
+      modeOfPayment: finance.modeOfPayment || "-",
+      advanceAmount: finance.advanceAmount ?? 0,
+      financeParticularSummary: particulars.length
+        ? particulars.map((particular) =>
+            `${particular.particularName || "-"}: INR ${inrFormat(particular.particularAmount || 0)}`,
+          ).join(", ")
+        : "-",
+      totalAmount: particulars.reduce(
+        (sum, entry) => sum + Number(entry?.particularAmount || 0), 0,
+      ),
+      chequeNo: finance.chequeNo || "-",
+      chequeDate: finance.chequeDate
+        ? dayjs(finance.chequeDate).format("DD MMM YYYY")
+        : "-",
+      approvedAt: finance.approvedAt || "-",
+      approvalDateRaw: finance.approvedAt || item.updatedAt || item.dueDate,
+      expectedDateInvoice: humanDate(finance.expectedDateInvoice) || "-",
+      financeParticulars: particulars,
+    };
+  }), [voucherData]);
+
   return (
-    <div className="flex flex-col gap-4">
-      <PageFrame>
+    <div className="flex flex-col gap-8">
+      <SummaryCards
+        columns={2}
+        cards={[
+          {
+            id: "total-approved-vouchers",
+            label: "Total Approved Voucher",
+            value: voucherData.length,
+            subtitle: "All approved vouchers",
+            icon: DescriptionOutlined,
+            color: "#1E3D73",
+            iconBackground: "#eaf0ff",
+          },
+          {
+            id: "approved-vouchers-month",
+            label: "Approved Voucher",
+            value: selectedMonthCount,
+            subtitle: "Selected month",
+            icon: CheckCircleOutline,
+            color: "#1E3D73",
+            iconBackground: "#eaf0ff",
+          },
+        ]}
+      />
+      <WidgetSection
+        title="Voucher History"
+        titleClassName="!text-title"
+        className="standard-widget-table standard-widget-table--center-dates"
+        border
+        flushBody
+      >
         <YearWiseTable
           loading={isVoucherPending}
-          data={(voucherData || []).map((item, index) => ({
-            ...item,
-          
-            voucherName: item.finance?.voucher?.name || "-",
-            voucherLink: item.finance?.voucher?.link || "-",
-            financeVoucherLink: item.finance?.voucher?.link || "-",
-            modeOfPayment: item.finance?.modeOfPayment || "-",
-            advanceAmount: item.finance?.advanceAmount ?? "-",
-             financeParticularSummary:
-              Array.isArray(item.finance?.particulars) && item.finance.particulars.length > 0
-                ? item.finance.particulars
-                    .map((p) => `${p.particularName || "-"}: INR ${inrFormat(p.particularAmount || 0)}`)  
-              .join(", ")
-                : "-",
-             totalAmount: Array.isArray(item.finance?.particulars)
-              ? item.finance.particulars.reduce(
-                  (sum, entry) => sum + Number(entry?.particularAmount || 0),
-                  0,
-                )
-              : 0,
-            chequeNo: item.finance?.chequeNo || "-",
-            chequeDate: item.finance?.chequeDate
-              ? dayjs(item.finance.chequeDate).format("DD MMM YYYY")
-              : "-",
-            approvedAt: item.finance?.approvedAt || "-",
-            expectedDateInvoice: humanDate(item.finance?.expectedDateInvoice) || "-",
-            financeParticulars: Array.isArray(item.finance?.particulars)
-              ? item.finance.particulars
-              : [],
-          }))}
-          dateColumn={"approvedAt"}
+          data={historyRows}
+          dateColumn="approvalDateRaw"
+          onDateFilterChange={handleDateFilterChange}
           columns={invoiceCreationColumns}
           search
-          tableTitle={"Voucher History"}
           tableHeight={450}
           handleClick={() => {
             setViewVoucherModal(true);
           }}
-          isLoading={isVoucherPending}
           exportData
+          exportFileName="Voucher History"
+          standardTableStyle
+          compactToolbar
+          searchAlignment="left"
+          exportButtonVariant="light"
+          rowHeight={46}
+          containerClassName="voucher-history-table"
         />
-      </PageFrame>
+      </WidgetSection>
 
       {viewModal && viewDetails && (
-        <MuiModal
+        <CommonManageModal
           open={viewModal}
           onClose={() => {
             setViewModal(false);
             setViewDetails(null);
           }}
           title="Voucher Finance Details"
+          mode="view"
+          headerIcon={MdOutlineDescription}
+          viewWidthClass="w-[min(94vw,620px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
         >
-          <div className="space-y-3">
-            <span className="text-subtitle font-pmedium text-primary my-0.5 uppercase">
-                 Voucher History Finance Details
-            </span>
+          <FormSection
+            title="Voucher History Finance Details"
+            icon={MdOutlineDescription}
+            fullWidth
+            bodyClassName="!block !p-4"
+          >
+          <div className="flex flex-col gap-2">
 
              {(() => {
               const particulars = Array.isArray(viewDetails.financeParticulars)
@@ -238,7 +292,7 @@ const VoucherCreation = () => {
             {/* <DetalisFormatted title="Amount" detail={viewDetails.amount} /> */}
              <DetalisFormatted
                   title="Advance Amount"
-                  detail={`INR ${inrFormat(viewDetails.finance.advanceAmount || 0)}`}
+                  detail={`INR ${inrFormat(viewDetails.finance?.advanceAmount || 0)}`}
                 />
             <DetalisFormatted
               title="Expected Invoice Date"
@@ -275,7 +329,8 @@ const VoucherCreation = () => {
               );
             })()}
           </div>
-        </MuiModal>
+          </FormSection>
+        </CommonManageModal>
       )}
 
 

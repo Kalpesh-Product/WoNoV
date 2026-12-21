@@ -48,14 +48,14 @@ const CommonManageModal = ({ open, onClose, onReset, showCancelButton = false, c
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1E3D73] text-white shadow-md">
               <HeaderIcon aria-hidden="true" size={20} />
             </div>
-            <h2 className={`${mode === "view" ? "visitor-modal-title" : ""} whitespace-nowrap text-[1.5rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]`}>
+            <h2 className={`${mode === "view" ? "visitor-modal-title" : ""} min-w-0 flex-1 break-words text-[1.5rem] font-pmedium uppercase leading-[1.5] text-[#1E3D73]`}>
               {modalTitle}
             </h2>
             <button
               type="button"
               aria-label="Close details"
               onClick={onClose}
-              className="ml-auto rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
+              className="ml-auto shrink-0 rounded-md p-1 text-[#7b8794] transition-colors duration-150 hover:bg-[#fee2e2] hover:text-[#dc2626]"
             >
               <MdOutlineClose size={19} />
             </button>
@@ -82,16 +82,18 @@ const CommonManageModal = ({ open, onClose, onReset, showCancelButton = false, c
               </FormSection>
             ) : children}
           </div>
-          {mode === "edit" && onReset && (
-            <footer className={`flex shrink-0 items-center justify-between gap-4 border-t border-[#cbd5e1] bg-white ${footerAlignWithContent ? "mx-4 px-0" : "px-4"} py-3`}>
-              <button
-                type="button"
-                onClick={onReset}
-                className="inline-flex items-center gap-2 rounded-md border border-[#1E3D73] px-4 py-2 text-sm text-[#1E3D73] transition-colors hover:bg-[#eff6ff]"
-              >
-                <MdOutlineReplay size={18} />
-                Reset
-              </button>
+          {mode === "edit" && (onReset || formId) && (
+            <footer className={`flex shrink-0 items-center ${onReset ? "justify-between" : "justify-end"} gap-4 border-t border-[#cbd5e1] bg-white ${footerAlignWithContent ? "mx-4 px-0" : "px-4"} py-3`}>
+              {onReset && (
+                <button
+                  type="button"
+                  onClick={onReset}
+                  className="inline-flex items-center gap-2 rounded-md border border-[#1E3D73] px-4 py-2 text-sm text-[#1E3D73] transition-colors hover:bg-[#eff6ff]"
+                >
+                  <MdOutlineReplay size={18} />
+                  Reset
+                </button>
+              )}
               <div className="flex items-center gap-3">
                 {showCancelButton && (
                   <button

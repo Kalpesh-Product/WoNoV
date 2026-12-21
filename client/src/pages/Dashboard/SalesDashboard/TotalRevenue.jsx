@@ -124,7 +124,7 @@ const TotalRevenue = () => {
   const financeEntity = entityMatch?.[1] || null;
   const isDtcFinance = (financeEntity === "dtc" || financeEntity === "dempo");
   const isSalesMixBagTotalRevenue =
-    /^\/app\/dashboard\/sales-dashboard\/mix-bag\/revenue\/total-revenue\/?$/i.test(
+    /^\/app\/dashboard\/(?:sales-dashboard|finance-dashboard1?)(?:\/(?:mustaro|dempo|stc|dtc))?\/mix-bag\/revenue\/total-revenue\/?$/i.test(
       location.pathname,
     );
   const [selectedYear, setSelectedYear] = useState("2025-26");

@@ -1,13 +1,16 @@
-import { useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
-import { Chip } from "@mui/material";
-import MuiModal from "../../../../components/MuiModal";
+import { MdOutlineDescription, MdOutlineRemoveRedEye } from "react-icons/md";
+import { CancelOutlined, CheckCircleOutline, DescriptionOutlined, HourglassEmptyOutlined } from "@mui/icons-material";
+import { Chip, MenuItem, TextField } from "@mui/material";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../../components/Forms/FormLayout";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
 import { inrFormat } from "../../../../utils/currencyFormat";
-import PageFrame from "../../../../components/Pages/PageFrame";
+import WidgetSection from "../../../../components/WidgetSection";
+import SummaryCards from "../../../../components/SummaryCards";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import StatusChip from "../../../../components/StatusChip";
@@ -25,9 +28,14 @@ const DepartmentInvoiceBudget = () => {
 
   const [viewModal, setViewModal] = useState(false);
   const [viewDetails, setViewDetails] = useState(null);
+  const [selectedStatus, setSelectedStatus] = useState("All");
+  const [monthRows, setMonthRows] = useState([]);
+  const handleDateFilterChange = useCallback(({ filteredData }) => {
+    setMonthRows(filteredData);
+  }, []);
 
   const { data: hrFinance = [], isPending: isHrLoading } = useQuery({
-    queryKey: ["allBudgets"],
+    queryKey: ["departmentInvoiceBudgets"],
     queryFn: async () => {
       try {
         const response = await axios.get(`/api/budget/company-budget`);
@@ -77,7 +85,7 @@ const DepartmentInvoiceBudget = () => {
         const styleMap = {
           approved: { backgroundColor: "#DCFCE7", color: "#166534" },
           pending: { backgroundColor: "#FEF3C7", color: "#92400E" },
-         // rejected: { backgroundColor: "#FEE2E2", color: "#991B1B" },
+          rejected: { backgroundColor: "#FEE2E2", color: "#991B1B" },
         };
 
         const chipStyle = styleMap[normalizedStatus] || {
@@ -123,10 +131,28 @@ const DepartmentInvoiceBudget = () => {
         </div>
       ),
     },
-  ];
+  ].map((column) => ({
+    ...column,
+    minWidth: {
+      srNo: 90,
+      department: 160,
+      expanseName: 200,
+      expanseType: 170,
+      projectedAmount: 190,
+      actualAmount: 180,
+      gstRate: 105,
+      invoiceAmount: 185,
+      addOnsSummary: 190,
+      dueDate: 145,
+      status: 155,
+      actions: 100,
+    }[column.field] || 150,
+    tooltipField: column.field === "actions" ? undefined : column.field,
+  }));
 
-   const mappedRows = (hrFinance || [])
+   const mappedRows = useMemo(() => (hrFinance || [])
     .map((item) => {
+    const { srNo: budgetSerial, ...budgetFields } = item;
     const invoice = item.invoice || {};
     const finance = item.finance || {};
     const unit = item.unit || {};
@@ -134,7 +160,8 @@ const DepartmentInvoiceBudget = () => {
     const departmentName = item.department?.name || "-";
 
     return {
-      ...item,
+      ...budgetFields,
+      budgetSrNo: budgetSerial || "-",
 
       id: item._id,
       expanseName: item.expanseName || "-",
@@ -178,7 +205,21 @@ const DepartmentInvoiceBudget = () => {
       unit: unit,
     };
    })
-    .filter((row) => ["Approved", "Pending"].includes(row.status));
+    .filter((row) => ["approved", "pending", "rejected"].includes(
+      String(row.status || "").trim().toLowerCase(),
+    )), [hrFinance]);
+
+  const statusCounts = monthRows.reduce((counts, row) => {
+    counts.all += 1;
+    counts[String(row.status).trim().toLowerCase()] += 1;
+    return counts;
+  }, { all: 0, pending: 0, rejected: 0, approved: 0 });
+  const statusCards = [
+    { id: "all", label: "Total Budget", value: statusCounts.all, icon: DescriptionOutlined },
+    { id: "pending", label: "Pending Budget", value: statusCounts.pending, icon: HourglassEmptyOutlined },
+    { id: "rejected", label: "Rejected Budget", value: statusCounts.rejected, icon: CancelOutlined },
+    { id: "approved", label: "Approved Budget", value: statusCounts.approved, icon: CheckCircleOutline },
+  ].map((card) => ({ ...card, subtitle: "Selected month", color: "#1E3D73", iconBackground: "#eaf0ff" }));
 
 
   const invoiceFiles = (viewDetails?.invoices?.length
@@ -212,36 +253,75 @@ const DepartmentInvoiceBudget = () => {
   ) : "-";
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageFrame>
+    <div className="flex flex-col gap-8">
+      <SummaryCards cards={statusCards} columns={4} />
+      <WidgetSection
+        title="Department-Invoice Budget"
+        titleClassName="!text-title"
+        className="standard-widget-table standard-widget-table--center-dates"
+        border
+        flushBody
+      >
         <YearWiseTable
           loading={isHrLoading}
           data={mappedRows}
+          tableDataFilter={(row) =>
+            selectedStatus === "All" ||
+            String(row.status || "").trim().toLowerCase() === selectedStatus.toLowerCase()
+          }
+          onDateFilterChange={handleDateFilterChange}
           dropdownColumns={["department"]}
           columns={invoiceCreationColumns}
           search
-          tableTitle="Department-Invoice Budget"
           dateColumn="dueDate"
           formatDate={true}
           tableHeight={450}
           exportData
+          exportFileName="Department-Invoice Budget"
+          standardTableStyle
+          compactToolbar
+          searchAlignment="left"
+          exportButtonVariant="light"
+          rowHeight={46}
+          toolbarActions={
+            <TextField
+              select
+              size="small"
+              label="Status Filter"
+              value={selectedStatus}
+              onChange={(event) => setSelectedStatus(event.target.value)}
+              className="table-toolbar-filter-select shrink-0"
+              sx={{ width: 170, backgroundColor: "#fff" }}
+            >
+              {["All", "Pending", "Rejected", "Approved"].map((status) => (
+                <MenuItem key={status} value={status}>{status}</MenuItem>
+              ))}
+            </TextField>
+          }
         />
-      </PageFrame>
+      </WidgetSection>
 
       {viewModal && viewDetails && (
-        <MuiModal
+        <CommonManageModal
           open={viewModal}
           onClose={() => {
             setViewModal(false);
             setViewDetails(null);
           }}
-           title={
-            <span className="text-subtitle font-pmedium text-primary my-4 uppercase">
-              Department-Invoice Budget Summary
-            </span>
-          }
+          title="Department-Invoice Budget Summary"
+          mode="view"
+          headerIcon={MdOutlineDescription}
+          viewWidthClass="w-[min(94vw,620px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
+          viewContentClassName="ticket-view-modal-content"
         >
-          <div className="space-y-3">
+          <FormSection
+            title="Department-Invoice Budget Summary"
+            icon={MdOutlineDescription}
+            fullWidth
+            bodyClassName="!block !p-4"
+          >
+          <div className="flex flex-col gap-2">
             <BudgetViewDetail title="Sr No" detail={viewDetails.srNo} />
             {/* <div className="font-bold">Department Invoice Budget Summary</div> */}
               {/* <span className="text-subtitle font-pmedium text-primary my-4 uppercase">
@@ -338,6 +418,9 @@ const DepartmentInvoiceBudget = () => {
             {viewDetails.status === "Approved" && (
               <BudgetViewDetail title="Approver Name" detail={viewDetails.approverName || viewDetails.requiredApprover || "\u2014"} />
             )}
+            {viewDetails.status === "Rejected" && (
+              <BudgetViewDetail title="Rejected By" detail={viewDetails.rejectedByName || "\u2014"} />
+            )}
             <BudgetViewDetail
               title="Paid Status"
               detail={viewDetails.isPaid || "Unpaid"}
@@ -350,7 +433,8 @@ const DepartmentInvoiceBudget = () => {
 
             {/* Finance details fields are intentionally commented out for Department-Invoice Budget popup. */}
           </div>
-        </MuiModal>
+          </FormSection>
+        </CommonManageModal>
       )}
     </div>
   );

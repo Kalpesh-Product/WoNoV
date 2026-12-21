@@ -36,6 +36,7 @@ const {
   updateCompanyKycEntryName,
   manageCompanyKycEntry,
   updateCompanyKycDocument,
+  deleteCompanyKycDocument,
   getCompanyKyc,
   getComplianceDocuments,
   uploadComplianceDocument,
@@ -161,6 +162,7 @@ router.patch(
   upload.single("kyc"),
   updateCompanyKycDocument,
 );
+router.delete("/kyc-document", deleteCompanyKycDocument);
 router.get("/get-kyc", getCompanyKyc);
 router.get("/get-compliance-documents", getComplianceDocuments);
 router.post(

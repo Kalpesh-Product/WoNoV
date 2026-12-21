@@ -7,8 +7,16 @@ import React, {
 } from "react";
 import WidgetSection from "../../../../components/WidgetSection";
 import BarGraph from "../../../../components/graphs/BarGraph";
-import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../../components/Forms/FormLayout";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
+import { IconButton } from "@mui/material";
+import { FileDownloadOutlined } from "@mui/icons-material";
+import {
+  MdOutlineDescription,
+  MdPayments,
+  MdEventNote,
+} from "react-icons/md";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { useQuery } from "@tanstack/react-query";
@@ -23,6 +31,19 @@ import { MdNavigateBefore, MdNavigateNext } from "react-icons/md";
 import StatusChip from "../../../../components/StatusChip";
 
 const fiscalYears = ["FY 2024-25", "FY 2025-26"];
+
+const PAYMENT_STATUS_FILTERS = [
+  { label: "All", value: "all" },
+  { label: "Pending", value: "pending" },
+  { label: "Approved", value: "approved" },
+];
+
+const getPaymentStatusFilter = (row) => {
+  const status = String(row?.status || "").trim().toLowerCase();
+  if (status === "approved") return "approved";
+  if (status === "pending") return "pending";
+  return "";
+};
 
 dayjs.extend(customParseFormat);
 
@@ -93,6 +114,7 @@ const StatutoryPayments = () => {
     getFiscalYearStart()
   );
   const [selectedMonthLabel, setSelectedMonthLabel] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const widgetTableWrapRef = useRef(null);
 
   const axios = useAxiosPrivate();
@@ -271,7 +293,8 @@ const StatutoryPayments = () => {
     plotOptions: {
       bar: {
         horizontal: false,
-        borderRadius: 4,
+        borderRadius: 5,
+        borderRadiusApplication: "end",
         columnWidth: "40%",
       },
     },
@@ -339,7 +362,7 @@ const StatutoryPayments = () => {
                 width:12px;
                 height:12px;
                 border-radius:50%;
-                background:#C4C4C4;
+                background:#8C8C8C;
                 display:inline-block;
                 flex-shrink:0;
               "></span>
@@ -356,7 +379,7 @@ const StatutoryPayments = () => {
                 width:12px;
                 height:12px;
                 border-radius:50%;
-                background:#54C4A7;
+                background:#9DD9B8;
                 display:inline-block;
                 flex-shrink:0;
               "></span>
@@ -372,7 +395,7 @@ const StatutoryPayments = () => {
       },
     },
 
-    colors: ["#54C4A7", "#C4C4C4"], // Green for paid, gray for projected/pending
+    colors: ["#9DD9B8", "#8C8C8C"], // Green for paid, gray for projected/pending
   };
   //--------------------------------------------------------TableData----------------------------------------------------//
   const kraColumn = [
@@ -410,16 +433,36 @@ const StatutoryPayments = () => {
     [statutoryRaw, selectedFiscalYearMonths],
   );
 
+  const filteredStatutoryRows = useMemo(() => {
+    if (statusFilter === "all") return selectedFiscalYearRows;
+    return selectedFiscalYearRows.filter(
+      (row) => getPaymentStatusFilter(row) === statusFilter,
+    );
+  }, [selectedFiscalYearRows, statusFilter]);
+
+  const initialStatutoryRange = useMemo(() => {
+    const dates = statutoryRaw
+      .map((row) => dayjs(row.dueDate))
+      .filter((date) => date.isValid())
+      .sort((a, b) => b.valueOf() - a.valueOf());
+    const base = dates[0] || dayjs();
+
+    return {
+      startDate: base.startOf("month").toDate(),
+      endDate: base.endOf("month").toDate(),
+    };
+  }, [statutoryRaw]);
+
   const formattedRows = useMemo(
     () =>
-      selectedFiscalYearRows.map((row, index) => ({
+      filteredStatutoryRows.map((row, index) => ({
         ...row,
         srNo: index + 1,
         projectedAmount: inrFormat(row.projectedAmount),
         actualAmount: inrFormat(row.actualAmount),
         dueDate: row.dueDate,
       })),
-    [selectedFiscalYearRows],
+    [filteredStatutoryRows],
   );
 
   const handleViewModal = (rowData) => {
@@ -579,7 +622,32 @@ const StatutoryPayments = () => {
       <WidgetSection
         border
         title={`Statutory Payments ${selectedFiscalYear}`}
-        TitleAmount={`INR ${inrFormat(selectedGraph.totalAmount)}`}
+        TitleAmountTotal={`INR ${inrFormat(selectedGraph.totalAmount)}`}
+        summaryChipVariant="ticket"
+        titleClassName="!text-title"
+        borderColor="#e5ebf3"
+        bodyBorderColor="#e5ebf3"
+        headerStyle={{
+          boxSizing: "border-box",
+          width: "calc(100% + 24px)",
+          minHeight: "66px",
+          marginLeft: "-12px",
+          marginRight: "-12px",
+          padding: "0 24px",
+          border: 0,
+          borderBottom: "1px solid #e5ebf3",
+          borderRadius: 0,
+          background: "#fff",
+        }}
+        bodyStyle={{ border: 0, borderTop: 0, borderRadius: 0 }}
+        containerStyle={{
+          boxSizing: "border-box",
+          padding: "12px",
+          border: "1px solid #e5e7eb",
+          borderRadius: "16px",
+          background: "#fff",
+          boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+        }}
       >
         <BarGraph data={selectedGraph.chartData} options={barGraphOptions} />
 
@@ -619,70 +687,122 @@ const StatutoryPayments = () => {
         <WidgetTable
           data={formattedRows}
           dateColumn={"dueDate"}
+          initialDateRange={initialStatutoryRange}
           totalKey="actualAmount"
           columns={kraColumn}
-          // tableTitle={`Statutory Payments ${selectedFiscalYear}`}
-          //  buttonTitle={canExport ? "Export" : undefined}
-           tableTitle={selectedStatutoryMonthTitle}
+          tableTitle={selectedStatutoryMonthTitle}
           totalText="INR"
-          buttonTitle={canExport ? "Export" : undefined}
           onMonthChange={handleMonthChange}
           handleSubmit={handleExport}
+          titleAmountOverride=""
+          titleAmountTotal={({ rangeTotal }) => `INR ${inrFormat(rangeTotal)}`}
+          summaryChipVariant="ticket"
+          titleClassName="!text-title"
+          toolbarTabs={PAYMENT_STATUS_FILTERS}
+          activeToolbarTab={statusFilter}
+          onToolbarTabChange={setStatusFilter}
+          exportAction={
+            <IconButton
+              aria-label="Export table"
+              title="Export"
+              onClick={handleExport}
+              disabled={!canExport}
+              sx={{
+                width: 36,
+                height: 36,
+                border: "1px solid #dfe6ef",
+                borderRadius: "12px",
+                bgcolor: "#fff",
+                color: "#0A2472",
+                boxShadow: "0 1px 3px rgba(15, 23, 42, 0.12)",
+                "&:hover": { bgcolor: "#f5f8ff" },
+              }}
+            >
+              <FileDownloadOutlined />
+            </IconButton>
+          }
+          standardTableStyle
+          searchAlignment="left"
+          exportButtonVariant="light"
         />
       </div>
 
       {viewDetails && (
-        <MuiModal
+        <CommonManageModal
           open={viewModalOpen}
           onClose={() => setViewModalOpen(false)}
           title="Statutory Payment Detail"
+          mode="view"
+          headerIcon={MdOutlineDescription}
+          viewWidthClass="w-[min(94vw,650px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
         >
-          <div className="space-y-3">
-            <div className="font-bold">General Information</div>
-            <DetalisFormatted
-              title="Expense Name"
-              detail={viewDetails.expanseName}
-            />
-            <DetalisFormatted
-              title="Expense Type"
-              detail={viewDetails.expanseType}
-            />
-            <DetalisFormatted
-              title="Department"
-              detail={viewDetails.department?.name || "-"}
-            />
-            <DetalisFormatted
-              title="Extra Budget"
-              detail={viewDetails.isExtraBudget ? "Yes" : "No"}
-            />
-            <DetalisFormatted
-              title="Payment Status"
-              detail={viewDetails.status}
-            />
-            <br />
-            <div className="font-bold">Financial Overview</div>
-            <DetalisFormatted
-              title="Projected Amount"
-              detail={`INR ${viewDetails.projectedAmount}`}
-            />
-            <DetalisFormatted
-              title="Actual Amount Paid"
-              detail={`INR ${viewDetails.actualAmount}`}
-            />
-            <br />
-            <div className="font-bold">Payment Timeline</div>
-            <DetalisFormatted
-              title="Due Date"
-              detail={
-                viewDetails.dueDate ? humanDate(viewDetails.dueDate) : "-"
-              }
-            />
-            {/* <DetalisFormatted
-              title="Payment Date"
-              detail={viewDetails.date ? humanDate(viewDetails.date) : "-"}
-            /> */}
+          <div className="flex w-full flex-col gap-4">
+            <FormSection
+              title="General Information"
+              icon={MdOutlineDescription}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
+                <DetalisFormatted
+                  title="Expense Name"
+                  detail={viewDetails.expanseName || "-"}
+                />
+                <DetalisFormatted
+                  title="Expense Type"
+                  detail={viewDetails.expanseType || "-"}
+                />
+                <DetalisFormatted
+                  title="Department"
+                  detail={viewDetails.department?.name || "-"}
+                />
+                <DetalisFormatted
+                  title="Extra Budget"
+                  detail={viewDetails.isExtraBudget ? "Yes" : "No"}
+                />
+                <DetalisFormatted
+                  title="Payment Status"
+                  detail={viewDetails.status || "-"}
+                />
+              </div>
+            </FormSection>
+
+            <FormSection
+              title="Financial Overview"
+              icon={MdPayments}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
+                <DetalisFormatted
+                  title="Projected Amount"
+                  detail={`INR ${viewDetails.projectedAmount}`}
+                />
+                <DetalisFormatted
+                  title="Actual Amount Paid"
+                  detail={`INR ${viewDetails.actualAmount}`}
+                />
+              </div>
+            </FormSection>
+
+            <FormSection
+              title="Payment Timeline"
+              icon={MdEventNote}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
+                <DetalisFormatted
+                  title="Due Date"
+                  detail={
+                    viewDetails.dueDate ? humanDate(viewDetails.dueDate) : "-"
+                  }
+                />
+              </div>
+            </FormSection>
           </div>
-        </MuiModal>
+        </CommonManageModal>
       )}
     </div>
   );

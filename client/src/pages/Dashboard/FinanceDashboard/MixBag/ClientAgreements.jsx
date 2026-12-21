@@ -4,17 +4,17 @@ import { useLocation } from "react-router-dom";
 import AgTable from "../../../../components/AgTable";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
+import { Add } from "@mui/icons-material";
 import { TextField } from "@mui/material";
 import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
 import PageFrame from "../../../../components/Pages/PageFrame";
-import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
 import { Controller, useForm } from "react-hook-form";
-import PrimaryButton from "../../../../components/PrimaryButton";
 import { queryClient } from "../../../../main";
 import { toast } from "sonner";
 import { isAlphanumeric, noOnlyWhitespace } from "../../../../utils/validators";
 import { HiPencilSquare } from "react-icons/hi2";
-import { MdDeleteForever, MdOutlineRestore } from "react-icons/md";
+import { MdClose, MdDeleteForever, MdOutlineBusinessCenter, MdOutlineRestore, MdSave } from "react-icons/md";
 import useAuth from "../../../../hooks/useAuth";
 import ConfirmationModal from "../../../../components/ConfirmationModal";
 
@@ -45,6 +45,18 @@ const ClientAgreements = () => {
     setOpenModal(false);
     setEditingClient(null);
     reset({ name: "" });
+  };
+
+  const openAddModal = () => {
+    setEditingClient(null);
+    reset({ name: "" });
+    setOpenModal(true);
+  };
+
+  const openEditModal = (client) => {
+    setEditingClient(client);
+    reset({ name: client.name });
+    setOpenModal(true);
   };
 
   const { data: clientsData = [], isPending: isClientsDataPending } = useQuery({
@@ -171,16 +183,16 @@ const ClientAgreements = () => {
 
   const confirmationContent = {
     delete: {
-      title: "Delete Client Agreement Entry",
+      title: "Delete Client Agreement",
       message: "Are you sure you want to delete this client agreement entry?",
     },
     "permanent-delete": {
-      title: "Permanently Delete Client Agreement Entry",
+      title: "Permanently Delete Client Agreement",
       message:
         "Are you sure you want to permanently delete this client agreement entry?",
     },
     restore: {
-      title: "Restore Client Agreement Entry",
+      title: "Restore Client Agreement",
       message: "Are you sure you want to restore this client agreement entry?",
     },
   }[confirmationAction?.type];
@@ -233,11 +245,13 @@ const ClientAgreements = () => {
       field: "actions",
       headerName: "Actions",
       width: 150,
+      headerClass: "book-meetings-actions-header",
+      cellClass: "book-meetings-actions-cell",
       sortable: false,
       filter: false,
       cellRenderer: ({ data }) =>
         data.isDeleted ? (
-          <div className="flex h-full items-center gap-2">
+          <div className="flex h-full items-center justify-center gap-1">
             <button
               type="button"
               title="Restore client agreement entry"
@@ -260,16 +274,12 @@ const ClientAgreements = () => {
             </button>
           </div>
         ) : (
-          <div className="flex h-full items-center gap-2">
+          <div className="flex h-full items-center justify-center gap-1">
             <button
               type="button"
               title="Edit client"
               aria-label="Edit client"
-              onClick={() => {
-                setEditingClient(data);
-                reset({ name: data.name });
-                setOpenModal(true);
-              }}
+              onClick={() => openEditModal(data)}
               className="flex h-8 w-8 items-center justify-center text-black hover:text-primary"
             >
               <HiPencilSquare size={24} />
@@ -295,32 +305,59 @@ const ClientAgreements = () => {
 
   return (
     <div className="p-4">
-      <PageFrame>
+      <PageFrame className="!border-0 !p-0">
         {!isClientsDataPending ? (
           <AgTable
             columns={columns}
             data={tableData}
             tableTitle="Client Agreements"
             tableHeight={400}
-            hideFilter
             search
+            exportData
             buttonTitle="Add New Client"
-            handleClick={() => { setEditingClient(null); reset({ name: "" }); setOpenModal(true); }}
+            buttonIcon={Add}
+            handleClick={openAddModal}
+            standardToolbarStyle
+            compactToolbar
+            rowHeight={46}
+            titleDivider
+            searchAlignment="left"
+            exportButtonVariant="light"
+            containerClassName="meeting-reports-table book-meetings-table"
           />
         ) : (
           <FinanceLoadingSkeleton variant="table" />
         )}
       </PageFrame>
 
-      <MuiModal title={editingClient ? "Edit Client" : "Add New Client"} open={openModal} onClose={closeModal}>
-        <form onSubmit={handleSubmit((data) => {
-          const trimmedName = data.name.trim();
-          if (editingClient) {
-            updateClientName({ clientId: editingClient.id, name: trimmedName });
-            return;
-          }
-          createClient({ name: trimmedName });
-        })} className="grid grid-cols-1 gap-4">
+      <CommonManageModal
+        title={editingClient ? "Edit Client" : "Add New Client"}
+        open={openModal}
+        onClose={closeModal}
+        mode="edit"
+        headerIcon={MdOutlineBusinessCenter}
+        sectionIcon={MdOutlineBusinessCenter}
+        formSectionTitle="Client Details"
+        formId="client-agreement-client-form"
+        submitLabel={editingClient ? "Save Changes" : "Add Client"}
+        submitIcon={editingClient ? MdSave : Add}
+        submitLoading={isCreateClientPending || isUpdateClientPending}
+        submitDisabled={isCreateClientPending || isUpdateClientPending}
+        onReset={() => reset({ name: editingClient?.name || "" })}
+        showCancelButton
+      >
+        <form
+          id="client-agreement-client-form"
+          onSubmit={handleSubmit((data) => {
+            const trimmedName = data.name.trim();
+            if (editingClient) {
+              updateClientName({ clientId: editingClient.id, name: trimmedName });
+              return;
+            }
+            createClient({ name: trimmedName });
+          })}
+          className="shared-form"
+        >
           <Controller
             name="name"
             control={control}
@@ -339,9 +376,8 @@ const ClientAgreements = () => {
               />
             )}
           />
-          <PrimaryButton type="submit" title={editingClient ? "Save Changes" : "Add New Client"} isLoading={isCreateClientPending || isUpdateClientPending} disabled={isCreateClientPending || isUpdateClientPending} />
         </form>
-      </MuiModal>
+      </CommonManageModal>
 
       <ConfirmationModal
         open={Boolean(confirmationAction)}
@@ -350,6 +386,8 @@ const ClientAgreements = () => {
         confirmText="Yes"
         cancelText="No"
         isLoading={isManagingClient}
+        confirmIcon={confirmationAction?.type === "restore" ? MdOutlineRestore : MdDeleteForever}
+        cancelIcon={MdClose}
         onClose={() => setConfirmationAction(null)}
         onConfirm={confirmClientAction}
       />

@@ -10,6 +10,7 @@ const {
   getLandlordDocuments,
   createLandlord,
   updateLandlordDocument,
+  deleteLandlordDocument,
   updateLandlordName,
   manageLandlord,
 } = require("../controllers/financeControllers/landlordControllers");
@@ -18,6 +19,7 @@ const {
   createClientAgreementClient,
   addClientAgreement,
   updateClientAgreement,
+  deleteClientAgreement,
   updateClientAgreementClientName,
   manageClientAgreementEntry,
 } = require("../controllers/financeControllers/clientAgreementControllers");
@@ -45,6 +47,7 @@ router.patch(
   upload.single("agreement"),
   updateLandlordDocument
 );
+router.delete("/landlord-agreements/document", deleteLandlordDocument);
 router.get("/client-agreements", getClientAgreements);
 router.post("/client-agreements/client", createClientAgreementClient);
 router.patch("/client-agreements/client", updateClientAgreementClientName);
@@ -59,4 +62,5 @@ router.patch(
   upload.single("agreement"),
   updateClientAgreement
 );
+router.delete("/client-agreements/agreement", deleteClientAgreement);
 module.exports = router;

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import TextField from "@mui/material/TextField"; // Assuming you're using Material-UI for TextField
+import TextField from "@mui/material/TextField";
 import InputAdornment from "@mui/material/InputAdornment";
 import IconButton from "@mui/material/IconButton";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
@@ -7,7 +7,23 @@ import PrimaryButton from "../../components/PrimaryButton";
 import useAuth from "../../hooks/useAuth";
 import { toast } from "sonner";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
-import PageFrame from "../../components/Pages/PageFrame";
+import { MdLockOutline } from "react-icons/md";
+import "../../components/Forms/FormLayout.css";
+
+const passwordFieldSx = {
+  "& .MuiOutlinedInput-root": {
+    height: 38,
+    borderRadius: "8px",
+    backgroundColor: "#fff",
+    "& fieldset": { borderColor: "#94a3b8" },
+    "&:hover fieldset": { borderColor: "#1e3d73" },
+    "&.Mui-focused fieldset": { borderColor: "#1e3d73" },
+  },
+  "& .MuiOutlinedInput-root.Mui-disabled": {
+    backgroundColor: "#f5f7fa",
+    "& fieldset": { borderColor: "#cbd5e1" },
+  },
+};
 
 const ChangePassword = ({ pageTitle }) => {
   const { auth } = useAuth();
@@ -105,8 +121,8 @@ const ChangePassword = ({ pageTitle }) => {
         setErrorMessage("New password and confirm password do not match.");
         return;
       }
-      if (newPassword.length < 6) {
-        setErrorMessage("New password must be at least 6 characters long.");
+      if (newPassword.length < 8) {
+        setErrorMessage("New password must be at least 8 characters long.");
         return;
       }
 
@@ -135,113 +151,121 @@ const ChangePassword = ({ pageTitle }) => {
   };
 
   return (
-    <div>
-      <PageFrame>
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4">
-          <span className="text-title font-pmedium text-primary uppercase">
-            Change password
-          </span>
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_8px_28px_rgba(15,23,42,0.10)] sm:p-5">
+      <header className="shared-form-hero mb-5" style={{ borderBottom: "1px solid #e5e7eb" }}>
+        <div className="shared-form-hero-icon" aria-hidden="true">
+          <MdLockOutline />
         </div>
-        <form
-          id="change-password-form"
-          autoComplete="on"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (canChangePassword && passwordVerified) handlePasswordChange();
-          }}
-        >
-          <input
-            type="text"
-            name="username"
-            autoComplete="username"
-            value={auth?.user?.email || auth?.user?.empId || ""}
-            readOnly
-            tabIndex={-1}
-            aria-hidden="true"
-            className="sr-only"
+        <h1>Change password</h1>
+      </header>
+
+      <form
+        id="change-password-form"
+        className="w-full"
+        autoComplete="on"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (canChangePassword && passwordVerified) handlePasswordChange();
+        }}
+      >
+        <input
+          type="text"
+          name="username"
+          autoComplete="username"
+          value={auth?.user?.email || auth?.user?.empId || ""}
+          readOnly
+          tabIndex={-1}
+          aria-hidden="true"
+          className="sr-only"
+        />
+
+        <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
+            <div>
+              <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+                <TextField
+                  size="small"
+                  label="Current Password"
+                  {...getPasswordFieldProps("currentPassword", !canChangePassword || passwordVerified)}
+                  value={formData.currentPassword}
+                  onChange={(event) => handleChange("currentPassword", event.target.value)}
+                  sx={{
+                    ...passwordFieldSx,
+                    "& .MuiOutlinedInput-root:not(.Mui-disabled) .MuiOutlinedInput-input": {
+                      backgroundColor: "#e8f1ff",
+                      borderRadius: "8px 0 0 8px",
+                    },
+                    "& input:-webkit-autofill": {
+                      WebkitBoxShadow: "0 0 0 1000px #e8f1ff inset",
+                    },
+                  }}
+                  fullWidth
+                  required
+                />
+                {!passwordVerified && (
+                  <PrimaryButton
+                    title="Verify"
+                    type="button"
+                    handleSubmit={handlePasswordCheck}
+                    disabled={!canChangePassword}
+                    className="h-10 justify-self-start rounded-lg"
+                  />
+                )}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <TextField
+                  size="small"
+                  label="New Password"
+                  {...getPasswordFieldProps("newPassword", !canChangePassword || !passwordVerified)}
+                  value={formData.newPassword}
+                  onChange={(event) => handleChange("newPassword", event.target.value)}
+                  sx={passwordFieldSx}
+                  fullWidth
+                  required
+                />
+              </div>
+              <div>
+                <TextField
+                  size="small"
+                  label="Confirm Password"
+                  {...getPasswordFieldProps("confirmPassword", !canChangePassword || !passwordVerified)}
+                  value={formData.confirmPassword}
+                  onChange={(event) => handleChange("confirmPassword", event.target.value)}
+                  sx={passwordFieldSx}
+                  fullWidth
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          <aside className="w-full">
+            <div className="rounded-xl bg-[#eaf2ff] px-4 py-3">
+              <h2 className="mb-2 text-base font-pmedium text-[#1e3d73]">Password Requirements</h2>
+              <ul className="space-y-2 text-[13px] leading-5 text-slate-800">
+                <li className="flex items-start gap-2.5"><span aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 border-slate-500" />Must be at least 8 characters long.</li>
+                <li className="flex items-start gap-2.5"><span aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 border-slate-500" />Should include both uppercase and lowercase letters.</li>
+                <li className="flex items-start gap-2.5"><span aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 border-slate-500" />Must contain at least one number or special character.</li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+
+        {errorMessage && <p role="alert" className="mt-4 text-sm text-red-600">{errorMessage}</p>}
+        {successMessage && <p role="status" className="mt-4 text-sm text-green-700">{successMessage}</p>}
+
+        <div className="mt-4 flex justify-end border-t border-slate-200 pt-4">
+          <PrimaryButton
+            title="Submit"
+            type="submit"
+            disabled={!canChangePassword || !passwordVerified}
+            className="h-10 rounded-lg"
           />
-          {/* Current Password Field */}
-          <div className="mb-4 w-full flex justify-start items-center gap-4">
-            <TextField
-              size="small"
-              label="Current Password"
-              {...getPasswordFieldProps(
-                "currentPassword",
-                !canChangePassword || passwordVerified
-              )}
-              sx={{ width: "49.3%" }}
-              value={formData.currentPassword}
-              onChange={(e) => handleChange("currentPassword", e.target.value)}
-              required
-            />
-            {!passwordVerified && (
-              <PrimaryButton
-                title="Verify"
-                type="button"
-                disabled={!canChangePassword}
-                handleSubmit={handlePasswordCheck}
-              />
-            )}
-          </div>
-
-          {/* New Password and Confirm Password Fields */}
-          <div className="grid grid-cols-2 gap-4">
-            <TextField
-              size="small"
-              label="New Password"
-              {...getPasswordFieldProps(
-                "newPassword",
-                !canChangePassword || !passwordVerified
-              )}
-              value={formData.newPassword}
-              onChange={(e) => handleChange("newPassword", e.target.value)}
-              fullWidth
-              required
-            />
-            <TextField
-              size="small"
-              label="Confirm Password"
-              {...getPasswordFieldProps(
-                "confirmPassword",
-                !canChangePassword || !passwordVerified
-              )}
-              value={formData.confirmPassword}
-              onChange={(e) => handleChange("confirmPassword", e.target.value)}
-              fullWidth
-              required
-            />
-          </div>
-
-          {/* Error and Success Messages */}
-          <div className="mt-4">
-            {errorMessage && <p className="text-red-500">{errorMessage}</p>}
-            {successMessage && (
-              <p className="text-green-500">{successMessage}</p>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-3 text-gray-500">
-            <span className="text-subtitle">Password Requirements</span>
-            <ul className="text-content list-disc pl-5">
-              <li>Must be at least 8 characters long.</li>
-              <li>Should include both uppercase and lowercase letters.</li>
-              <li>Must contain at least one number or special character.</li>
-            </ul>
-          </div>
-
-          {/* Submit Button */}
-          <div className="mt-4 flex justify-center items-center">
-            <PrimaryButton
-              title={"Submit"}
-              type="button"
-              handleSubmit={handlePasswordChange}
-              disabled={!canChangePassword || !passwordVerified}>
-              Change Password
-            </PrimaryButton>
-          </div>
-        </form>
-      </PageFrame>
+        </div>
+      </form>
     </div>
   );
 };

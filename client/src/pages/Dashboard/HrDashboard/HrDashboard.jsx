@@ -2391,7 +2391,13 @@ const HrDashboard = () => {
 
   return (
     <>
-      <Dialog open={Boolean(achievementDetails)} onClose={() => setAchievementDetails(null)} fullWidth maxWidth="md">
+      <Dialog
+        open={Boolean(achievementDetails)}
+        onClose={() => setAchievementDetails(null)}
+        fullWidth
+        maxWidth="md"
+        slotProps={{ backdrop: { sx: { bgcolor: "rgba(23, 32, 51, 0.8)", backdropFilter: "blur(2px)" } } }}
+      >
         <DialogTitle>{achievementDetails?.kind} details - {achievementDetails?.month}</DialogTitle>
         <DialogContent>
           <div className="overflow-x-auto">

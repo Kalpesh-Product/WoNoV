@@ -95,6 +95,7 @@ export default function HrCommonAttandenceRequests() {
       <div>
         <div>
             <YearWiseTable
+              useMeetingTableCard={false}
               loading={isLoading}
               compactToolbar
               tableTitle="Attendance Correction Requests"

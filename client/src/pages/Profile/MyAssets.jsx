@@ -1,10 +1,9 @@
 import React from "react";
-import AgTable from "../../components/AgTable";
-import PageFrame from "../../components/Pages/PageFrame";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import useAuth from "../../hooks/useAuth";
 import StatusChip from "../../components/StatusChip";
+import YearWiseTable from "../../components/Tables/YearWiseTable";
 
 const MyAssets = ({ pageTitle }) => {
   const { auth } = useAuth();
@@ -26,7 +25,14 @@ const MyAssets = ({ pageTitle }) => {
   });
 
   const assetsColumns = [
-    { field: "srNo", headerName: "Sr No", width: 100 },
+    {
+      field: "srNo",
+      headerName: "Sr No",
+      width: 90,
+      sortable: false,
+      valueGetter: (params) =>
+        Number.isInteger(params.node?.rowIndex) ? params.node.rowIndex + 1 : "",
+    },
     // { field: "assignee", headerName: "Assignee Name" },
     { field: "assetNumber", headerName: "Asset Id" },
     { field: "department", headerName: "Department" },
@@ -65,24 +71,20 @@ const MyAssets = ({ pageTitle }) => {
 
   return (
     <>
-      <PageFrame>
-        <div className="flex items-center justify-between pb-4">
-          <span className="text-title font-pmedium text-primary uppercase">
-            My Assets
-          </span>
-        </div>
-        <div className=" w-full">
-          <AgTable
-            loading={isAssetsListPending}
-            data={tableData}
-            columns={assetsColumns}
-            dateColumn="assignmentRequestedAt"
-            showDateControls
-            paginationPageSize={10}
-            search
-          />
-        </div>
-      </PageFrame>
+      <YearWiseTable
+        containerClassName="meeting-reports-table book-meetings-table"
+        tableTitle="My Assets"
+        titleDivider
+        loading={isAssetsListPending}
+        data={tableData}
+        columns={assetsColumns}
+        dateColumn="assignmentRequestedAt"
+        dateRangePlaceholders
+        search
+        searchAlignment="left"
+        exportData
+        exportButtonVariant="light"
+      />
     </>
   );
 };

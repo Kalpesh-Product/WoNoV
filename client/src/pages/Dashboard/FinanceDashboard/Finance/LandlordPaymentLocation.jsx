@@ -2,8 +2,13 @@ import { useCallback, useMemo, useState } from "react";
 import AgTable from "../../../../components/AgTable";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
-import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../../components/Forms/FormLayout";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
+import {
+  MdOutlineDescription,
+  MdPayments,
+} from "react-icons/md";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { useQuery } from "@tanstack/react-query";
 import WidgetSection from "../../../../components/WidgetSection";
@@ -283,9 +288,22 @@ const LandlordPaymentLocation = () => {
       bar: {
         horizontal: false,
         columnWidth: "40%",
-        borderRadius: 4,
+        borderRadius: 5,
+        borderRadiusApplication: "end",
         dataLabels: {
           position: "top",
+        },
+      },
+    },
+    states: {
+      hover: {
+        filter: {
+          type: "none",
+        },
+      },
+      active: {
+        filter: {
+          type: "none",
         },
       },
     },
@@ -322,7 +340,7 @@ const LandlordPaymentLocation = () => {
         formatter: (val) => `INR ${val.toLocaleString("en-IN")}`,
       },
     },
-    colors: ["#54C4A7"],
+    colors: ["#9DD9B8"],
     noData: {
       text: "No rent data available",
       align: "center",
@@ -417,11 +435,37 @@ const LandlordPaymentLocation = () => {
             options={barGraphOptions}
             currentYear={selectedGraphYearLabel}
             onYearChange={setSelectedGraphYearLabel}
+            titleClassName="!text-title"
+            sectionBorderColor="#e5ebf3"
+            sectionBodyBorderColor="#e5ebf3"
+            headerStyle={{
+              boxSizing: "border-box",
+              width: "calc(100% + 24px)",
+              minHeight: "66px",
+              marginLeft: "-12px",
+              marginRight: "-12px",
+              padding: "0 24px",
+              border: 0,
+              borderBottom: "1px solid #e5ebf3",
+              borderRadius: 0,
+              background: "#fff",
+            }}
+            bodyStyle={{ border: 0, borderTop: 0, borderRadius: 0 }}
+            containerStyle={{
+              boxSizing: "border-box",
+              padding: "12px",
+              border: "1px solid #e5e7eb",
+              borderRadius: "16px",
+              background: "#fff",
+              boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+            }}
           />
 
           <WidgetSection
             layout={1}
+            className="standard-widget-table"
             title={`Landlord Payments (${unit})`}
+            titleClassName="!text-title"
             TitleAmountTotal={`INR ${inrFormat(totalUnitRent)}`}
             TitleAmountGreen={`INR ${inrFormat(paidAmount)}`}
             TitleAmountRed={`INR ${inrFormat(unpaidAmount)}`}
@@ -430,6 +474,7 @@ const LandlordPaymentLocation = () => {
             redTitle="Unpaid"
             summaryChipVariant="ticket"
             border
+            flushBody
           >
             <YearWiseTable
               dateColumn={"dueDate"}
@@ -439,48 +484,78 @@ const LandlordPaymentLocation = () => {
               onDateFilterChange={handleDateFilterChange}
               TitleAmount={`INR ${inrFormat(rangeTotal)}`}
               exportData
+              standardTableStyle
+              compactToolbar
+              searchAlignment="left"
+              exportButtonVariant="light"
+              rowHeight={46}
             />
           </WidgetSection>
         </>
       )}
 
       {viewDetails && (
-        <MuiModal
+        <CommonManageModal
           open={viewModalOpen}
           onClose={() => setViewModalOpen(false)}
           title="Landlord Payment Details"
+          mode="view"
+          headerIcon={MdOutlineDescription}
+          viewWidthClass="w-[min(94vw,650px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
         >
-          <div className="space-y-3">
-            <div className="font-bold">Basic Information</div>
-            <DetalisFormatted
-              title="Expanse Name"
-              detail={viewDetails.expanseName}
-            />
-            <DetalisFormatted
-              title="Department"
-              detail={viewDetails.department.name}
-            />
-            <DetalisFormatted title="Status" detail={viewDetails.status} />
-            <DetalisFormatted
-              title="Extra Budget"
-              detail={viewDetails.isExtraBudget ? "Yes" : "No"}
-            />
-            <br />
-            <div className="font-bold">Financial Details</div>
-            <DetalisFormatted
-              title="Projected Amount"
-              detail={`INR ${viewDetails.projectedAmount}`}
-            />
-            <DetalisFormatted
-              title="Actual Amount"
-              detail={`INR ${viewDetails.actualAmount}`}
-            />
-            <DetalisFormatted
-              title="Due Date"
-              detail={humanDate(viewDetails.dueDate)}
-            />
+          <div className="flex w-full flex-col gap-4">
+            <FormSection
+              title="Basic Information"
+              icon={MdOutlineDescription}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
+                <DetalisFormatted
+                  title="Expanse Name"
+                  detail={viewDetails.expanseName || "-"}
+                />
+                <DetalisFormatted
+                  title="Department"
+                  detail={viewDetails.department?.name || "-"}
+                />
+                <DetalisFormatted
+                  title="Status"
+                  detail={viewDetails.status || "-"}
+                />
+                <DetalisFormatted
+                  title="Extra Budget"
+                  detail={viewDetails.isExtraBudget ? "Yes" : "No"}
+                />
+              </div>
+            </FormSection>
+
+            <FormSection
+              title="Financial Details"
+              icon={MdPayments}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
+                <DetalisFormatted
+                  title="Projected Amount"
+                  detail={`INR ${viewDetails.projectedAmount}`}
+                />
+                <DetalisFormatted
+                  title="Actual Amount"
+                  detail={`INR ${viewDetails.actualAmount}`}
+                />
+                <DetalisFormatted
+                  title="Due Date"
+                  detail={
+                    viewDetails.dueDate ? humanDate(viewDetails.dueDate) : "-"
+                  }
+                />
+              </div>
+            </FormSection>
           </div>
-        </MuiModal>
+        </CommonManageModal>
       )}
     </div>
   );

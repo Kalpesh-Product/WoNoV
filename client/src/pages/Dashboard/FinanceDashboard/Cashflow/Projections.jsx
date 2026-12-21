@@ -1,16 +1,19 @@
 import AgTable from "../../../../components/AgTable";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { MdOutlineDescription, MdOutlineRemoveRedEye, MdPayments } from "react-icons/md";
 import WidgetSection from "../../../../components/WidgetSection";
 import { useEffect, useMemo, useState } from "react";
-import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../../components/Forms/FormLayout";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
 import { inrFormat } from "../../../../utils/currencyFormat";
-import YearlyGraph2 from "../../../../components/graphs/YearlyGraph2";
+import YearlyGraph from "../../../../components/graphs/YearlyGraph";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
+import { IconButton } from "@mui/material";
+import { FileDownloadOutlined } from "@mui/icons-material";
 
 const yearCategories = {
   "FY 2024-25": [
@@ -117,7 +120,7 @@ const Projections = () => {
       toolbar: { show: false },
       fontFamily: "Poppins-Regular",
     },
-    colors: ["#54C4A7"],
+    colors: ["#9DD9B8"],
     legend: {
       show: false,
     },
@@ -125,11 +128,16 @@ const Projections = () => {
       bar: {
         horizontal: false,
         columnWidth: "40%",
-        borderRadius: 6,
+        borderRadius: 5,
+        borderRadiusApplication: "end",
         dataLabels: {
           position: "top",
         },
       },
+    },
+    states: {
+      hover: { filter: { type: "none" } },
+      active: { filter: { type: "none" } },
     },
     dataLabels: {
       enabled: false,
@@ -276,31 +284,78 @@ const Projections = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <WidgetSection padding>
-        <YearlyGraph2
-          options={projectionOptions}
-          data={projectionData}
-          title={"PROJECTIONS"}
-          currentYear
-          onYearChange={setSelectedFY}
-        />
-      </WidgetSection>
+      <YearlyGraph
+        options={projectionOptions}
+        data={projectionData}
+        title="PROJECTIONS"
+        currentYear={selectedFY}
+        onYearChange={setSelectedFY}
+        minFiscalYear={2024}
+        titleClassName="!text-title"
+        sectionBorderColor="#e5ebf3"
+        sectionBodyBorderColor="#e5ebf3"
+        headerStyle={{
+          boxSizing: "border-box",
+          width: "calc(100% + 24px)",
+          minHeight: "66px",
+          marginLeft: "-12px",
+          marginRight: "-12px",
+          padding: "0 24px",
+          border: 0,
+          borderBottom: "1px solid #e5ebf3",
+          borderRadius: 0,
+          background: "#fff",
+        }}
+        bodyStyle={{ border: 0, borderTop: 0, borderRadius: 0 }}
+        containerStyle={{
+          boxSizing: "border-box",
+          padding: "12px",
+          border: "1px solid #e5e7eb",
+          borderRadius: "16px",
+          background: "#fff",
+          boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+        }}
+      />
 
       {!isBudgetDataLoading ? (
         <div>
           <WidgetSection
             border
+            className="standard-widget-table standard-widget-table--center-dates"
             title={`Total Monthly P&L`}
             titleLabel={selectedFY}
-            TitleAmount={`INR ${inrFormat(totalPnL)}`}
+            titleClassName="!text-title"
+            TitleAmountTotal={`INR ${inrFormat(totalPnL)}`}
+            summaryChipVariant="ticket"
+            flushBody
           >
-            <div className="flex flex-col gap-3 w-full">
               <YearWiseTable
-                customExportTitle="Export"
-                handleCustomExport={handleExportMonthlyPnL}
                 dateColumn={"dueDate"}
                 data={monthlyProfitLossData}
                 columns={monthlyProfitLossColumns}
+                standardTableStyle
+                compactToolbar
+                searchAlignment="left"
+                rowHeight={46}
+                headerActions={
+                  <IconButton
+                    aria-label="Export table"
+                    title="Export"
+                    onClick={handleExportMonthlyPnL}
+                    sx={{
+                      width: 36,
+                      height: 36,
+                      border: "1px solid #dfe6ef",
+                      borderRadius: "12px",
+                      bgcolor: "#fff",
+                      color: "#0A2472",
+                      boxShadow: "0 1px 3px rgba(15, 23, 42, 0.12)",
+                      "&:hover": { bgcolor: "#f5f8ff" },
+                    }}
+                  >
+                    <FileDownloadOutlined />
+                  </IconButton>
+                }
                 onDateFilterChange={({ filteredData, selectedRange }) => {
                   setFilteredMonthlyPnLData(filteredData ?? []);
                   if (selectedRange?.startDate && selectedRange?.endDate) {
@@ -314,7 +369,6 @@ const Projections = () => {
                   }
                 }}
               />
-            </div>
           </WidgetSection>
         </div>
       ) : (
@@ -322,33 +376,44 @@ const Projections = () => {
       )}
 
       {viewDetails && (
-        <MuiModal
+        <CommonManageModal
           open={viewModalOpen}
           onClose={() => setViewModalOpen(false)}
           title="Monthly P&L Detail"
+          mode="view"
+          headerIcon={MdOutlineDescription}
+          viewWidthClass="w-[min(94vw,650px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
         >
-          <div className="space-y-3">
-            <DetalisFormatted title="Month" detail={viewDetails.month} />
-            <DetalisFormatted
-              title="Income"
-              detail={`INR ${Number(
-                String(viewDetails.income || 0).replace(/,/g, "")
-              ).toLocaleString("en-IN")}`}
-            />
-            <DetalisFormatted
-              title="Expense"
-              detail={`INR ${Number(
-                String(viewDetails.expense || 0).replace(/,/g, "")
-              ).toLocaleString("en-IN")}`}
-            />
-            <DetalisFormatted
-              title="P&L"
-              detail={`INR ${Number(
-                String(viewDetails.pnl || 0).replace(/,/g, "")
-              ).toLocaleString("en-IN")}`}
-            />
-          </div>
-        </MuiModal>
+          <FormSection
+            title="Financial Details"
+            icon={MdPayments}
+            fullWidth
+            bodyClassName="!block !p-4"
+          >
+            <div className="flex flex-col gap-2">
+              <DetalisFormatted title="Month" detail={viewDetails.month} />
+              <DetalisFormatted
+                title="Income"
+                detail={`INR ${Number(
+                  String(viewDetails.income || 0).replace(/,/g, "")
+                ).toLocaleString("en-IN")}`}
+              />
+              <DetalisFormatted
+                title="Expense"
+                detail={`INR ${Number(
+                  String(viewDetails.expense || 0).replace(/,/g, "")
+                ).toLocaleString("en-IN")}`}
+              />
+              <DetalisFormatted
+                title="P&L"
+                detail={`INR ${Number(
+                  String(viewDetails.pnl || 0).replace(/,/g, "")
+                ).toLocaleString("en-IN")}`}
+              />
+            </div>
+          </FormSection>
+        </CommonManageModal>
       )}
     </div>
   );

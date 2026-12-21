@@ -315,7 +315,7 @@ const getUnpaidInvoiceRowsForMonth = (
   // const CoWorking = ({ showChart = true }) => {
 const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSegment = "all" }) => {
   const location = useLocation();
-  const isSalesMixBagRevenue = location.pathname.includes("/sales-dashboard/mix-bag/revenue/");
+  const isSalesMixBagRevenue = location.pathname.includes("/mix-bag/revenue/");
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState("all");
   const axios = useAxiosPrivate();
   const [viewRow, setViewRow] = useState(null);

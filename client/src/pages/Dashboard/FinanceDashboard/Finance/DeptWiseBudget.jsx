@@ -441,7 +441,7 @@ const selectedYearTotals = useMemo(() => {
     },
   },
 },
-  colors: ["#54C4A7", "#c4c4c4"],
+  colors: ["#9DD9B8", "#8C8C8C"],
    plotOptions: {
   bar: {
     horizontal: false,
@@ -566,11 +566,11 @@ legend: {
     fillColors: [
       hiddenDepartmentExpenseSeries.actual
         ? "#E1F5EF"
-        : "#54C4A7",
+        : "#9DD9B8",
 
       hiddenDepartmentExpenseSeries.projected
         ? "#E2E2E2"
-        : "#C4C4C4",
+        : "#8C8C8C",
     ],
   },
 },
@@ -646,7 +646,7 @@ legend: {
                 width: 12px;
                 height: 12px;
                 border-radius: 50%;
-                background: #C4C4C4;
+                background: #8C8C8C;
                 display: inline-block;
                 flex-shrink: 0;
               "
@@ -683,7 +683,7 @@ legend: {
                 width: 12px;
                 height: 12px;
                 border-radius: 50%;
-                background: #54C4A7;
+                background: #9DD9B8;
                 display: inline-block;
                 flex-shrink: 0;
               "
@@ -738,11 +738,45 @@ const totalUtilised =
         TitleAmountGreen={`INR ${inrFormat(selectedYearTotals.actualTotal)}`}
         totalTitle="PROJECTED"
         greenTitle="ACTUAL"
-        summaryChipVariant="budget"
+                summaryChipVariant="budget"
         onYearChange={setSelectedFiscalYear}
+        titleClassName="!text-title"
+        sectionBorderColor="#e5ebf3"
+        sectionBodyBorderColor="#e5ebf3"
+        headerStyle={{
+          boxSizing: "border-box",
+          width: "calc(100% + 24px)",
+          minHeight: "66px",
+          marginLeft: "-12px",
+          marginRight: "-12px",
+          padding: "0 24px",
+          border: 0,
+          borderBottom: "1px solid #e5ebf3",
+          borderRadius: 0,
+          background: "#fff",
+        }}
+        bodyStyle={{ border: 0, borderTop: 0, borderRadius: 0 }}
+        containerStyle={{
+          boxSizing: "border-box",
+          padding: "12px",
+          border: "1px solid #e5e7eb",
+          borderRadius: "16px",
+          background: "#fff",
+          boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+        }}
       />
 
-      <AllocatedBudget financialData={financialData} noFilter hideTitle noInvoice exportData/>
+      <AllocatedBudget
+        financialData={financialData}
+        noFilter
+        hideTitle
+        noInvoice
+        exportData
+        standardTableStyle
+        centerToolbarDates
+        searchAlignment="left"
+        exportButtonVariant="light"
+      />
     </div>
   );
 };

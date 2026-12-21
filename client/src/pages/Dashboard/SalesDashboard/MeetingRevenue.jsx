@@ -20,6 +20,10 @@ import {
   MdPayments,
   MdReceiptLong,
   MdSave,
+  MdPersonOutline,
+  MdBusiness,
+  MdVerifiedUser,
+  MdEventNote,
 } from "react-icons/md";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import MeetingTimeDetails from "../../../components/MeetingTimeDetails";
@@ -195,12 +199,6 @@ const formatTimeValue = (value) => {
   return value && time.isValid() ? time.format("h:mm a") : "N/A";
 };
 
-const DetailSection = ({ title }) => (
-  <div className="font-bold text-lg pt-4 first:pt-0">
-    {title}
-  </div>
-);
-
 const FileDetail = ({ file, label = "View File" }) => {
   const link = getFileLink(file);
 
@@ -218,13 +216,24 @@ const FileDetail = ({ file, label = "View File" }) => {
   );
 };
 
-const DayPassRevenueDetails = ({ revenue }) => {
+const DayPassRevenueDetails = ({ revenue, sectioned = false }) => {
   const visitor = revenue.visitorDetails || {};
+  const Section = ({ title, icon, children }) => (
+    sectioned ? (
+      <FormSection title={title} icon={icon} fullWidth bodyClassName="!block !p-4">
+        <div className="flex flex-col gap-2">{children}</div>
+      </FormSection>
+    ) : (
+      <>
+        <div className="font-bold text-lg pt-4 first:pt-0">{title}</div>
+        {children}
+      </>
+    )
+  );
 
   return (
-    <div className="grid grid-cols-1 gap-4 w-full">
-      {/* Client Details */}
-      <DetailSection title="Client Details" />
+    <div className={sectioned ? "flex w-full flex-col gap-4" : "grid grid-cols-1 gap-4 w-full"}>
+      <Section title="Client Details" icon={MdPersonOutline}>
 
       <DetalisFormatted
         title="First Name"
@@ -274,9 +283,9 @@ const DayPassRevenueDetails = ({ revenue }) => {
         title="Unit"
         detail={getUnitLabel(revenue.unit)}
       />
+      </Section>
 
-      {/* Company Details */}
-      <DetailSection title="Company Details" />
+      <Section title="Company Details" icon={MdBusiness}>
 
       <DetalisFormatted
         title="Brand Name"
@@ -302,9 +311,9 @@ const DayPassRevenueDetails = ({ revenue }) => {
         title="Sector"
         detail={visitor.sector || "N/A"}
       />
+      </Section>
 
-      {/* GST */}
-      <DetailSection title="GST" />
+      <Section title="GST" icon={MdReceiptLong}>
 
       <DetalisFormatted
         title="GST Number"
@@ -315,9 +324,9 @@ const DayPassRevenueDetails = ({ revenue }) => {
         title="Upload File"
         detail={<FileDetail file={visitor.gstFile} />}
       />
+      </Section>
 
-      {/* Verification */}
-      <DetailSection title="Verification" />
+      <Section title="Verification" icon={MdVerifiedUser}>
 
       <DetalisFormatted
         title="ID Type"
@@ -333,9 +342,9 @@ const DayPassRevenueDetails = ({ revenue }) => {
         title="Upload File"
         detail={<FileDetail file={visitor.otherFile} />}
       />
+      </Section>
 
-      {/* Others */}
-      <DetailSection title="Others" />
+      <Section title="Others" icon={MdEventNote}>
 
       <DetalisFormatted
         title="Date of Visit"
@@ -367,8 +376,9 @@ const DayPassRevenueDetails = ({ revenue }) => {
           getUserDisplayName(visitor.checkedOutBy) || "N/A"
         }
       />
+      </Section>
 
-      <DayPassPaymentDetails revenue={revenue} />
+      <DayPassPaymentDetails revenue={revenue} sectioned={sectioned} />
     </div>
   );
 };
@@ -595,7 +605,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
-  const isSalesMixBagRevenue = location.pathname.includes("/sales-dashboard/mix-bag/revenue/");
+  const isSalesMixBagRevenue = location.pathname.includes("/mix-bag/revenue/");
   const [selectedFY, setSelectedFY] = useState(getCurrentFinancialYearLabel());
   const [selectedRevenue, setSelectedRevenue] = useState(null);
   const [editingRevenue, setEditingRevenue] = useState(null);
@@ -1550,7 +1560,10 @@ const DayPassInvoiceFields = ({ revenue }) => {
             viewHeightClass="h-auto max-h-[90vh]"
           >
             {selectedRevenue && (selectedRevenue.source === "day-pass" ? (
-              <DayPassRevenueDetails revenue={selectedRevenue} />
+              <DayPassRevenueDetails
+                revenue={selectedRevenue}
+                sectioned={location.pathname.includes("/billing/client-invoicing/day-pass-revenue-invoicing")}
+              />
             ) : selectedRevenue.meetingIds?.length ? (
               <MeetingCreditPaymentDetails key={selectedRevenue.id} revenue={selectedRevenue} />
             ) : (
