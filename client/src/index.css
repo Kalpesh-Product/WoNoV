@@ -344,7 +344,73 @@ button[data-export-action="true"] {
   container-type: inline-size;
   margin-bottom: 0;
 }
-@container (max-width: 960px) {
+.profile-handbook-section {
+  border-color: #e3e9f1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+.profile-handbook-section .shared-form-section-heading {
+  min-height: 66px;
+  gap: 14px;
+  padding: 12px 20px;
+  border-bottom-color: #e5ebf3;
+  background: #fff;
+}
+.profile-handbook-section .shared-form-section-heading:hover:is(button) {
+  background: #f8fbff;
+}
+.profile-handbook-section .shared-form-section-heading > svg {
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #1e3d73;
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(30, 61, 115, 0.2);
+}
+.profile-handbook-section .shared-form-section-heading h2,
+.profile-handbook-section .shared-form-section-heading .handbook-heading-title {
+  color: #1e3d73;
+  font-family: Poppins-SemiBold, serif;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.75rem;
+  text-transform: uppercase;
+}
+@container (min-width: 820px) {
+  .profile-hr-attendance-table .table-toolbar[data-has-date-controls="true"]:not([data-has-tabs="true"]) {
+    grid-template-columns: 170px minmax(0, 1fr) auto !important;
+    column-gap: 8px;
+  }
+  .profile-hr-attendance-table .table-toolbar[data-has-date-controls="true"]:not([data-has-tabs="true"]) .table-toolbar-search {
+    grid-column: 1 !important;
+    grid-row: 1;
+    width: 170px;
+    justify-self: start;
+  }
+  .profile-hr-attendance-table .table-toolbar[data-has-date-controls="true"]:not([data-has-tabs="true"]) .table-toolbar-search .MuiFormControl-root {
+    width: 170px;
+  }
+  .profile-hr-attendance-table .table-toolbar[data-has-date-controls="true"]:not([data-has-tabs="true"]) .table-toolbar-dates {
+    position: static;
+    transform: none;
+    grid-column: 2 !important;
+    grid-row: 1;
+    justify-self: center;
+  }
+  .profile-hr-attendance-table .table-toolbar-dates .whitespace-nowrap {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .profile-hr-attendance-table .table-toolbar[data-has-date-controls="true"]:not([data-has-tabs="true"]) .table-toolbar-actions {
+    grid-column: 3 !important;
+    grid-row: 1;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+}
+@container (max-width: 819px) {
   .profile-hr-attendance-table .table-toolbar[data-has-date-controls="true"]:not([data-stacked="true"]):not([data-has-tabs="true"]) {
     grid-template-columns: minmax(0, 1fr) auto !important;
     row-gap: 12px;

@@ -1,56 +1,13 @@
-import { useEffect, useState } from "react";
-import AgTable from "../../components/AgTable";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Chip, TextField, MenuItem } from "@mui/material";
-import MuiModal from "../../components/MuiModal";
-import PrimaryButton from "../../components/PrimaryButton";
-import { toast } from "sonner";
-import { useSelector } from "react-redux";
-import ThreeDotMenu from "../../components/ThreeDotMenu";
-import UploadFileInput from "../../components/UploadFileInput";
-import { Controller, useForm } from "react-hook-form";
+import { useQuery } from "@tanstack/react-query";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
-import {
-  isAlphanumeric,
-  noOnlyWhitespace,
-} from "../../utils/validators";
 import StatusChip from "../../components/StatusChip";
 import useAuth from "../../hooks/useAuth";
 
 const HrCommonAgreements = () => {
   const axios = useAxiosPrivate();
-  const {auth} = useAuth();
- 
-  const name =  `${auth.user?.firstName} ${auth.user?.lastName}`
-  const [selectedAgreement, setSelectedAgreement] = useState([]);
-  const [modalOpen, setModalOpen] = useState(false);
-
-  const {
-    handleSubmit,
-    control,
-    setValue,
-    reset,
-    formState: { errors },
-  } = useForm({
-    defaultValues: {
-      agreementName: "",
-      agreement: null,
-    },
-  });
-  const {
-    handleSubmit: handleEditSubmit,
-    control: editControl,
-    setValue: setEditValue,
-    reset: editReset,
-    formState: { errors: editErrors },
-  } = useForm({
-    defaultValues: {
-      status: "",
-    },
-  });
-
-  console.log("selected agreement : ", selectedAgreement);
+  const { auth } = useAuth();
+  const name = `${auth.user?.firstName} ${auth.user?.lastName}`;
 
   const { data: agreements = [], isLoading } = useQuery({
     queryKey: ["agreements"],
@@ -67,7 +24,9 @@ const HrCommonAgreements = () => {
     {
       headerName: "Sr No",
       field: "srNo",
-      maxWidth: 100,
+      width: 90,
+      sortable: false,
+      valueGetter: (params) => params.data?.srNo ?? "",
     },
     {
       field: "name",
@@ -86,7 +45,9 @@ const HrCommonAgreements = () => {
     {
       field: "isActive",
       headerName: "Status",
-      flex: 1,
+      width: 150,
+      pinned: "right",
+      lockPinned: true,
       cellRenderer: (params) => {
         const status = params.value ? "Active" : "Inactive";
         return <StatusChip status={status} />;
@@ -95,28 +56,24 @@ const HrCommonAgreements = () => {
     
   ];
 
-  const tableData = isLoading
-    ? []
-    : agreements.map((item) => ({
-        ...item,
-      }));
-
   return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <YearWiseTable
-          useMeetingTableCard={false}
-          loading={isLoading}
-          compactToolbar
-          search={true}
-          tableTitle={`${name}'s Agreement List`}
-          data={tableData}
-          dateColumn={"createdAt"}
-          columns={agreementColumn}
-          hideFilter={false}
-        />
-      </div>
-    </div>
+    <YearWiseTable
+      containerClassName="meeting-reports-table book-meetings-table profile-hr-attendance-table"
+      useMeetingTableCard={false}
+      gridHeight={480}
+      loading={isLoading}
+      compactToolbar
+      tableTitle={`${name}'s Agreement List`}
+      titleDivider
+      searchAlignment="left"
+      clientPagination
+      paginationPageSize={25}
+      exportData
+      exportButtonVariant="light"
+      dateColumn="createdAt"
+      data={agreements}
+      columns={agreementColumn}
+    />
   );
 };
 

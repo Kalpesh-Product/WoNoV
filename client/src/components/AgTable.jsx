@@ -136,6 +136,7 @@ const AgTableComponent = React.memo(
     exportButtonVariant = "primary",
     titleDivider = false,
     titleFontSize,
+    titleNoWrap = false,
   }) => {
     const borderedSectionTitle = useContext(TableHeaderBorderContext);
     const hideToolbarDivider = shouldHideTableHeaderDivider(
@@ -657,11 +658,11 @@ const AgTableComponent = React.memo(
             </div>
           ) : (
             <div
-              className="meeting-table-main-heading flex flex-wrap items-center justify-between gap-3 pb-4"
+              className={`meeting-table-main-heading flex items-center justify-between gap-3 pb-4 ${titleNoWrap ? "flex-nowrap overflow-x-auto" : "flex-wrap"}`}
               style={titleDivider ? { borderBottom: "1px solid #e5ebf3" } : undefined}
             >
               <span
-                className="font-pmedium text-title uppercase text-primary"
+                className={`font-pmedium text-title uppercase text-primary ${titleNoWrap ? "shrink-0 whitespace-nowrap" : ""}`}
                 style={{ fontSize: titleFontSize }}
               >
                 {tableTitle}

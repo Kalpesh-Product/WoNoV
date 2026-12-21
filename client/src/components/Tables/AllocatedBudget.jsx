@@ -1133,11 +1133,15 @@ const AllocatedBudget = ({
       : newTitle === "BIZ Nest EXPENSE DETAILS" && dateRange[0]?.startDate
         ? `${newTitle} - ${dayjs(dateRange[0].startDate).format("MMMM - YYYY").toUpperCase()}`
         : newTitle || "BIZ Nest DEPARTMENT WISE EXPENSE DETAILS";
-  const budgetSummaryTotalChipClass = "flex gap-1 justify-center items-center uppercase bg-[#e5e7eb] text-sm text-[#4b5563] font-pmedium px-3 py-1.5 rounded-lg border border-[#cbd5e1]";
-  const budgetSummaryActualChipClass = "flex gap-1 justify-center items-center uppercase bg-[#d8f0df] text-sm text-[#16784d] font-pmedium px-3 py-1.5 rounded-lg border border-[#a9ddba]";
+  const hasFourSummaryChips = canPermanentlyDelete && disabledRows.length > 0;
+  const summaryChipSpacing = hasFourSummaryChips
+    ? "whitespace-nowrap text-[13px] px-2 py-1.5"
+    : "text-sm px-3 py-1.5";
+  const budgetSummaryTotalChipClass = `flex gap-1 justify-center items-center uppercase bg-[#e5e7eb] text-[#4b5563] font-pmedium rounded-lg border border-[#cbd5e1] ${summaryChipSpacing}`;
+  const budgetSummaryActualChipClass = `flex gap-1 justify-center items-center uppercase bg-[#d8f0df] text-[#16784d] font-pmedium rounded-lg border border-[#a9ddba] ${summaryChipSpacing}`;
 
   const headerSummary = (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className={`flex items-center justify-end gap-2 ${hasFourSummaryChips ? "shrink-0 flex-nowrap" : "flex-wrap"}`}>
       <span className="text-body text-slate-800 font-pmedium">
         <div className={budgetSummaryTotalChipClass}>
           <div>Projected :</div>
@@ -1150,7 +1154,7 @@ const AllocatedBudget = ({
           <div>INR {inrFormat(totalActualAmount)}</div>
         </div>
       </span>
-      {canPermanentlyDelete && disabledRows.length > 0 && (
+      {hasFourSummaryChips && (
         <>
           <span className="text-body text-slate-800 font-pmedium">
             <div className={budgetSummaryTotalChipClass}>
@@ -1186,6 +1190,8 @@ const AllocatedBudget = ({
         tableTitle={tableCardHeader ? sectionTitle : undefined}
         titleRightContent={tableCardHeader ? headerSummary : undefined}
         titleDivider={tableCardHeader || standardTableStyle}
+        titleNoWrap={tableCardHeader && hasFourSummaryChips}
+        titleFontSize={tableCardHeader && hasFourSummaryChips ? "clamp(16px, 1.4vw, 20px)" : undefined}
         toolbarDateControls={dateControls}
         centerToolbarDates={centerToolbarDates}
         toolbarActions={toolbarButtons}

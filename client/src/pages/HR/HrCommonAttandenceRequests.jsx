@@ -2,7 +2,6 @@ import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { useQuery } from "@tanstack/react-query";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
 import useAuth from "../../hooks/useAuth";
-import humanDate from "../../utils/humanDateForamt";
 import humanTime from "../../utils/humanTime";
 import { Chip } from "@mui/material";
 
@@ -13,7 +12,6 @@ export default function HrCommonAttandenceRequests() {
   const {
     data: correctionRequests,
     isLoading,
-    isError,
   } = useQuery({
     queryKey: ["attandence-correction-requests"],
     queryFn: async () => {
@@ -26,7 +24,13 @@ export default function HrCommonAttandenceRequests() {
   });
 
   const columns = [
-    { field: "srNo", headerName: "Sr No", width: 100 },
+    {
+      field: "srNo",
+      headerName: "Sr No",
+      width: 90,
+      sortable: false,
+      valueGetter: (params) => params.data?.srNo ?? "",
+    },
     { field: "employee", headerName: "Employee" },
     { field: "inTime", headerName: "Corrected In Time" },
     { field: "outTime", headerName: "Corrected Out Time" },
@@ -44,6 +48,7 @@ export default function HrCommonAttandenceRequests() {
       headerName: "Status",
       width: 120,
       pinned: "right",
+      lockPinned: true,
       cellRenderer: (params) => {
         const status = params.value;
 
@@ -73,9 +78,8 @@ export default function HrCommonAttandenceRequests() {
     },
   ];
 
-  const formattedData = correctionRequests?.map((req, idx) => ({
+  const formattedData = correctionRequests?.map((req) => ({
     id: req._id, // Important for MUI or other tables
-    srNo: idx + 1,
     employee: `${req.user?.firstName} ${req.user?.lastName}`,
     inTime: req.inTime ? humanTime(req.inTime) : "-",
     outTime: req.outTime ? humanTime(req.outTime) : "-",
@@ -91,21 +95,22 @@ export default function HrCommonAttandenceRequests() {
   }));
 
   return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <div>
-            <YearWiseTable
-              useMeetingTableCard={false}
-              loading={isLoading}
-              compactToolbar
-              tableTitle="Attendance Correction Requests"
-              search={true}
-              dateColumn="date"
-              data={formattedData}
-              columns={columns}
-            />
-          </div>
-      </div>
-    </div>
+    <YearWiseTable
+      containerClassName="meeting-reports-table book-meetings-table profile-hr-attendance-table"
+      useMeetingTableCard={false}
+      gridHeight={480}
+      loading={isLoading}
+      compactToolbar
+      tableTitle="Attendance Correction Requests"
+      titleDivider
+      searchAlignment="left"
+      clientPagination
+      paginationPageSize={25}
+      exportData
+      exportButtonVariant="light"
+      dateColumn="date"
+      data={formattedData ?? []}
+      columns={columns}
+    />
   );
 }

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { FormSection } from "./FormLayout";
 import PrimaryButton from "../PrimaryButton";
 
-const CommonManageModal = ({ open, onClose, onReset, showCancelButton = false, cancelLabel = "Cancel", formId, submitLabel = "Save Changes", submitIcon, submitDisabled = false, submitLoading = false, submitButtonClassName = "", viewSectionTitle, formSectionTitle = "Details", formSectionActions, footerAlignWithContent = false, headerIcon: HeaderIcon = MdOutlinePerson, sectionIcon: SectionIcon = HeaderIcon, title, children, mode = "view", viewHeightClass = "h-[86vh]", viewWidthClass = "w-[min(94vw,620px)]", editWidthClass = "w-[min(94vw,650px)]", editMaxWidth = 650, viewContentClassName = "visitor-view-modal-content" }) => {
+const CommonManageModal = ({ open, onClose, onReset, showCancelButton = false, cancelLabel = "Cancel", formId, submitLabel = "Save Changes", submitIcon, submitDisabled = false, submitLoading = false, submitButtonClassName = "", viewSectionTitle, formSectionTitle = "Details", formSectionActions, footerAlignWithContent = false, centerFooterActions = false, headerIcon: HeaderIcon = MdOutlinePerson, sectionIcon: SectionIcon = HeaderIcon, title, children, mode = "view", viewHeightClass = "h-[86vh]", viewWidthClass = "w-[min(94vw,620px)]", editWidthClass = "w-[min(94vw,650px)]", editMaxWidth = 650, viewContentClassName = "visitor-view-modal-content" }) => {
   const isDetailsMode = mode === "view" || mode === "edit";
   const modalTitle = title || (mode === "edit" ? "Edit Visitor" : "Visitor Details");
   const [detailsModalWidth, setDetailsModalWidth] = useState(null);
@@ -83,7 +83,7 @@ const CommonManageModal = ({ open, onClose, onReset, showCancelButton = false, c
             ) : children}
           </div>
           {mode === "edit" && (onReset || formId) && (
-            <footer className={`flex shrink-0 items-center ${onReset ? "justify-between" : "justify-end"} gap-4 border-t border-[#cbd5e1] bg-white ${footerAlignWithContent ? "mx-4 px-0" : "px-4"} py-3`}>
+            <footer className={`flex shrink-0 items-center ${centerFooterActions ? "justify-center" : onReset ? "justify-between" : "justify-end"} gap-4 border-t border-[#cbd5e1] bg-white ${footerAlignWithContent ? "mx-4 px-0" : "px-4"} py-3`}>
               {onReset && (
                 <button
                   type="button"

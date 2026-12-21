@@ -1,5 +1,3 @@
-import React from "react";
-import AgTable from "../../components/AgTable";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import useAuth from "../../hooks/useAuth";
@@ -27,7 +25,13 @@ const HrCommonPayslips = () => {
   });
 
   const payslipColumns = [
-    { field: "srNo", headerName: "SrNo", width: 100 },
+    {
+      field: "srNo",
+      headerName: "Sr No",
+      width: 90,
+      sortable: false,
+      valueGetter: (params) => params.data?.srNo ?? "",
+    },
     {
       field: "month",
       headerName: "Month",
@@ -74,31 +78,29 @@ const HrCommonPayslips = () => {
         id: item._id || index,
         month: item.month,
         payslipLink: item.payslipLink,
-        srNo: index + 1,
         basicPay: item.earnings?.basicPay,
         hra: item.earnings?.hra,
       }))
     : [];
 
   return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <YearWiseTable
-          useMeetingTableCard={false}
-          compactToolbar
-          search={true}
-          tableHeight={300}
-          searchColumn={"month"}
-          tableTitle={"Payslips"}
-          data={tableData}
-          columns={payslipColumns}
-          dateColumn="month"
-          exportData
-          hideFilter={false}
-          isLoading={isLoading}
-        />
-      </div>
-    </div>
+    <YearWiseTable
+      containerClassName="meeting-reports-table book-meetings-table profile-hr-attendance-table"
+      useMeetingTableCard={false}
+      gridHeight={480}
+      loading={isLoading}
+      compactToolbar
+      tableTitle="Payslips"
+      titleDivider
+      searchAlignment="left"
+      clientPagination
+      paginationPageSize={25}
+      exportData
+      exportButtonVariant="light"
+      dateColumn="month"
+      data={tableData}
+      columns={payslipColumns}
+    />
   );
 };
 
