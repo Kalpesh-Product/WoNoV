@@ -13,6 +13,8 @@ import SalesDashboardPageSkeleton from "./SalesDashboardPageSkeleton";
 import WidgetTable from "../../../components/Tables/WidgetTable";
 import StatusChip from "../../../components/StatusChip";
 import FyBarGraph from "../../../components/graphs/FyBarGraph";
+import { InvoiceStatusChart } from "../../../components/graphs/InvoiceBarChart";
+import { PERMISSIONS } from "../../../constants/permissions";
 import {
   MdInfoOutline,
   MdMeetingRoom,
@@ -1210,6 +1212,16 @@ const DayPassInvoiceFields = ({ revenue }) => {
         </div>
       ) : (
         <>
+          {!showChart && !graphOnly && (
+            <InvoiceStatusChart
+              permission={revenueKind === "day-pass"
+                ? PERMISSIONS.FINANCE_BILLING_DAY_PASS_PAID_UNPAID_GRAPH.value
+                : PERMISSIONS.FINANCE_BILLING_MEETING_PAID_UNPAID_GRAPH.value}
+              records={selectedRevenueData}
+              dateKey="date"
+              amountKey="taxable"
+            />
+          )}
           {/* <FyBarGraph
             data={graphData}
             dateKey="date"

@@ -23,9 +23,12 @@ import dayjs from "dayjs";
 import { inrFormat } from "../../../utils/currencyFormat";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
+import useUserPermissions from "../../../hooks/useUserPermissions";
+import { PERMISSIONS } from "../../../constants/permissions";
 import WidgetTable from "../../../components/Tables/WidgetTable";
 import StatusChip from "../../../components/StatusChip";
 import FyBarGraph from "../../../components/graphs/FyBarGraph";
+import InvoiceBarChart from "../../../components/graphs/InvoiceBarChart";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import UploadFileInput from "../../../components/UploadFileInput";
 import PrimaryButton from "../../../components/PrimaryButton";
@@ -370,6 +373,19 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
   const location = useLocation();
   const isSalesMixBagRevenue = location.pathname.includes("/mix-bag/revenue/");
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState("all");
+  const { hasPermission } = useUserPermissions();
+  const canViewInvoiceChart =
+    showInvoiceProjections &&
+    (clientSegment === "coworking" || clientSegment === "flexible-desk") &&
+    hasPermission(
+      clientSegment === "flexible-desk"
+        ? PERMISSIONS.FINANCE_BILLING_FLEXIBLE_DESK_PAID_UNPAID_GRAPH.value
+        : PERMISSIONS.FINANCE_BILLING_COWORKING_PAID_UNPAID_GRAPH.value,
+    );
+  const [chartFYStart, setChartFYStart] = useState(() => {
+    const today = dayjs();
+    return today.month() < 3 ? today.year() - 1 : today.year();
+  });
   const axios = useAxiosPrivate();
   const [viewRow, setViewRow] = useState(null);
   const [editRow, setEditRow] = useState(null);
@@ -757,9 +773,58 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
           (row) => row.normalizedRentStatus === invoiceStatusFilter,
         )
       : baseRevenueData;
+  const currentMonthKey = dayjs().format("YYYY-MM");
+  const fiscalMonths = Array.from({ length: 12 }, (_, index) =>
+    dayjs(`${chartFYStart}-04-01`).add(index, "month"),
+  );
+  const chartInvoiceRows =
+    canViewInvoiceChart
+      ? [
+          ...baseRevenueData,
+          ...fiscalMonths.filter((month) => month.format("YYYY-MM") <= currentMonthKey).flatMap((month) =>
+            getUnpaidInvoiceRowsForMonth(
+              baseRevenueData,
+              month,
+              baseRevenueData.filter((row) =>
+                dayjs(row.rentDate).isSame(month, "month"),
+              ),
+              clientsInSegment,
+            ),
+          ),
+        ]
+      : [];
+  const paidUnpaidByMonth = new Map();
+  if (chartInvoiceRows.length) {
+    chartInvoiceRows.forEach((row) => {
+      const date = dayjs(row.rentDate);
+      if (!date.isValid()) return;
+      const monthKey = date.format("YYYY-MM");
+      if (monthKey < fiscalMonths[0].format("YYYY-MM") || monthKey > fiscalMonths[11].format("YYYY-MM") || monthKey > currentMonthKey) return;
+      const status = row.normalizedRentStatus;
+      if (status !== "paid" && status !== "unpaid") return;
+      const totals = paidUnpaidByMonth.get(monthKey) || { paid: 0, unpaid: 0 };
+      totals[status] += normalizeAmount(row.revenue);
+      paidUnpaidByMonth.set(monthKey, totals);
+    });
+  }
+  const paidUnpaidRows = fiscalMonths.map((month) => ({
+    month: month.format("MMM-YY"),
+    paid: 0,
+    unpaid: 0,
+    ...paidUnpaidByMonth.get(month.format("YYYY-MM")),
+  }));
 
   return (
     <div className="flex flex-col gap-4">
+      {canViewInvoiceChart && (
+        <InvoiceBarChart
+          fiscalYear={`FY ${chartFYStart}-${String((chartFYStart + 1) % 100).padStart(2, "0")}`}
+          rows={paidUnpaidRows}
+          adaptiveScale={flexibleDeskView}
+          onPreviousYear={() => setChartFYStart((year) => year - 1)}
+          onNextYear={() => setChartFYStart((year) => year + 1)}
+        />
+      )}
       {/* {!isCoWorkingLoading ? ( */}
        {showChart && (!isCoWorkingLoading ? (
         // <YearlyGraph
@@ -816,7 +881,9 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
           exportButtonVariant={isSalesMixBagRevenue ? "light" : undefined}
           rowHeight={isSalesMixBagRevenue ? 46 : 50}
           titleDivider={isSalesMixBagRevenue}
-          titleClassName={isSalesMixBagRevenue ? "!text-title" : ""}
+          titleClassName={showInvoiceProjections && !flexibleDeskView
+            ? "!text-mobileTitle lg:!text-widgetTitle !text-primary !font-pmedium !text-left uppercase"
+            : isSalesMixBagRevenue ? "!text-title" : ""}
           centerDateControls={isSalesMixBagRevenue || showInvoiceProjections}
           headerActions={
             showInvoiceProjections ? (
@@ -843,7 +910,7 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
             showInvoiceProjections
               ? flexibleDeskView
                 ? "Flexy Desk Revenue Invoicing"
-                : "Co-Working Revenue Client Invoicing"
+                : "CO-WORKING REVENUE CLIENT INVOICING"
               : flexibleDeskView
                 ? "MONTHLY FLEXY DESK REVENUE WITH CLIENT DETAILS"
                 : "MONTHLY REVENUE WITH CLIENT DETAILS"

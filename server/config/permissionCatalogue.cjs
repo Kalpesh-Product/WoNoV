@@ -1522,6 +1522,46 @@ module.exports = {
     route:
       "/app/dashboard/finance-dashboard/billing/client-invoicing/co-working-revenue-invoicing",
   },
+  FINANCE_BILLING_COWORKING_PAID_UNPAID_GRAPH: {
+    value: "finance_billing_coworking_paid_unpaid_graph",
+    title: "CO-WORKING INVOICING PAID VS UNPAID GRAPH",
+    type: "read",
+  },
+  FINANCE_BILLING_FLEXIBLE_DESK_PAID_UNPAID_GRAPH: {
+    value: "finance_billing_flexible_desk_paid_unpaid_graph",
+    title: "FLEXIBLE DESK INVOICING PAID VS UNPAID GRAPH",
+    type: "read",
+  },
+  FINANCE_BILLING_VIRTUAL_OFFICE_PAID_UNPAID_GRAPH: {
+    value: "finance_billing_virtual_office_paid_unpaid_graph",
+    title: "VIRTUAL OFFICE INVOICING PAID VS UNPAID GRAPH",
+    type: "read",
+  },
+  FINANCE_BILLING_WORKATION_PAID_UNPAID_GRAPH: {
+    value: "finance_billing_workation_paid_unpaid_graph",
+    title: "WORKATION INVOICING PAID VS UNPAID GRAPH",
+    type: "read",
+  },
+  FINANCE_BILLING_ALTERNATE_PAID_UNPAID_GRAPH: {
+    value: "finance_billing_alternate_paid_unpaid_graph",
+    title: "ALTERNATE INVOICING PAID VS UNPAID GRAPH",
+    type: "read",
+  },
+  FINANCE_BILLING_CENTRAL_MANAGEMENT_PAID_UNPAID_GRAPH: {
+    value: "finance_billing_central_management_paid_unpaid_graph",
+    title: "CENTRAL MANAGEMENT INVOICING PAID VS UNPAID GRAPH",
+    type: "read",
+  },
+  FINANCE_BILLING_MEETING_PAID_UNPAID_GRAPH: {
+    value: "finance_billing_meeting_paid_unpaid_graph",
+    title: "MEETING INVOICING PAID VS UNPAID GRAPH",
+    type: "read",
+  },
+  FINANCE_BILLING_DAY_PASS_PAID_UNPAID_GRAPH: {
+    value: "finance_billing_day_pass_paid_unpaid_graph",
+    title: "DAY PASS INVOICING PAID VS UNPAID GRAPH",
+    type: "read",
+  },
   FINANCE_BILLING_MEETING_REVENUE_INVOICING: {
     value: "meeting_revenue_invoicing_tab",
     title: "MEETING REVENUE INVOICING",

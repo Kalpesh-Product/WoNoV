@@ -18,6 +18,8 @@ import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import WidgetTable from "../../../components/Tables/WidgetTable";
 import StatusChip from "../../../components/StatusChip";
 import FyBarGraph from "../../../components/graphs/FyBarGraph";
+import { InvoiceStatusChart } from "../../../components/graphs/InvoiceBarChart";
+import { PERMISSIONS } from "../../../constants/permissions";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import UploadFileInput from "../../../components/UploadFileInput";
 import PrimaryButton from "../../../components/PrimaryButton";
@@ -587,6 +589,14 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
 
   return (
     <div className="flex flex-col gap-4">
+      {showInvoiceProjections && !isWorkationLoading && (
+        <InvoiceStatusChart
+          permission={PERMISSIONS.FINANCE_BILLING_WORKATION_PAID_UNPAID_GRAPH.value}
+          records={tableData}
+          dateKey="date"
+          amountKey="taxableAmount"
+        />
+      )}
       {showChart && !isWorkationLoading ? (
         <FyBarGraph
           graphTitle="ANNUAL MONTHLY WORKATION REVENUES"
