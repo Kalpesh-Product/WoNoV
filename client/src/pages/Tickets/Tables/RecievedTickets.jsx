@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import dayjs from "dayjs";
 import YearWiseTable from "../../../components/Tables/YearWiseTable";
 import { Checkbox, Chip, CircularProgress, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import CommonManageModal from "../../../components/Forms/CommonManageModal";
@@ -226,6 +227,21 @@ const RecievedTickets = ({ title, departmentId }) => {
 
   // Example usage
   const rows = isLoading ? [] : transformTicketsData(tickets);
+  const openTicketDateRange = useMemo(() => {
+    const today = dayjs();
+    const earliestOpenDate = tickets.reduce((earliest, ticket) => {
+      const raisedDate = dayjs(ticket.createdAt);
+      return raisedDate.isValid() && (!earliest || raisedDate.isBefore(earliest))
+        ? raisedDate
+        : earliest;
+    }, null);
+
+    return {
+      startDate: (earliestOpenDate || today).startOf("month").toDate(),
+      endDate: today.endOf("month").toDate(),
+      key: "selection",
+    };
+  }, [tickets]);
   const departmentOptions = useMemo(
     () =>
       [...new Set(
@@ -347,10 +363,12 @@ const RecievedTickets = ({ title, departmentId }) => {
   return (
     <>
           <YearWiseTable
+            key={openTicketDateRange.startDate.getTime()}
             containerClassName="meeting-reports-table book-meetings-table"
             tableTitle={title}
             loading={isLoading}
             dateColumn="raisedDate"
+            initialDateRange={openTicketDateRange}
             data={filteredRows}
             tableHeight={350}
             columns={recievedTicketsColumns}

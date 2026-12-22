@@ -360,12 +360,8 @@ const getTickets = async (req, res, next) => {
     }
 
     let matchingTickets = await Tickets.find({
-      $or: [
-        { raisedToDepartment: { $in: departmentId } },
-        { escalatedTo: { $in: departmentId } },
-      ],
-      acceptedBy: { $exists: false },
-      company: company,
+      raisedToDepartment: departmentId,
+      company,
       status: "Open",
     })
       .populate([

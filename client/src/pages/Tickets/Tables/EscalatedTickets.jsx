@@ -1,4 +1,5 @@
 import YearWiseTable from "../../../components/Tables/YearWiseTable";
+import { activeTicketDateRange } from "../../../utils/activeTicketDateRange";
 import { Checkbox, Chip, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
@@ -65,6 +66,14 @@ const EscalatedTickets = ({
     staleTime: 0,
     refetchOnMount: "always",
   });
+  const initialDateRange = useMemo(
+    () =>
+      activeTicketDateRange(
+        escalatedTickets,
+        (ticket) => ticket.escalatedTo?.at(-1)?.createdAt,
+      ),
+    [escalatedTickets],
+  );
 
   const handleViewTicket = (ticket) => {
     setSelectedTicket(ticket);
@@ -366,12 +375,14 @@ const { mutate, isPending: isClosingTicket } = useMutation({
   return (
     <>
         <YearWiseTable
+          key={`${departmentId}-${initialDateRange.startDate.getTime()}`}
           containerClassName="meeting-reports-table book-meetings-table"
           tableTitle={title}
           loading={isLoading}
           data={filteredRows}
           columns={recievedTicketsColumns}
           dateColumn="escalatedAt"
+          initialDateRange={initialDateRange}
           search
           searchAlignment="left"
           toolbarActions={
