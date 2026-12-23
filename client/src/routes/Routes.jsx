@@ -381,6 +381,7 @@ import CafeFinance from "../pages/Dashboard/CafeDashboard/CafeFinance";
 import CafeDataCard from "../pages/Dashboard/CafeDashboard/CafeDataCard";
 import LegalLayout from "../pages/Dashboard/LegalDashboard/LegalLayout";
 import LegalDashboard from "../pages/Dashboard/LegalDashboard/LegalDashboard";
+import LegalDashboard2 from "../pages/Dashboard/LegalDashboard/LegalDashboard2";
 import LegalFinance from "../pages/Dashboard/LegalDashboard/LegalFinance/LegalFinance";
 import LegalDataCard from "../pages/Dashboard/LegalDashboard/LegalData/LegalDataCard";
 import DeptWiseBudgetDetails from "../pages/Dashboard/FinanceDashboard/Finance/DeptWiseBudgetDetails";
@@ -6033,6 +6034,15 @@ export const routes = createBrowserRouter([
                         ],
                       },
                     ],
+                  },
+                  {
+                    path: "legal-dashboard2",
+                    element: (
+                      <PerformancePermissionRoute
+                        permissions={[PERMISSIONS.SIDEBAR_LEGAL_DASHBOARD2]}
+                        element={<LegalDashboard2 />}
+                      />
+                    ),
                   },
                   {
                   path: "legal-dashboard",

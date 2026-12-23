@@ -93,6 +93,15 @@ test('all department dashboard Settings cards are excluded from onboarding defau
   }
 });
 
+test('Legal Dashboard 2 is not given to new Legal department admins', () => {
+  const values = getDefaultDepartmentAdminPermissions({
+    ...admin, departments: [{ _id: 'dept', name: 'Legal' }],
+  });
+  assert.ok(values.includes(catalogue.SIDEBAR_LEGAL_DASHBOARD.value));
+  assert.ok(catalogue.SIDEBAR_LEGAL_DASHBOARD2);
+  assert.ok(!values.includes(catalogue.SIDEBAR_LEGAL_DASHBOARD2.value));
+});
+
 test('multiple assigned department admin roles include both dashboard groups', () => {
   const values = getDefaultDepartmentAdminPermissions({
     selectedDepartments: [...admin.selectedDepartments, { department: 'hr', admin: 'hr-role' }],
