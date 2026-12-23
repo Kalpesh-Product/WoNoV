@@ -1,22 +1,34 @@
 import AgTable from "../../../../components/AgTable";
 import PageFrame from "../../../../components/Pages/PageFrame";
-import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm, Controller } from "react-hook-form";
+import { Add } from "@mui/icons-material";
 import { TextField } from "@mui/material";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import UploadFileInput from "../../../../components/UploadFileInput";
-import PrimaryButton from "../../../../components/PrimaryButton";
 import humanDate from "../../../../utils/humanDateForamt";
 import { toast } from "sonner";
 import { isAlphanumeric, noOnlyWhitespace } from "../../../../utils/validators";
 import { HiPencilSquare } from "react-icons/hi2";
-import { MdDeleteForever, MdOutlineRestore } from "react-icons/md";
+import { MdClose, MdDeleteForever, MdOutlineDescription, MdOutlineRestore, MdSave } from "react-icons/md";
 import useAuth from "../../../../hooks/useAuth";
 import ConfirmationModal from "../../../../components/ConfirmationModal";
 
 const TECH_DEPARTMENT_ID = "6798ba9de469e809084e2494";
+
+const existingDocumentValue = (document) => {
+  if (!document?.documentLink) return null;
+  const extension = document.documentLink.split(/[?#]/)[0].match(/\.(pdf|jpe?g|png)$/i)?.[1];
+  const name = document.label || "Document";
+  return {
+    name: extension && !name.toLowerCase().endsWith(`.${extension.toLowerCase()}`)
+      ? `${name}.${extension}`
+      : name,
+    url: document.documentLink,
+  };
+};
 
 const ComplianceData = () => {
   const axios = useAxiosPrivate();
@@ -152,19 +164,25 @@ const ComplianceData = () => {
 
   const openEditModal = (document) => {
     setSelectedDocument(document);
-    reset({ documentName: document.label, document: null });
+    reset({ documentName: document.label, document: existingDocumentValue(document) });
     setOpenModal(true);
+  };
+
+  const resetForm = () => {
+    reset(selectedDocument
+      ? { documentName: selectedDocument.label, document: existingDocumentValue(selectedDocument) }
+      : { documentName: "", document: null });
   };
 
   const onSubmit = (formValues) => {
     const { documentName, document } = formValues;
-    if (!selectedDocument && !document) {
+    if (!selectedDocument && !(document instanceof File)) {
       return toast.error("Please upload a document");
     }
 
     const formData = new FormData();
     formData.append("documentName", documentName);
-    if (document) formData.append("document", document);
+    if (document instanceof File) formData.append("document", document);
 
     if (selectedDocument) {
       formData.append("documentId", selectedDocument.id);
@@ -202,7 +220,7 @@ const ComplianceData = () => {
       message: "Are you sure you want to delete this compliance document?",
     },
     "permanent-delete": {
-      title: "Permanently Delete Compliance Document",
+      title: "Permanently Delete Document",
       message:
         "Are you sure you want to permanently delete this compliance document?",
     },
@@ -261,11 +279,13 @@ const ComplianceData = () => {
       field: "actions",
       headerName: "Actions",
       width: 150,
+      headerClass: "book-meetings-actions-header",
+      cellClass: "book-meetings-actions-cell",
       sortable: false,
       filter: false,
       cellRenderer: ({ data }) =>
         data.isDeleted ? (
-          <div className="flex h-full items-center gap-2">
+          <div className="flex h-full items-center justify-center gap-1">
             <button
               type="button"
               title="Restore compliance document"
@@ -288,7 +308,7 @@ const ComplianceData = () => {
             </button>
           </div>
         ) : (
-          <div className="flex h-full items-center gap-2">
+          <div className="flex h-full items-center justify-center gap-1">
             <button
               type="button"
               title="Edit compliance document"
@@ -319,26 +339,45 @@ const ComplianceData = () => {
 
   return (
     <div className="p-4 space-y-4">
-      <PageFrame>
+      <PageFrame className="!border-0 !p-0">
         <AgTable
           columns={columns}
           data={fileRows}
           tableTitle={`Compliance Documents`}
           buttonTitle="Add Document"
+          buttonIcon={Add}
           // tableHeight={300}
           hideFilter={false}
           search
+          exportData
           loading={isLoading}
           handleClick={openAddModal}
+          standardToolbarStyle
+          compactToolbar
+          rowHeight={46}
+          titleDivider
+          searchAlignment="left"
+          exportButtonVariant="light"
+          containerClassName="meeting-reports-table book-meetings-table"
         />
       </PageFrame>
 
-      <MuiModal
+      <CommonManageModal
         open={openModal}
         onClose={closeModal}
         title={selectedDocument ? "Edit Document" : "Add Document"}
+        mode="edit"
+        headerIcon={MdOutlineDescription}
+        sectionIcon={MdOutlineDescription}
+        formSectionTitle="Document Details"
+        formId="compliance-document-form"
+        submitLabel={selectedDocument ? "Save Changes" : "Add Document"}
+        submitIcon={selectedDocument ? MdSave : Add}
+        submitLoading={isUploading || isUpdating}
+        submitDisabled={isUploading || isUpdating}
+        onReset={resetForm}
       >
-        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
+        <form id="compliance-document-form" onSubmit={handleSubmit(onSubmit)} className="shared-form">
           <Controller
             name="documentName"
             control={control}
@@ -371,14 +410,18 @@ const ComplianceData = () => {
               />
             )}
           />
-          <PrimaryButton
-            type="submit"
-            title={selectedDocument ? "Save Changes" : "Submit"}
-            disabled={isUploading || isUpdating}
-            isLoading={isUploading || isUpdating}
-          />
+          {selectedDocument?.documentLink ? (
+            <a
+              href={selectedDocument.documentLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-fit text-xs text-primary underline"
+            >
+              Open current document
+            </a>
+          ) : null}
         </form>
-      </MuiModal>
+      </CommonManageModal>
 
       <ConfirmationModal
         open={Boolean(confirmationAction)}
@@ -387,6 +430,8 @@ const ComplianceData = () => {
         confirmText="Yes"
         cancelText="No"
         isLoading={isManaging}
+        confirmIcon={confirmationAction?.type === "restore" ? MdOutlineRestore : MdDeleteForever}
+        cancelIcon={MdClose}
         onClose={() => setConfirmationAction(null)}
         onConfirm={confirmDocumentAction}
       />

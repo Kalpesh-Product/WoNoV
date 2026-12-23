@@ -1,10 +1,18 @@
 import React, { useEffect, useState, useMemo } from "react";
 import WidgetSection from "../../../../components/WidgetSection";
 import BarGraph from "../../../../components/graphs/BarGraph";
-import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../../components/Forms/FormLayout";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
 import DataCard from "../../../../components/DataCard";
-import PrimaryButton from "../../../../components/PrimaryButton";
+import {
+  MdOutlinePerson,
+  MdBusiness,
+  MdPayments,
+  MdEventNote,
+} from "react-icons/md";
+import { IconButton } from "@mui/material";
+import { FileDownloadOutlined } from "@mui/icons-material";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { inrFormat } from "../../../../utils/currencyFormat";
@@ -67,6 +75,12 @@ const fiscalMonths = [
   "Mar",
 ];
 
+const COLLECTION_STATUS_FILTERS = [
+  { label: "All", value: "all" },
+  { label: "Paid", value: "paid" },
+  { label: "Unpaid", value: "unpaid" },
+];
+
 const getFiscalYearStart = (date = dayjs()) => {
   const parsedDate = dayjs(date);
   return parsedDate.month() >= 3 ? parsedDate.year() : parsedDate.year() - 1;
@@ -95,6 +109,7 @@ const Collections = () => {
   const [selectedMonthData, setSelectedMonthData] = useState([]);
   const [selectedMonthLabel, setSelectedMonthLabel] = useState("");
   const [selectedExportRange, setSelectedExportRange] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("all");
   const [selectedFiscalYearStart, setSelectedFiscalYearStart] = useState(() =>
     getFiscalYearStart()
   );
@@ -249,8 +264,21 @@ const Collections = () => {
     plotOptions: {
       bar: {
         horizontal: false,
-        borderRadius: 4,
+        borderRadius: 5,
+        borderRadiusApplication: "end",
         columnWidth: "40%",
+      },
+    },
+    states: {
+      hover: {
+        filter: {
+          type: "none",
+        },
+      },
+      active: {
+        filter: {
+          type: "none",
+        },
       },
     },
     dataLabels: {
@@ -299,7 +327,7 @@ const Collections = () => {
       <div style="padding:10px;font-family:Poppins-Regular;font-size:13px;width:200px">
         <div style="display:flex; width : 100% ; justify-content : space-between"><strong>Month</strong> ${month}</div>
         <div style="display:flex; width : 100% ; justify-content : space-between"><strong>Total Clients</strong> ${total}</div>
-        <div style="color:#54C4A7; display:flex; width : 100% ; justify-content : space-between"><strong>Paid</strong> ${paidClients}</div>
+        <div style="color:#9DD9B8; display:flex; width : 100% ; justify-content : space-between"><strong>Paid</strong> ${paidClients}</div>
         <div style="color:#EB5C45; display:flex; width : 100% ; justify-content : space-between"><strong>Unpaid</strong> ${unpaidClients}</div>
         <div style="display:flex; width : 100% ; justify-content : space-between"><strong>Amount</strong> INR ${inrFormat(
           paidAmount
@@ -309,22 +337,49 @@ const Collections = () => {
       },
     },
 
-    colors: ["#54C4A7", "#EB5C45"],
+    colors: ["#9DD9B8", "#FF7F7F"],
   };
 
   const flatClientData = useMemo(() => {
-    return coWorkingData.flatMap((monthObj) =>
-      (monthObj.clients || []).map((client, index) => ({
+    return coWorkingData.flatMap((monthObj) => {
+      const monthDate = dayjs(`01-${monthObj.month}`, "DD-MMM-YY");
+      const monthFilterDate = monthDate.isValid() ? monthDate.toDate() : null;
+
+      return (monthObj.clients || []).map((client, index) => ({
         srno: index + 1,
         month: monthObj.month,
-        monthLabel: dayjs(`01-${monthObj.month}`, "DD-MMM-YY").format("MMM-YYYY"),
-        monthSortKey: dayjs(`01-${monthObj.month}`, "DD-MMM-YY").valueOf(),
+        monthLabel: monthDate.isValid()
+          ? monthDate.format("MMM-YYYY")
+          : monthObj.month,
+        monthSortKey: monthDate.isValid() ? monthDate.valueOf() : 0,
         ...client,
         status: client.rentStatus || "-",
-        date: client.rentDate,
-      }))
-    );
+        date: monthFilterDate || client.rentDate,
+      }));
+    });
   }, [coWorkingData]);
+
+  const initialCollectionRange = useMemo(() => {
+    const monthKeys = flatClientData
+      .map((item) => item.monthSortKey)
+      .filter((key) => key > 0);
+    const base = monthKeys.length ? dayjs(Math.max(...monthKeys)) : dayjs();
+
+    return {
+      startDate: base.startOf("month").toDate(),
+      endDate: base.endOf("month").toDate(),
+    };
+  }, [flatClientData]);
+
+  const filteredClientData = useMemo(() => {
+    if (statusFilter === "all") return flatClientData;
+    return flatClientData.filter(
+      (item) =>
+        String(item.rentStatus || item.status || "")
+          .trim()
+          .toLowerCase() === statusFilter
+    );
+  }, [flatClientData, statusFilter]);
 
   const monthWiseExportData = useMemo(() => {
     return [...flatClientData].sort((a, b) => {
@@ -452,9 +507,34 @@ const Collections = () => {
       <WidgetSection
         layout={1}
         title={"CO-WORKING COLLECTIONS"}
-         titleLabel={selectedFiscalYear}
-        TitleAmount={`INR ${inrFormat(selectedGraph.paidTotal)}`}
+        titleLabel={selectedFiscalYear}
+        TitleAmountTotal={`INR ${inrFormat(selectedGraph.paidTotal)}`}
+        summaryChipVariant="ticket"
         border
+        titleClassName="!text-title"
+        borderColor="#e5ebf3"
+        bodyBorderColor="#e5ebf3"
+        headerStyle={{
+          boxSizing: "border-box",
+          width: "calc(100% + 24px)",
+          minHeight: "66px",
+          marginLeft: "-12px",
+          marginRight: "-12px",
+          padding: "0 24px",
+          border: 0,
+          borderBottom: "1px solid #e5ebf3",
+          borderRadius: 0,
+          background: "#fff",
+        }}
+        bodyStyle={{ border: 0, borderTop: 0, borderRadius: 0 }}
+        containerStyle={{
+          boxSizing: "border-box",
+          padding: "12px",
+          border: "1px solid #e5e7eb",
+          borderRadius: "16px",
+          background: "#fff",
+          boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+        }}
       >
         <BarGraph data={selectedGraph.chartData} options={barGraphOptions} />
 
@@ -495,83 +575,146 @@ const Collections = () => {
         </WidgetSection>
       </WidgetSection>  
 
-      <WidgetSection
-        border
-        title={selectedCollectionMonthTitle}
-        TitleAmount={`INR ${inrFormat(currentMonthTotal)}`}
-      >
-
-        <WidgetTable
-          exportAction={<PrimaryButton title="Export" handleSubmit={handleExport} />}
-          data={flatClientData}
-          columns={kraColumn}
-          dateColumn="date"
-          totalKey="revenue"
-          tableTitle={""}
-          border={false}
-          onMonthChange={handleMonthChange}
-          handleSubmit={() => console.log("Export triggered")}
-        />
-      </WidgetSection>
+      <WidgetTable
+        exportAction={
+          <IconButton
+            aria-label="Export table"
+            title="Export"
+            onClick={handleExport}
+            sx={{
+              width: 36,
+              height: 36,
+              border: "1px solid #dfe6ef",
+              borderRadius: "12px",
+              bgcolor: "#fff",
+              color: "#0A2472",
+              boxShadow: "0 1px 3px rgba(15, 23, 42, 0.12)",
+              "&:hover": { bgcolor: "#f5f8ff" },
+            }}
+          >
+            <FileDownloadOutlined />
+          </IconButton>
+        }
+        data={filteredClientData}
+        columns={kraColumn}
+        dateColumn="date"
+        initialDateRange={initialCollectionRange}
+        totalKey="revenue"
+        tableTitle={selectedCollectionMonthTitle}
+        titleAmountOverride=""
+        titleAmountTotal={({ rangeTotal }) => `INR ${inrFormat(rangeTotal)}`}
+        summaryChipVariant="ticket"
+        titleClassName="!text-title"
+        border={false}
+        onMonthChange={handleMonthChange}
+        handleSubmit={() => console.log("Export triggered")}
+        toolbarTabs={COLLECTION_STATUS_FILTERS}
+        activeToolbarTab={statusFilter}
+        onToolbarTabChange={setStatusFilter}
+        standardTableStyle
+        searchAlignment="left"
+        exportButtonVariant="light"
+      />
 
 
       {viewDetails && (
-        <MuiModal
+        <CommonManageModal
           open={viewModalOpen}
           onClose={() => setViewModalOpen(false)}
           title="Collection Details"
+          mode="view"
+          headerIcon={MdOutlinePerson}
+          viewWidthClass="w-[min(94vw,650px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
         >
-          <div className="space-y-3">
-            <div className="font-bold">Client & Contract Info</div>
-            <DetalisFormatted
-              title="Client Name"
-              detail={viewDetails.clientName}
-            />
-            <DetalisFormatted title="Channel" detail={viewDetails.channel} />
-            <DetalisFormatted
-              title="Total Term"
-              detail={`${viewDetails.totalTerm} months`}
-            />
-            <DetalisFormatted
-              title="Rent Status"
-              detail={viewDetails.rentStatus}
-            />
-            <br />
-            <div className="font-bold">Space & Financials</div>
-            <DetalisFormatted
-              title="No. of Desks"
-              detail={viewDetails.noOfDesks}
-            />
-            <DetalisFormatted
-              title="Desk Rate"
-              detail={`INR ${inrFormat(viewDetails.deskRate)}`}
-            />
-            <DetalisFormatted
-              title="Revenue"
-              detail={`INR ${inrFormat(viewDetails.revenue)}`}
-            />
-            <br />
-            <div className="font-bold">Rent Schedule</div>
-            <DetalisFormatted
-              title="Rent Date"
-              detail={humanDate(viewDetails.rentDate)}
-            />
+          <div className="flex w-full flex-col gap-4">
+            <FormSection
+              title="Client & Contract Info"
+              icon={MdBusiness}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
+                <DetalisFormatted
+                  title="Client Name"
+                  detail={viewDetails.clientName || "-"}
+                />
+                <DetalisFormatted
+                  title="Channel"
+                  detail={viewDetails.channel || "-"}
+                />
+                <DetalisFormatted
+                  title="Total Term"
+                  detail={
+                    viewDetails.totalTerm != null
+                      ? `${viewDetails.totalTerm} months`
+                      : "-"
+                  }
+                />
+                <DetalisFormatted
+                  title="Rent Status"
+                  detail={viewDetails.rentStatus || "-"}
+                />
+              </div>
+            </FormSection>
 
-            <DetalisFormatted
-              title="Past Due Date"
-              detail={humanDate(viewDetails.pastDueDate)}
-            />
-            <DetalisFormatted
-              title="Annual Increment"
-              //detail={`${viewDetails.annualIncrement}%`}
-              detail={`${viewDetails.annualIncrement ?? 0}%`}
-            />
-            <DetalisFormatted
-              title="Next Increment Date"
-              detail={humanDate(viewDetails.nextIncrementDate)}
-            />
+            <FormSection
+              title="Space & Financials"
+              icon={MdPayments}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
+                <DetalisFormatted
+                  title="No. of Desks"
+                  detail={viewDetails.noOfDesks ?? "-"}
+                />
+                <DetalisFormatted
+                  title="Desk Rate"
+                  detail={`INR ${inrFormat(viewDetails.deskRate || 0)}`}
+                />
+                <DetalisFormatted
+                  title="Revenue"
+                  detail={`INR ${inrFormat(viewDetails.revenue || 0)}`}
+                />
+              </div>
+            </FormSection>
+
+            <FormSection
+              title="Rent Schedule"
+              icon={MdEventNote}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
+                <DetalisFormatted
+                  title="Rent Date"
+                  detail={viewDetails.rentDate ? humanDate(viewDetails.rentDate) : "-"}
+                />
+                <DetalisFormatted
+                  title="Past Due Date"
+                  detail={
+                    viewDetails.pastDueDate
+                      ? humanDate(viewDetails.pastDueDate)
+                      : "-"
+                  }
+                />
+                <DetalisFormatted
+                  title="Annual Increment"
+                  detail={`${viewDetails.annualIncrement ?? 0}%`}
+                />
+                <DetalisFormatted
+                  title="Next Increment Date"
+                  detail={
+                    viewDetails.nextIncrementDate
+                      ? humanDate(viewDetails.nextIncrementDate)
+                      : "-"
+                  }
+                />
+              </div>
+            </FormSection>
           </div>
-        </MuiModal>
+        </CommonManageModal>
       )}
     </div>
   );

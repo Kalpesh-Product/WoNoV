@@ -24,7 +24,10 @@ import {
   TableHeaderBorderContext,
   shouldHideTableHeaderDivider,
 } from "./TableHeaderBorderContext";
-import { shouldStackTableToolbar } from "../utils/tableToolbarSizing";
+import {
+  getToolbarGroupWidth,
+  shouldStackTableToolbar,
+} from "../utils/tableToolbarSizing";
 import {
   filterTableRows,
   getTableDateFields,
@@ -68,6 +71,7 @@ const AgTableComponent = React.memo(
     dateColumn,
     showDateControls,
     toolbarDateControls,
+    centerToolbarDates = false,
     toolbarActions,
     toolbarTabs = EMPTY_TOOLBAR_TABS,
     activeToolbarTab,
@@ -90,6 +94,7 @@ const AgTableComponent = React.memo(
     searchBottomContent,
     tableHeight = 400,
     gridHeight = 440,
+    autoHeight = false,
     rowHeight = 50,
     fillAvailableHeight = false,
     enableCheckbox, // ✅ New prop to enable checkboxes
@@ -131,6 +136,7 @@ const AgTableComponent = React.memo(
     exportButtonVariant = "primary",
     titleDivider = false,
     titleFontSize,
+    titleNoWrap = false,
   }) => {
     const borderedSectionTitle = useContext(TableHeaderBorderContext);
     const hideToolbarDivider = shouldHideTableHeaderDivider(
@@ -249,16 +255,15 @@ const AgTableComponent = React.memo(
       const measure = () => {
         if (!toolbarRef.current) return;
         const actions = toolbarActionsRef.current;
-        const buttons = Array.from(actions?.querySelectorAll("button") || []);
-        const buttonWidth = buttons.reduce(
-          (total, button) => total + button.getBoundingClientRect().width,
-          0,
-        );
-        const actionsWidth = Math.max(
-          buttonWidth + Math.max(0, buttons.length - 1) * 16,
-          ...Array.from(actions?.children || []).map(
-            (child) => child.scrollWidth,
+        const actionItems = Array.from(actions?.children || []);
+        const actionGap = actions
+          ? Number.parseFloat(window.getComputedStyle(actions).columnGap) || 0
+          : 0;
+        const actionsWidth = getToolbarGroupWidth(
+          actionItems.map((child) =>
+            Math.max(child.getBoundingClientRect().width, child.scrollWidth),
           ),
+          actionGap,
         );
         const dateWidth = Math.max(
           0,
@@ -653,11 +658,11 @@ const AgTableComponent = React.memo(
             </div>
           ) : (
             <div
-              className="meeting-table-main-heading flex flex-wrap items-center justify-between gap-3 pb-4"
+              className={`meeting-table-main-heading flex items-center justify-between gap-3 pb-4 ${titleNoWrap ? "flex-nowrap overflow-x-auto" : "flex-wrap"}`}
               style={titleDivider ? { borderBottom: "1px solid #e5ebf3" } : undefined}
             >
               <span
-                className="font-pmedium text-title uppercase text-primary"
+                className={`font-pmedium text-title uppercase text-primary ${titleNoWrap ? "shrink-0 whitespace-nowrap" : ""}`}
                 style={{ fontSize: titleFontSize }}
               >
                 {tableTitle}
@@ -706,6 +711,7 @@ const AgTableComponent = React.memo(
             }
             className={`table-toolbar grid w-full min-w-0 max-w-full items-center bg-[#f5f7fa] py-2 ${compactToolbar ? "gap-2" : "gap-3"}`}
             style={{
+              ...(centerToolbarDates ? { position: "relative" } : {}),
               ...(searchAlignment === "left" && !stackToolbar && !normalizedToolbarTabs.length
                 ? { gridTemplateColumns: "minmax(180px, 280px) minmax(0, 1fr) auto" }
                 : {}),
@@ -814,7 +820,12 @@ const AgTableComponent = React.memo(
               (toolbarDateControls !== undefined || dateControlsEnabled) && (
                 <div
                   ref={toolbarDateRef}
-                  className="table-toolbar-dates flex w-max min-w-0 items-center justify-center justify-self-center"
+                  className={`${centerToolbarDates ? "table-toolbar-centered-dates" : "table-toolbar-dates"} flex w-max min-w-0 items-center justify-center justify-self-center`}
+                  style={centerToolbarDates
+                    ? stackToolbar
+                      ? { gridColumn: "1 / -1", width: "100%", justifySelf: "center" }
+                      : { gridColumn: "1 / -1", position: "absolute", left: "50%", transform: "translateX(-50%)" }
+                    : undefined}
                   title={
                     toolbarDateControls === undefined && serverPagination
                       ? "Date filter applies to currently loaded rows"
@@ -854,7 +865,14 @@ const AgTableComponent = React.memo(
                     onToolbarTabChange?.(event.target.value);
                   }}
                   className="table-toolbar-filter-select shrink-0"
-                  sx={{ width: 165, backgroundColor: "#fff" }}
+                  sx={{
+                    width: 165,
+                    "&": { backgroundColor: "transparent !important" },
+                    "& .MuiOutlinedInput-root": {
+                      backgroundColor: "#fff",
+                      borderRadius: "12px",
+                    },
+                  }}
                   SelectProps={{ MenuProps: { PaperProps: { sx: { maxHeight: 280 } } } }}
                 >
                   {normalizedToolbarTabs.map((tab) => (
@@ -995,7 +1013,7 @@ const AgTableComponent = React.memo(
           className={`ag-theme-quartz border-none w-full font-pregular ${
             fillAvailableHeight ? "flex-1 min-h-0" : ""
           }`}
-          style={fillAvailableHeight ? undefined : { height: gridHeight }}
+          style={fillAvailableHeight || autoHeight ? undefined : { height: gridHeight }}
         >
           {loading ? (
             <TableLoadingSkeleton
@@ -1004,6 +1022,7 @@ const AgTableComponent = React.memo(
             />
           ) : (
           <AgGridReact
+            domLayout={autoHeight ? "autoHeight" : undefined}
             ref={setGridInstance}
             rowData={clientPaginatedData}
             getRowId={getRowId}

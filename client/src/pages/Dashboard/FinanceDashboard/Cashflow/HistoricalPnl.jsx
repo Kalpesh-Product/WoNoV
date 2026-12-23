@@ -197,7 +197,7 @@ const HistoricalPnl = () => {
       toolbar: { show: false },
       fontFamily: "Poppins-Regular",
     },
-    colors: ["#54C4A7", "#EB5C45"],
+    colors: ["#9DD9B8", "#FF7F7F"],
     legend: {
       show: true,
       position: "top",
@@ -206,7 +206,8 @@ const HistoricalPnl = () => {
       bar: {
         horizontal: false,
         columnWidth: "40%",
-        borderRadius: 6,
+        borderRadius: 5,
+        borderRadiusApplication: "end",
         dataLabels: {
           position: "top",
         },
@@ -214,6 +215,10 @@ const HistoricalPnl = () => {
     },
     dataLabels: {
       enabled: false,
+    },
+    states: {
+      hover: { filter: { type: "none" } },
+      active: { filter: { type: "none" } },
     },
     stroke: {
       show: true,
@@ -272,21 +277,52 @@ const HistoricalPnl = () => {
   });
 
   return (
-    <div className="flex flex-col gap-8">
-      <WidgetSection layout={1} padding>
-        <WidgetSection border title={"Historical P&L"}>
-          {isLoading || isSimpleRevenueLoading ? (
-            <FinanceLoadingSkeleton />
-          ) : (
-            <NormalBarGraph
-              data={incomeExpenseData}
-              options={incomeExpenseOptions}
-            />
-          )}
-        </WidgetSection>
+    <div className="flex flex-col gap-4">
+      <WidgetSection
+        border
+        title="Historical P&L"
+        titleClassName="!text-title"
+        borderColor="#e5ebf3"
+        bodyBorderColor="#e5ebf3"
+        headerStyle={{
+          boxSizing: "border-box",
+          width: "calc(100% + 24px)",
+          minHeight: "66px",
+          marginLeft: "-12px",
+          marginRight: "-12px",
+          padding: "0 24px",
+          border: 0,
+          borderBottom: "1px solid #e5ebf3",
+          borderRadius: 0,
+          background: "#fff",
+        }}
+        bodyStyle={{ border: 0, borderTop: 0, borderRadius: 0 }}
+        containerStyle={{
+          boxSizing: "border-box",
+          padding: "12px",
+          border: "1px solid #e5e7eb",
+          borderRadius: "16px",
+          background: "#fff",
+          boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+        }}
+      >
+        {isLoading || isSimpleRevenueLoading ? (
+          <FinanceLoadingSkeleton />
+        ) : (
+          <NormalBarGraph
+            data={incomeExpenseData}
+            options={incomeExpenseOptions}
+          />
+        )}
       </WidgetSection>
 
-      <WidgetSection title={"Historical P&L Details"} border>
+      <WidgetSection
+        title="Historical P&L Details"
+        titleClassName="!text-title"
+        className="standard-widget-table"
+        border
+        flushBody
+      >
         <AgTable
           loading={isLoading || isSimpleRevenueLoading}
           columns={[
@@ -302,6 +338,13 @@ const HistoricalPnl = () => {
           hideFilter={false}
           data={historicalTableData}
           exportData
+          exportButtonVariant="light"
+          standardToolbarStyle
+          compactToolbar
+          searchAlignment="left"
+          useMeetingTableCard={false}
+          containerClassName="meeting-reports-table book-meetings-table"
+          rowHeight={46}
         />
       </WidgetSection>
     </div>

@@ -137,6 +137,35 @@ const updateLandlordDocument = async (req, res, next) => {
   }
 };
 
+const deleteLandlordDocument = async (req, res, next) => {
+  try {
+    const { landLordId, documentId } = req.body;
+    if (!landLordId || !documentId) {
+      return res.status(400).json({ message: "Landlord and agreement are required" });
+    }
+
+    const landlord = await Landlord.findById(landLordId).exec();
+    if (!landlord || landlord.isDeleted) {
+      return res.status(404).json({ message: "Landlord not found" });
+    }
+
+    const document = landlord.documents.id(documentId);
+    if (!document) {
+      return res.status(404).json({ message: "Agreement not found" });
+    }
+
+    if (document.documentId) {
+      await handleDocumentDelete(document.documentId);
+    }
+    landlord.documents.pull({ _id: documentId });
+    await landlord.save();
+
+    return res.status(200).json({ message: "Agreement deleted successfully" });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getLandlordDocuments = async (req, res, next) => {
   try {
     const includeDeleted =
@@ -307,6 +336,7 @@ module.exports = {
   addLandlordDocument,
   createLandlord,
   updateLandlordDocument,
+  deleteLandlordDocument,
   updateLandlordName,
   manageLandlord,
 };

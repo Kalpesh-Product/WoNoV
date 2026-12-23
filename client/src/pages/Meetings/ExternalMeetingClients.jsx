@@ -840,6 +840,7 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
   //---------------------------------Event handlers----------------------------------------//
   const columns = [
     { field: "srNo", headerName: "Sr No" },
+    ...(financeView ? [{ field: "client", headerName: "Client" }] : []),
     { field: "bookedBy", headerName: "Booked By" },
     { field: "building", headerName: "Building" },
     { field: "roomName", headerName: "Room Name" },
@@ -930,7 +931,7 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
 
     { field: "receptionist", headerName: "Receptionist", hide: true },
     // { field: "departmentLabel", headerName: "Department", hide: true },
-    { field: "client", headerName: "Client Name", hide: true },
+    ...(!financeView ? [{ field: "client", headerName: "Client Name", hide: true }] : []),
 
     { field: "locationLabel", headerName: "Location", hide: true },
 

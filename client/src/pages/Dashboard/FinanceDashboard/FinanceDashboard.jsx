@@ -11,7 +11,6 @@ import PieChartMui from "../../../components/graphs/PieChartMui";
 import DonutChart from "../../../components/graphs/DonutChart";
 import MuiTable from "../../../components/Tables/MuiTable";
 
-import { useSidebar } from "../../../context/SideBarContext";
 import { useEffect, useMemo, useState } from "react";
 import YearlyGraph from "../../../components/graphs/YearlyGraph";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
@@ -66,13 +65,8 @@ const getGraphVirtualOfficeReportingAmount = (item) =>
       );
 
 const FinanceDashboard = () => {
-  const { setIsSidebarOpen } = useSidebar();
   const dispatch = useDispatch();
   const department = usePageDepartment();
-
-  useEffect(() => {
-    setIsSidebarOpen(true);
-  }, []); // Empty dependency array ensures this runs once on mount
 
   const { auth } = useAuth();
   const userPermissions = auth?.user?.permissions?.permissions || [];
@@ -780,7 +774,7 @@ const FinanceDashboard = () => {
     if (totalExpense) {
       dispatch(setTotalExpense(totalExpense));
     }
-  }, [totalIncomeAmount, totalExpense, dispatch, setIsSidebarOpen]);
+  }, [totalIncomeAmount, totalExpense, dispatch]);
 
   //------------------Expensedata----------------------//
 

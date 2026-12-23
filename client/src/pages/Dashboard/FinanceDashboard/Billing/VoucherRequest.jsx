@@ -1,7 +1,9 @@
 import TabLayout from "../../../../components/Tabs/TabLayout";
 import { PERMISSIONS } from "../../../../constants/permissions";
+import { useLocation } from "react-router-dom";
 
 const VoucherRequest = () => {
+  const isReviewRequest = useLocation().pathname.includes("review-request");
   const tabs = [
     {
       label: "Department Invoice Voucher",
@@ -31,6 +33,7 @@ const VoucherRequest = () => {
       defaultTabPath="department-invoice-voucher"
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("review-request")}
+      contentClassName={isReviewRequest ? "py-0" : "pt-8 pb-4"}
     />
   );
 };

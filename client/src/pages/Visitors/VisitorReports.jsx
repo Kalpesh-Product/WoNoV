@@ -1091,6 +1091,7 @@ const VisitorReports = ({ dayPassOnly = false }) => {
                   <DayPassPaymentDetails
                     revenue={selectedVisitor.paymentDetails}
                     showFinanceDetails={false}
+                    showHeading={false}
                   />
                 )}
               </FormSection>

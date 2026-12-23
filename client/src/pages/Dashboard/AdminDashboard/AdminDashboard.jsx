@@ -20,7 +20,6 @@ import { LuHardDriveUpload } from "react-icons/lu";
 import { CgWebsite } from "react-icons/cg";
 import { useLocation, useNavigate } from "react-router-dom";
 import BudgetGraph from "../../../components/graphs/BudgetGraph";
-import { useSidebar } from "../../../context/SideBarContext";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { useQuery } from "@tanstack/react-query";
 import { transformBudgetData } from "../../../utils/transformBudgetData";
@@ -40,7 +39,6 @@ const AdminDashboard = () => {
   const navigate = useNavigate();
   const axios = useAxiosPrivate();
   const department = usePageDepartment();
-  const { setIsSidebarOpen } = useSidebar();
 
   const getFiscalYearStart = (date = dayjs()) => {
     const parsedDate = dayjs(date);
@@ -960,10 +958,6 @@ const AdminDashboard = () => {
       0,
     );
   }, [selectedAdminActualAmounts]);
-  useEffect(() => {
-    setIsSidebarOpen(true);
-  }, []); // Empty dependency array ensures this runs once on mount
-
   //const { setIsSidebarOpen } = useSidebar();
 
   //-----------------------------------------------------------------------------------------------------------------//

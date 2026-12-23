@@ -1,7 +1,9 @@
 import { useFinanceNavigate as useNavigate } from "../financeDashboard1";
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
 import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../../components/Forms/FormLayout";
 import { Controller, useForm } from "react-hook-form";
 import { Box, IconButton, Skeleton, TextField } from "@mui/material";
 import PrimaryButton from "../../../../components/PrimaryButton";
@@ -14,16 +16,32 @@ import getUserName from "../../../../utils/getUserName";
 import { toast } from "sonner";
 import { queryClient } from "../../../../main";
 import { IoCloseCircleOutline } from "react-icons/io5";
+import dayjs from "dayjs";
 
-import PageFrame from "../../../../components/Pages/PageFrame";
+import WidgetSection from "../../../../components/WidgetSection";
+import SummaryCards from "../../../../components/SummaryCards";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { MdOutlineDescription, MdOutlinePendingActions, MdOutlineRemoveRedEye } from "react-icons/md";
 import StatusChip from "../../../../components/StatusChip";
 import useAuth from "../../../../hooks/useAuth";
 
 const TECH_DEPARTMENT_ID = "6798ba9de469e809084e2494";
 const FINANCE_DEPARTMENT_ID = "6798bab0e469e809084e249a";
 const getBudgetRowId = ({ data }) => String(data._id);
+const refreshDepartmentInvoiceBudget = (budgetIds, status) => {
+  const ids = new Set(budgetIds.map(String));
+  queryClient.setQueryData(["departmentInvoiceBudgets"], (current) =>
+    Array.isArray(current)
+      ? current.map((budget) =>
+          ids.has(String(budget._id)) ? { ...budget, status } : budget,
+        )
+      : current,
+  );
+  queryClient.invalidateQueries({
+    queryKey: ["departmentInvoiceBudgets"],
+    refetchType: "all",
+  });
+};
 
 const canUseBulkApprove = (user) =>
   (Array.isArray(user?.departments) ? user.departments : []).some(
@@ -60,7 +78,13 @@ const PendingApprovalsBudget = () => {
     canUseBulkApprove(auth?.user) || isApprovalAdmin;
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState("");
+  const ModalComponent = ["view", "reject"].includes(modalType) ? CommonManageModal : MuiModal;
   const [selectedBudget, setSelectedBudget] = useState([]);
+  const [selectedMonthCount, setSelectedMonthCount] = useState(0);
+  const currentMonth = dayjs().format("YYYY-MM");
+  const handleDateFilterChange = useCallback(({ filteredData }) => {
+    setSelectedMonthCount(filteredData.length);
+  }, []);
   const axios = useAxiosPrivate();
   const cellClasses = "border border-black p-2 text-xs align-top";
   const tableClasses = "w-full border border-black border-collapse mb-5";
@@ -79,6 +103,19 @@ const PendingApprovalsBudget = () => {
       }
     },
   });
+  const { data: totalBudgets = 0, isLoading: isTotalBudgetLoading } = useQuery({
+    queryKey: ["budgetRequestTotals", currentMonth],
+    queryFn: async () => {
+      const response = await axios.get("/api/budget/company-budget");
+      const budgets = response.data.allBudgets;
+      return Array.isArray(budgets)
+        ? budgets.filter((budget) =>
+            String(budget.expanseType || "").trim().toLowerCase() !== "reimbursement" &&
+            dayjs(budget.dueDate || budget.month).format("YYYY-MM") === currentMonth,
+          ).length
+        : 0;
+    },
+  });
   const {
     handleSubmit: reasonSubmit,
     control,
@@ -91,7 +128,6 @@ const PendingApprovalsBudget = () => {
   });
   const onSubmit = (data) => {
     rejectRequest(data);
-    setModalOpen(false);
   };
   const { mutate: rejectRequest, isPending: isRejectPending } = useMutation({
     mutationKey: ["rejectRequest"],
@@ -104,6 +140,7 @@ const PendingApprovalsBudget = () => {
     },
     onSuccess: (data) => {
       toast.success(data.message || "REQUEST REJECTED");
+      refreshDepartmentInvoiceBudget([selectedBudget._id], "Rejected");
       queryClient.invalidateQueries({ queryKey: ["pendingApprovalsBudget"] });
       queryClient.invalidateQueries({ queryKey: ["budgetHistory"] });
       queryClient.invalidateQueries({ queryKey: ["allBudgets"] });
@@ -112,6 +149,7 @@ const PendingApprovalsBudget = () => {
         refetchType: "all",
       });
       reset();
+      setModalOpen(false);
       navigate(
         "/app/dashboard/finance-dashboard/billing/budget-request/budget-history",
       );
@@ -133,10 +171,11 @@ const PendingApprovalsBudget = () => {
       });
       return response.data;
     },
-    onSuccess: (data) => {
+    onSuccess: (data, budgetId) => {
       toast.success(
         "Selected budget approved successfully. You can view the approval details in the Budget History tab.",
       );
+      refreshDepartmentInvoiceBudget([budgetId], "Approved");
       queryClient.invalidateQueries({ queryKey: ["pendingApprovalsBudget"] });
       queryClient.invalidateQueries({ queryKey: ["budgetHistory"] });
       queryClient.invalidateQueries({ queryKey: ["allBudgets"] });
@@ -176,6 +215,10 @@ const PendingApprovalsBudget = () => {
       onSuccess: (_, selectedRows) => {
         toast.success(
           "Selected budget approved successfully. You can view the approval details in the Budget History tab.",
+        );
+        refreshDepartmentInvoiceBudget(
+          selectedRows.map((row) => row._id),
+          "Approved",
         );
         queryClient.invalidateQueries({ queryKey: ["pendingApprovalsBudget"] });
         queryClient.invalidateQueries({ queryKey: ["budgetHistory"] });
@@ -217,6 +260,13 @@ const PendingApprovalsBudget = () => {
       headerName: "Actual Amount (INR)",
       valueFormatter: (params) => inrFormat(params.value),
     },
+    { field: "gstRateDisplay", headerName: "GST Rate" },
+    {
+      field: "invoiceAmount",
+      headerName: "Invoice Amount (INR)",
+      valueFormatter: (params) => params.value == null ? "-" : inrFormat(params.value),
+    },
+    { field: "addOnsSummary", headerName: "Add-ons", flex: 1.5 },
     {
       field: "dueDate",
       headerName: "Due Date",
@@ -289,19 +339,50 @@ const PendingApprovalsBudget = () => {
   ];
 
   return (
-    <div>
-      <PageFrame>
+    <div className="flex flex-col gap-8">
+      <SummaryCards
+        columns={2}
+        cards={[
+          {
+            id: "total-budgets",
+            label: "Total Budget",
+            value: isTotalBudgetLoading ? "..." : totalBudgets,
+            subtitle: "Current month",
+            icon: MdOutlineDescription,
+            color: "#1E3D73",
+            iconBackground: "#eaf0ff",
+          },
+          {
+            id: "pending-budgets-month",
+            label: "Pending Budget",
+            value: selectedMonthCount,
+            subtitle: "Selected month",
+            icon: MdOutlinePendingActions,
+            color: "#1E3D73",
+            iconBackground: "#eaf0ff",
+          },
+        ]}
+      />
+      <WidgetSection
+        title="Pending Approvals Budget"
+        titleClassName="!text-title"
+        className="standard-widget-table standard-widget-table--center-dates"
+        border
+        flushBody
+      >
         <YearWiseTable
           loading={isPendingLoading}
           dateColumn={"dueDate"}
+          onDateFilterChange={handleDateFilterChange}
           preserveCurrentMonthRange={true}
           search={true}
-          tableTitle={"Pending Approvals Budget"}
           data={pendingApprovals.map((item) => {
             return {
               ...item,
               srNo: item.srNo,
               department: item.department?.name,
+              gstRateDisplay: item?.gstRate ? `${item.gstRate}%` : "-",
+              addOnsSummary: (item?.addOns || []).map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`).join(", ") || "-",
             };
           })}
           columns={kraColumn}
@@ -322,22 +403,39 @@ const PendingApprovalsBudget = () => {
             if (!canUseBulkBudgetActions || isBulkApprovePending) return;
             approveSelectedRequests(selectedRows);
           }}
+          exportData
+          exportFileName="Pending Approvals Budget"
+          standardTableStyle
+          compactToolbar
+          searchAlignment="left"
+          exportButtonVariant="light"
+          rowHeight={46}
+          containerClassName="pending-approvals-budget-table"
         />
-      </PageFrame>
+      </WidgetSection>
       <div>
-        <MuiModal
+        <ModalComponent
           open={modalOpen}
           onClose={() => setModalOpen(false)}
-          title={
-            <span className="text-subtitle font-pmedium text-primary my-4 uppercase">
-              Pending Approvals Budget Summary
-            </span>
-          }
+          title={modalType === "reject" ? "Reject Budget" : "Pending Approvals Budget Summary"}
+          mode={modalType === "reject" ? "edit" : "view"}
+          headerIcon={modalType === "reject" ? MdOutlinePendingActions : MdOutlineDescription}
+          viewWidthClass="w-[min(94vw,620px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
+          editWidthClass="w-[min(94vw,620px)]"
+          editMaxWidth={620}
+          onReset={modalType === "reject" ? () => reset({ reason: "" }) : undefined}
+          formId="reject-budget-form"
+          formSectionTitle="Reject Reason"
+          submitLabel="Reject Budget"
+          submitDisabled={isRejectPending}
+          submitLoading={isRejectPending}
         >
           {modalType === "reject" && (
             <form
+              id="reject-budget-form"
               onSubmit={reasonSubmit(onSubmit)}
-              className="flex flex-col gap-4"
+              className="w-full"
             >
               <Controller
                 name="reason"
@@ -356,12 +454,17 @@ const PendingApprovalsBudget = () => {
                   />
                 )}
               />
-              <PrimaryButton title={"Submit"} type={"submit"} />
             </form>
           )}
 
           {modalType === "view" && selectedBudget && (
-            <div className="flex flex-col gap-4">
+            <FormSection
+              title="Pending Approvals Budget Summary"
+              icon={MdOutlineDescription}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+            <div className="flex flex-col gap-2">
               {/* <span className="text-subtitle font-pmedium text-primary my-0.5 uppercase">
                 Pending Approvals Budget Summary
               </span> */}
@@ -403,6 +506,14 @@ const PendingApprovalsBudget = () => {
                 title="Actual Amount"
                 detail={`INR ${inrFormat(selectedBudget.actualAmount)}`}
                 // detail={selectedBudget.actualAmount?.toLocaleString()}
+              />
+              <BudgetViewDetail title="GST Rate" detail={selectedBudget.gstRate ? `${selectedBudget.gstRate}%` : "-"} />
+              <BudgetViewDetail title="Invoice Amount" detail={selectedBudget.invoiceAmount == null ? "-" : `INR ${inrFormat(selectedBudget.invoiceAmount)}`} />
+              <BudgetViewDetail
+                title="Add-ons"
+                detail={selectedBudget.addOns?.length
+                  ? selectedBudget.addOns.map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`).join(", ")
+                  : "-"}
               />
               {/* <BudgetViewDetail title="GSTIN" detail={selectedBudget.gstIn} /> */}
               <BudgetViewDetail
@@ -488,6 +599,7 @@ const PendingApprovalsBudget = () => {
                 detail={selectedBudget.approvalLevel}
               />
             </div>
+            </FormSection>
           )}
           {modalType === "review" && (
             <Box className="absolute top-1/2 left-1/2 bg-white p-4 rounded shadow max-h-screen overflow-y-auto w-[53%] -translate-x-1/2 -translate-y-1/2">
@@ -678,7 +790,7 @@ const PendingApprovalsBudget = () => {
               </div>
             </Box>
           )}
-        </MuiModal>
+        </ModalComponent>
       </div>
     </div>
   );

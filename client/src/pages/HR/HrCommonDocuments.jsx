@@ -1,49 +1,59 @@
-import AgTable from "../../components/AgTable";
-import { useLocation } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
-import PageFrame from "../../components/Pages/PageFrame";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
 
 const HrCommonDocuments = () => {
   const location = useLocation();
+  const { department } = useParams();
   const axios = useAxiosPrivate();
-  const { departmentId, departmentName, documentType } = location.state;
+  const { departmentId, departmentName, documentType } = location.state ?? {};
+  const effectiveType = documentType === "policies" ? "policies" : "sop";
+  const { data: departments = [], isLoading: isDepartmentLoading } = useQuery({
+    queryKey: ["departmentData"],
+    queryFn: async () => {
+      const response = await axios.get("/api/departments/get-departments");
+      return Array.isArray(response.data) ? response.data : [];
+    },
+    enabled: !departmentId && Boolean(department),
+  });
+  const resolvedDepartmentId = departmentId || departments.find(
+    (item) => item.name?.toLowerCase() === department?.toLowerCase(),
+  )?._id;
   const { data = [], isLoading } = useQuery({
-    queryKey: ["departmentDocuments"],
+    queryKey: ["departmentDocuments", resolvedDepartmentId, effectiveType],
     queryFn: async () => {
       const response = await axios.get(
-        `/api/company/get-department-documents?departmentId=${departmentId}&type=${
-          documentType ? documentType : "sop"
-        }`
+        `/api/company/get-department-documents?departmentId=${resolvedDepartmentId}&type=${effectiveType}`,
       );
-
-      const filtered =
-        documentType === "policies"
-          ? response.data.documents.policyDocuments
-          : response.data.documents.sopDocuments;
-      return filtered;
+      return effectiveType === "policies"
+        ? response.data.documents?.policyDocuments ?? []
+        : response.data.documents?.sopDocuments ?? [];
     },
-    enabled: !!departmentId,
+    enabled: Boolean(resolvedDepartmentId),
   });
 
   const columns = [
-    { field: "srNo", headerName: "Sr No", width: 100 },
+    {
+      field: "srNo",
+      headerName: "Sr No",
+      width: 90,
+      sortable: false,
+      valueGetter: (params) => params.data?.srNo ?? "",
+    },
     {
       field: "name",
-      headerName: `${documentType === "sop" ? "SOP" : "Policy"} Name`,
+      headerName: `${effectiveType === "sop" ? "SOP" : "Policy"} Name`,
       flex: 1,
       cellRenderer: (params) => (
-        <>
-          <a
-            className="text-primary underline cursor-pointer"
-            href={params.data.documentLink}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {params.value}
-          </a>
-        </>
+        <a
+          className="text-primary underline cursor-pointer"
+          href={params.data?.documentLink}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {params.value}
+        </a>
       ),
     },
     {
@@ -56,35 +66,32 @@ const HrCommonDocuments = () => {
     },
   ];
 
-  const tableData = isLoading
-    ? []
-    : data.map((item, index) => ({
-        srNo: index + 1,
+  const tableData = data.map((item) => ({
+        id: item._id,
         name: item.name,
         documentLink: item.documentLink,
-        uploadedDate : item.createdAt,
-        modifiedDate : item.updatedAt
+        uploadedDate: item.createdAt,
+        modifiedDate: item.updatedAt,
       }));
 
-  console.log("Data", data);
-
   return (
-    <div>
-      <PageFrame>
-        <YearWiseTable
-          loading={isLoading}
-          compactToolbar
-          dateColumn={"uploadedDate"}
-          key={data.length}
-          columns={columns}
-          data={tableData}
-          tableTitle={`${departmentName || "Null"} ${
-            documentType ? documentType : "SOP"
-          } Documents`}
-          search
-        />
-      </PageFrame>
-    </div>
+    <YearWiseTable
+      containerClassName="meeting-reports-table book-meetings-table profile-hr-attendance-table"
+      useMeetingTableCard={false}
+      gridHeight={480}
+      loading={isLoading || isDepartmentLoading}
+      compactToolbar
+      tableTitle={`${departmentName || department || "Department"} ${effectiveType === "sop" ? "SOP" : "Policy"} Documents`}
+      titleDivider
+      searchAlignment="left"
+      clientPagination
+      paginationPageSize={25}
+      exportData
+      exportButtonVariant="light"
+      dateColumn="uploadedDate"
+      columns={columns}
+      data={tableData}
+    />
   );
 };
 

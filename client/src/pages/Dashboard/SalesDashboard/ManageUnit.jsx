@@ -1,16 +1,20 @@
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import AgTable from "../../../components/AgTable";
-import PageFrame from "../../../components/Pages/PageFrame";
 import { Controller, useForm } from "react-hook-form";
-import MuiModal from "../../../components/MuiModal";
+import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import { useState, useEffect } from "react";
 import { TextField } from "@mui/material";
-import PrimaryButton from "../../../components/PrimaryButton";
 import { toast } from "sonner";
 import { queryClient } from "../../../main";
 import { HiPencilSquare } from "react-icons/hi2";
-import { MdDeleteForever, MdOutlineRestore } from "react-icons/md";
+import {
+  MdAdd,
+  MdApartment,
+  MdDeleteForever,
+  MdOutlineClose,
+  MdOutlineRestore,
+} from "react-icons/md";
 import { MenuItem } from "@mui/material";
 import { isAlphanumeric, noOnlyWhitespace } from "../../../utils/validators";
 import { inrFormat } from "../../../utils/currencyFormat";
@@ -18,10 +22,12 @@ import useAuth from "../../../hooks/useAuth";
 import ConfirmationModal from "../../../components/ConfirmationModal";
 
 const TECH_DEPARTMENT_ID = "6798ba9de469e809084e2494";
+const AddUnitIcon = (props) => <MdAdd {...props} size={22} />;
 
 export default function ManageUnit() {
   const [openEdit, setOpenEdit] = useState(false);
   const [modalMode, setModalMode] = useState("add");
+  const [selectedUnit, setSelectedUnit] = useState(null);
   const [confirmationAction, setConfirmationAction] = useState(null);
 
   const axios = useAxiosPrivate();
@@ -139,6 +145,7 @@ export default function ManageUnit() {
 
   const handleEditClick = (unit) => {
     setModalMode("edit");
+    setSelectedUnit(unit);
     setValue("unitId", unit._id);
     setValue("sqft", unit.sqft);
     setValue("openDesks", unit.openDesks);
@@ -148,6 +155,7 @@ export default function ManageUnit() {
 
   const handleAddClick = () => {
     setModalMode("add");
+    setSelectedUnit(null);
     setValue("unitId", "");
     setValue("unitName", "");
     setValue("unitNo", "");
@@ -156,6 +164,24 @@ export default function ManageUnit() {
     setValue("openDesks", "");
     setValue("cabinDesks", "");
     setOpenEdit(true);
+  };
+
+  const handleUnitFormReset = () => {
+    if (modalMode === "edit" && selectedUnit) {
+      setValue("unitId", selectedUnit._id);
+      setValue("sqft", selectedUnit.sqft);
+      setValue("openDesks", selectedUnit.openDesks);
+      setValue("cabinDesks", selectedUnit.cabinDesks);
+      return;
+    }
+
+    setValue("unitId", "");
+    setValue("unitName", "");
+    setValue("unitNo", "");
+    setValue("sqft", "");
+    setValue("buildingId", "");
+    setValue("openDesks", "");
+    setValue("cabinDesks", "");
   };
 
   const onSubmit = (data) => {
@@ -229,19 +255,27 @@ export default function ManageUnit() {
   }));
 
   const columns = [
-    { headerName: "SR NO", field: "srNo", width: 100 },
-    { headerName: "Building", field: "buildingName", flex: 1 },
-    { headerName: "Unit Name", field: "unitName", flex: 1 },
-    { headerName: "Unit No", field: "unitNo", flex: 1 },
+    {
+      headerName: "Sr No",
+      field: "srNo",
+      width: 115,
+      minWidth: 115,
+      valueGetter: (params) => (params.node?.rowIndex ?? 0) + 1,
+      sortable: false,
+    },
+    { headerName: "Building", field: "buildingName", width: 220, minWidth: 220, wrapText: true, autoHeight: true },
+    { headerName: "Unit Name", field: "unitName", width: 190, minWidth: 190, wrapText: true, autoHeight: true },
+    { headerName: "Unit No", field: "unitNo", width: 135, minWidth: 135 },
     {
       headerName: "Sqft",
       field: "sqft",
-      flex: 1,
+      width: 130,
+      minWidth: 130,
       cellRenderer: (params) => inrFormat(params.value),
     },
-    { headerName: "Total Units", field: "totalUnits", flex: 1 },
-    { headerName: "Open Desks", field: "openDesks", flex: 1 },
-    { headerName: "Cabin Desks", field: "cabinDesks", flex: 1 },
+    { headerName: "Total Units", field: "totalUnits", width: 145, minWidth: 145 },
+    { headerName: "Open Desks", field: "openDesks", width: 145, minWidth: 145 },
+    { headerName: "Cabin Desks", field: "cabinDesks", width: 150, minWidth: 150 },
     ...(isTechDepartment
       ? [
           ...(unitsData.some((unit) => Boolean(unit.isDeleted))
@@ -249,7 +283,10 @@ export default function ManageUnit() {
                 {
                   headerName: "Deleted By",
                   field: "deletedByName",
-                  flex: 1,
+                  width: 190,
+                  minWidth: 190,
+                  wrapText: true,
+                  autoHeight: true,
                   valueGetter: (params) =>
                     params.data?.isDeleted ? params.data.deletedByName : "",
                 },
@@ -260,7 +297,9 @@ export default function ManageUnit() {
     {
       headerName: "Actions",
       pinned: "right",
+      lockPinned: true,
       width: 130,
+      minWidth: 130,
       cellRenderer: (params) => {
         const unit = params.data.fullData;
 
@@ -341,30 +380,46 @@ export default function ManageUnit() {
 
   return (
     <div className="p-4 flex flex-col gap-4">
-      <PageFrame>
-        <AgTable
-          data={tableData}
-          columns={columns}
-          search
-          tableTitle="Manage Units"
-          loading={isUnitsDataPending}
-          buttonTitle="Add New Unit"
-          handleClick={handleAddClick}
-          exportData
-          getRowStyle={(params) =>
-            params.data?.isDeleted
-              ? { backgroundColor: "#f4f4f4", color: "#7a7a7a" }
-              : undefined
-          }
-        />
-      </PageFrame>
+      <AgTable
+        data={tableData}
+        columns={columns}
+        search
+        searchAlignment="left"
+        tableTitle="Manage Units"
+        titleDivider
+        loading={isUnitsDataPending}
+        buttonTitle="Add New Unit"
+        buttonIcon={AddUnitIcon}
+        handleClick={handleAddClick}
+        exportData
+        exportButtonVariant="light"
+        getRowStyle={(params) =>
+          params.data?.isDeleted
+            ? { backgroundColor: "#f4f4f4", color: "#7a7a7a" }
+            : undefined
+        }
+      />
 
-      <MuiModal
+      <CommonManageModal
         open={openEdit}
         onClose={() => setOpenEdit(false)}
         title={modalMode === "edit" ? "Edit Unit" : "Add Unit"}
+        mode="edit"
+        formId="manage-unit-form"
+        formSectionTitle="Unit Information"
+        headerIcon={modalMode === "edit" ? HiPencilSquare : MdApartment}
+        sectionIcon={MdApartment}
+        onReset={handleUnitFormReset}
+        submitLabel={modalMode === "edit" ? "Update Unit" : "Add Unit"}
+        submitIcon={modalMode === "edit" ? HiPencilSquare : MdAdd}
+        submitDisabled={isUpdatePending || isCreatePending}
+        submitLoading={isUpdatePending || isCreatePending}
       >
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+        <form
+          id="manage-unit-form"
+          onSubmit={handleSubmit(onSubmit)}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        >
           {modalMode === "add" && (
             <>
               <Controller
@@ -493,41 +548,40 @@ export default function ManageUnit() {
           />
 
           {modalMode === "edit" && (
-            <Controller
-              control={control}
-              name="sqft"
-              rules={{
-                required: "Sqft is required",
-                min: { value: 0, message: "Sqft must be 0 or more" },
-              }}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  label="Sqft"
-                  type="number"
-                  fullWidth
-                  size="small"
-                  error={!!errors.sqft}
-                  helperText={errors.sqft?.message}
-                />
-              )}
-            />
+            <div className="sm:col-span-2">
+              <Controller
+                control={control}
+                name="sqft"
+                rules={{
+                  required: "Sqft is required",
+                  min: { value: 0, message: "Sqft must be 0 or more" },
+                }}
+                render={({ field }) => (
+                  <TextField
+                    {...field}
+                    label="Sqft"
+                    type="number"
+                    fullWidth
+                    size="small"
+                    error={!!errors.sqft}
+                    helperText={errors.sqft?.message}
+                  />
+                )}
+              />
+            </div>
           )}
 
-          <PrimaryButton
-            disabled={isUpdatePending || isCreatePending}
-            type="submit"
-            title={modalMode === "edit" ? "Update Unit" : "Add Unit"}
-          />
         </form>
-      </MuiModal>
+      </CommonManageModal>
 
       <ConfirmationModal
         open={Boolean(confirmationAction)}
         title={confirmationContent?.title}
         message={confirmationContent?.message}
-        confirmText="Yes"
-        cancelText="No"
+        confirmText={confirmationAction?.type === "restore" ? "Restore" : "Delete"}
+        cancelText="Cancel"
+        confirmIcon={confirmationAction?.type === "restore" ? MdOutlineRestore : MdDeleteForever}
+        cancelIcon={MdOutlineClose}
         isLoading={isDeletePending || isRestorePending}
         onClose={() => setConfirmationAction(null)}
         onConfirm={confirmUnitAction}

@@ -8,7 +8,6 @@ import AgTable from "../../../../components/AgTable";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
 import CommonManageModal from "../../../../components/Forms/CommonManageModal";
 import { FormSection } from "../../../../components/Forms/FormLayout";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { inrFormat } from "../../../../utils/currencyFormat";
 import { LuBuilding2, LuCalendarDays, LuContactRound, LuFileText, LuUserRound } from "react-icons/lu";
@@ -329,7 +328,7 @@ const VirtualOfficeClientHistory = () => {
   if (!isValidClientId) return null;
 
   return (
-    <PageFrame>
+    <div className="p-4">
       {isError ? (
         <p className="p-4 text-red-600">Unable to fetch client history.</p>
       ) : (
@@ -341,11 +340,12 @@ const VirtualOfficeClientHistory = () => {
           dateColumn="updatedOn"
           loading={isPending}
           search
+          searchAlignment="left"
+          titleDivider
           showDateControls
           exportData
-          exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+          exportButtonVariant="light"
           rowHeight={46}
-          hideHeaderDivider
           tableHeight={480}
         />
       )}
@@ -434,7 +434,7 @@ const VirtualOfficeClientHistory = () => {
           </FormSection>
         </div>
       </CommonManageModal>
-    </PageFrame>
+    </div>
   );
 };
 

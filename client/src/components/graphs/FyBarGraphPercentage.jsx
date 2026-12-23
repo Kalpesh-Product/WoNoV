@@ -197,6 +197,13 @@ const FyBarGraphPercentage = ({
   showFiscalYearInTitle = true,
   balanceTooltipPercentages = false,
   includeWorkation = false,
+  sectionBorderColor,
+  sectionBodyBorderColor,
+  headerStyle,
+  bodyStyle,
+  containerStyle,
+  titleClassName = "",
+  totalHeaderChip = false,
 }) => {
   const { convert, format } = useCurrency();
   const formatTooltipAmount = useCallback(
@@ -759,14 +766,29 @@ const FyBarGraphPercentage = ({
       ),
     }
     : {
-      TitleAmount: totalHeaderAmount,
+      ...(totalHeaderChip
+        ? {
+            TitleAmountTotal: totalHeaderAmount,
+            totalTitle: "Total",
+            summaryChipVariant: "ticket",
+          }
+        : { TitleAmount: totalHeaderAmount }),
     };
 
   return (
     <WidgetSection
       border
       borderColor={investorVariant ? "#1E3D73" : undefined}
-      bodyBorderColor={investorVariant ? "#9FB2CF" : undefined}
+      bodyBorderColor={
+        investorVariant ? "#9FB2CF" : sectionBodyBorderColor
+      }
+      {...(!investorVariant && {
+        borderColor: sectionBorderColor,
+        headerStyle,
+        bodyStyle,
+        containerStyle,
+        titleClassName,
+      })}
       title={title}
       {...headerProps}
     >

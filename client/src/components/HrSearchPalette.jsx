@@ -566,11 +566,11 @@ const HrSearchPalette = () => {
         role="search"
         autoComplete="off"
         onSubmit={(event) => event.preventDefault()}
-        className="relative flex h-10 min-w-0 flex-1 items-center rounded-md border border-borderGray bg-white px-1.5 transition-colors hover:border-primary focus-within:border-primary"
+        className="relative flex h-11 min-w-0 flex-1 items-center rounded-xl border border-[#D5E1F1] bg-white px-3 shadow-[0_2px_4px_rgba(30,61,115,0.08)] transition-all hover:border-primary focus-within:border-primary focus-within:shadow-[0_0_0_3px_rgba(45,117,210,0.10)]"
       >
         <IoIosSearch
-          className="pointer-events-none ml-2.5 shrink-0 text-primary"
-          size={18}
+          className="pointer-events-none ml-1 shrink-0 text-[#1E3D73]"
+          size={17}
         />
         <input
           ref={inputRef}
@@ -589,7 +589,7 @@ const HrSearchPalette = () => {
           placeholder="Search pages..."
           aria-label="Search authorized Dashboard and App pages"
           aria-expanded={open}
-          className="h-9 min-w-0 flex-1 border-0 bg-transparent px-2 pr-16 text-content text-primary outline-none placeholder:text-gray-500"
+          className="h-10 min-w-0 flex-1 border-0 bg-transparent px-2 pr-20 text-base text-[#1E3D73] outline-none placeholder:text-gray-400"
         />
         {open ? (
           <button
@@ -602,7 +602,7 @@ const HrSearchPalette = () => {
             <IoMdClose size={21} />
           </button>
         ) : (
-          <kbd className="pointer-events-none absolute right-2 rounded border border-borderGray bg-[#F7F8FA] px-2 py-0.5 text-xs text-primary">
+          <kbd className="pointer-events-none absolute right-3 rounded border border-borderGray bg-[#F7F8FA] px-2 py-0.5 text-xs text-primary">
             Ctrl K
           </kbd>
         )}

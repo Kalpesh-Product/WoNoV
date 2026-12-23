@@ -195,6 +195,9 @@ const requestBudget = async (req, res, next) => {
   try {
     const {
       projectedAmount,
+      actualAmount,
+      gstRate,
+      addOns,
       expanseName,
       requestedBy,
       dueDate,
@@ -365,7 +368,17 @@ const requestBudget = async (req, res, next) => {
         ? requestedBy
         : user,
       projectedAmount: projectedAmount || 0,
-      actualAmount: 0,
+      actualAmount: Number(actualAmount) || 0,
+      ...( [5, 18, 40].includes(Number(gstRate))
+        ? { gstRate: Number(gstRate) }
+        : {}),
+      gstAmount: Number((((Number(actualAmount) || 0) * (Number(gstRate) || 0)) / 100).toFixed(2)),
+      addOns: Array.isArray(addOns)
+        ? addOns.filter((item) => item?.name).map((item) => ({
+            name: String(item.name).trim(),
+            amount: Number(item.amount) || 0,
+          }))
+        : [],
       department: departmentId,
       vendor: vendor || null,
       company: company,
@@ -383,6 +396,13 @@ const requestBudget = async (req, res, next) => {
       particulars: particulars ? JSON.parse(particulars) : [],
       gstIn: gstIn || "",
     };
+    budgetData.invoiceAmount = Number(
+      (
+        (Number(actualAmount) || 0) +
+        budgetData.gstAmount +
+        budgetData.addOns.reduce((sum, item) => sum + item.amount, 0)
+      ).toFixed(2),
+    );
 
     // Handle invoice file upload
     const allowedMimeTypes = [
@@ -549,6 +569,8 @@ const updateBudget = async (req, res, next) => {
       "dueDate",
       "actualAmount",
       "vendor",
+      "gstRate",
+      "addOns",
     ];
     // Filter only allowed fields from incoming data
     const filteredFields = Object.keys(updateFields).reduce((acc, key) => {
@@ -668,6 +690,49 @@ const updateBudget = async (req, res, next) => {
 
       filteredFields.actualAmountDate = new Date();
     }
+
+    if (Object.hasOwn(filteredFields, "gstRate")) {
+      const rate =
+        filteredFields.gstRate === "" || filteredFields.gstRate === null
+          ? null
+          : Number(filteredFields.gstRate);
+      if (rate !== null && ![5, 18, 40].includes(rate)) {
+        return res.status(400).json({ message: "GST rate must be 5%, 18%, or 40%" });
+      }
+      filteredFields.gstRate = rate;
+    }
+
+    if (Object.hasOwn(filteredFields, "addOns")) {
+      if (!Array.isArray(filteredFields.addOns)) {
+        return res.status(400).json({ message: "Add-ons must be a list" });
+      }
+      filteredFields.addOns = filteredFields.addOns
+        .filter((item) => item && String(item.name || "").trim())
+        .map((item) => ({
+          name: String(item.name).trim(),
+          amount: Math.max(Number(item.amount) || 0, 0),
+        }));
+    }
+
+    const nextActualAmount =
+      filteredFields.actualAmount !== undefined
+        ? filteredFields.actualAmount
+        : Number(foundBudget.actualAmount || 0);
+    const nextGstRate =
+      filteredFields.gstRate !== undefined
+        ? filteredFields.gstRate
+        : Number(foundBudget.gstRate || 0);
+    const nextAddOns = filteredFields.addOns || foundBudget.addOns || [];
+    filteredFields.gstAmount = Number(
+      ((nextActualAmount * nextGstRate) / 100).toFixed(2),
+    );
+    filteredFields.invoiceAmount = Number(
+      (
+        nextActualAmount +
+        filteredFields.gstAmount +
+        nextAddOns.reduce((sum, item) => sum + (Number(item.amount) || 0), 0)
+      ).toFixed(2),
+    );
 
     // Apply updates
     for (const key in filteredFields) {

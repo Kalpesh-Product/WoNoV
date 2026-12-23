@@ -15,7 +15,6 @@ import PieChartMui from "../../../components/graphs/PieChartMui";
 import DonutChart from "../../../components/graphs/DonutChart";
 import LineGraph from "../../../components/graphs/LineGraph";
 import { inrFormat } from "../../../utils/currencyFormat";
-import { useSidebar } from "../../../context/SideBarContext";
 import { transformBudgetData } from "../../../utils/transformBudgetData";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { useQuery } from "@tanstack/react-query";
@@ -28,7 +27,6 @@ import { PERMISSIONS } from "../../../constants/permissions";
 import usePageDepartment from "../../../hooks/usePageDepartment";
 
 const FrontendDashboard = () => {
-  const { setIsSidebarOpen } = useSidebar();
   const [isReady, setIsReady] = useState(false);
 
   const getFiscalYearStart = (date = dayjs()) => {
@@ -188,10 +186,6 @@ const FrontendDashboard = () => {
     "#E67E22",
     "#E91E63",
   ];
-
-  useEffect(() => {
-    setIsSidebarOpen(true);
-  }, []); // Empty dependency array ensures this runs once on mount
 
   //--------------------Frontend budget-graph-----------------------//
   const { data: tickets = [], isLoading: isTicketsLoading } = useQuery({

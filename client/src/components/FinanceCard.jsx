@@ -13,6 +13,8 @@ const FinanceCard = ({
   minHeight = "",
   hideHeader = false,
   hideHeaderDivider = false,
+  headerBg = "",
+  headerIcon = null,
   hideDividerAfter = [],
   hideLastDivider = false,
   centerContent = false,
@@ -44,8 +46,8 @@ const FinanceCard = ({
       className={`flex flex-col h-full shadow-md rounded-xl ${minHeight} ${
         centerContent ? "justify-center" : ""
       } ${
-        hasSectionColors ? "overflow-hidden" : "gap-4 p-4"
-      }`}
+        hasSectionColors || headerBg ? "overflow-hidden" : ""
+      } ${hasSectionColors ? "" : "gap-4 p-4"}`}
     >
       {!hideHeader && (
         <>
@@ -57,15 +59,32 @@ const FinanceCard = ({
                     backgroundColor: sectionColors.header,
                     color: sectionColors.headerText || "inherit",
                   }
-                : undefined
+                : headerBg
+                  ? {
+                      backgroundColor: headerBg,
+                      margin: "-16px -16px 0",
+                      padding: "12px 16px",
+                    }
+                  : undefined
             }
           >
             {titleCenter ? (
-              <div className="flex justify-between items-center">
-                <span className="text-title font-pmedium text-center w-full uppercase">
-                  {cardTitle}
-                </span>
-              </div>
+              !hasSectionColors && headerIcon ? (
+                <div className="flex items-center gap-3">
+                  <span className="shrink-0 text-[22px] leading-none text-[#1e3d73]">
+                    {headerIcon}
+                  </span>
+                  <span className="text-title font-pmedium uppercase text-black">
+                    {cardTitle}
+                  </span>
+                </div>
+              ) : (
+                <div className="flex justify-between items-center">
+                  <span className="text-title font-pmedium text-center w-full uppercase">
+                    {cardTitle}
+                  </span>
+                </div>
+              )
             ) : (
               <div
                 className={`flex justify-between items-center ${
@@ -79,7 +98,16 @@ const FinanceCard = ({
               </div>
             )}
           </div>
-          {!hasSectionColors && !hideHeaderDivider && <hr className="h-[1px] w-full" />}
+          {!hasSectionColors && !hideHeaderDivider && (
+            <hr
+              className="h-[1px] w-full"
+              style={
+                headerBg
+                  ? { margin: "-16px -16px 0", width: "calc(100% + 32px)" }
+                  : undefined
+              }
+            />
+          )}
         </>
       )}
 

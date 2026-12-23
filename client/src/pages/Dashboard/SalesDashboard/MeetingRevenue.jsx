@@ -1,5 +1,6 @@
 import MeetingCreditPaymentDetails from "./MeetingCreditPaymentDetails";
 import { useFinanceNavigate as useNavigate } from "../FinanceDashboard/financeDashboard1";
+import { useLocation } from "react-router-dom";
 import MeetingPaymentDetails from "../../../components/MeetingPaymentDetails";
 import DayPassPaymentDetails from "../../../components/DayPassPaymentDetails";
 import { useMemo, useState } from "react";
@@ -12,6 +13,8 @@ import SalesDashboardPageSkeleton from "./SalesDashboardPageSkeleton";
 import WidgetTable from "../../../components/Tables/WidgetTable";
 import StatusChip from "../../../components/StatusChip";
 import FyBarGraph from "../../../components/graphs/FyBarGraph";
+import { InvoiceStatusChart } from "../../../components/graphs/InvoiceBarChart";
+import { PERMISSIONS } from "../../../constants/permissions";
 import {
   MdInfoOutline,
   MdMeetingRoom,
@@ -19,6 +22,10 @@ import {
   MdPayments,
   MdReceiptLong,
   MdSave,
+  MdPersonOutline,
+  MdBusiness,
+  MdVerifiedUser,
+  MdEventNote,
 } from "react-icons/md";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import MeetingTimeDetails from "../../../components/MeetingTimeDetails";
@@ -194,12 +201,6 @@ const formatTimeValue = (value) => {
   return value && time.isValid() ? time.format("h:mm a") : "N/A";
 };
 
-const DetailSection = ({ title }) => (
-  <div className="font-bold text-lg pt-4 first:pt-0">
-    {title}
-  </div>
-);
-
 const FileDetail = ({ file, label = "View File" }) => {
   const link = getFileLink(file);
 
@@ -217,13 +218,24 @@ const FileDetail = ({ file, label = "View File" }) => {
   );
 };
 
-const DayPassRevenueDetails = ({ revenue }) => {
+const DayPassRevenueDetails = ({ revenue, sectioned = false }) => {
   const visitor = revenue.visitorDetails || {};
+  const Section = ({ title, icon, children }) => (
+    sectioned ? (
+      <FormSection title={title} icon={icon} fullWidth bodyClassName="!block !p-4">
+        <div className="flex flex-col gap-2">{children}</div>
+      </FormSection>
+    ) : (
+      <>
+        <div className="font-bold text-lg pt-4 first:pt-0">{title}</div>
+        {children}
+      </>
+    )
+  );
 
   return (
-    <div className="grid grid-cols-1 gap-4 w-full">
-      {/* Client Details */}
-      <DetailSection title="Client Details" />
+    <div className={sectioned ? "flex w-full flex-col gap-4" : "grid grid-cols-1 gap-4 w-full"}>
+      <Section title="Client Details" icon={MdPersonOutline}>
 
       <DetalisFormatted
         title="First Name"
@@ -260,6 +272,11 @@ const DayPassRevenueDetails = ({ revenue }) => {
       />
 
       <DetalisFormatted
+        title="Document Type"
+        detail={revenue.documentType || "N/A"}
+      />
+
+      <DetalisFormatted
         title="Building"
         detail={revenue.building || "N/A"}
       />
@@ -268,9 +285,9 @@ const DayPassRevenueDetails = ({ revenue }) => {
         title="Unit"
         detail={getUnitLabel(revenue.unit)}
       />
+      </Section>
 
-      {/* Company Details */}
-      <DetailSection title="Company Details" />
+      <Section title="Company Details" icon={MdBusiness}>
 
       <DetalisFormatted
         title="Brand Name"
@@ -296,9 +313,9 @@ const DayPassRevenueDetails = ({ revenue }) => {
         title="Sector"
         detail={visitor.sector || "N/A"}
       />
+      </Section>
 
-      {/* GST */}
-      <DetailSection title="GST" />
+      <Section title="GST" icon={MdReceiptLong}>
 
       <DetalisFormatted
         title="GST Number"
@@ -309,9 +326,9 @@ const DayPassRevenueDetails = ({ revenue }) => {
         title="Upload File"
         detail={<FileDetail file={visitor.gstFile} />}
       />
+      </Section>
 
-      {/* Verification */}
-      <DetailSection title="Verification" />
+      <Section title="Verification" icon={MdVerifiedUser}>
 
       <DetalisFormatted
         title="ID Type"
@@ -327,9 +344,9 @@ const DayPassRevenueDetails = ({ revenue }) => {
         title="Upload File"
         detail={<FileDetail file={visitor.otherFile} />}
       />
+      </Section>
 
-      {/* Others */}
-      <DetailSection title="Others" />
+      <Section title="Others" icon={MdEventNote}>
 
       <DetalisFormatted
         title="Date of Visit"
@@ -361,8 +378,9 @@ const DayPassRevenueDetails = ({ revenue }) => {
           getUserDisplayName(visitor.checkedOutBy) || "N/A"
         }
       />
+      </Section>
 
-      <DayPassPaymentDetails revenue={revenue} />
+      <DayPassPaymentDetails revenue={revenue} sectioned={sectioned} />
     </div>
   );
 };
@@ -588,11 +606,14 @@ const DayPassInvoiceFields = ({ revenue }) => {
   const axios = useAxiosPrivate();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isSalesMixBagRevenue = location.pathname.includes("/mix-bag/revenue/");
   const [selectedFY, setSelectedFY] = useState(getCurrentFinancialYearLabel());
   const [selectedRevenue, setSelectedRevenue] = useState(null);
   const [editingRevenue, setEditingRevenue] = useState(null);
   const [invoiceFile, setInvoiceFile] = useState(null);
   const [financeStatus, setFinanceStatus] = useState("Pending");
+  const [documentType, setDocumentType] = useState("");
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState("all");
   const [adminPaidTaxable, setAdminPaidTaxable] = useState(0);
  // const [financeStatus, setFinanceStatus] = useState("Upload Invoice");
@@ -731,6 +752,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
     mutationFn: async () => {
       const formData = new FormData();
       formData.append("financeStatus", financeStatus);
+      formData.append("documentType", documentType);
       if (invoiceFile) formData.append("client-invoice", invoiceFile);
       return axios.patch(
         `/api/sales/update-meeting-revenue/${editingRevenue.id}`,
@@ -749,6 +771,8 @@ const DayPassInvoiceFields = ({ revenue }) => {
                   ...revenue,
                   financeStatus:
                     updatedRevenue?.financeStatus || revenue.financeStatus,
+                  documentType:
+                    updatedRevenue?.documentType || revenue.documentType,
                   invoiceLink:
                     updatedRevenue?.invoice?.link || revenue.invoiceLink,
                   invoiceName:
@@ -774,6 +798,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
   const openEditModal = (row) => {
     setEditingRevenue(row);
     setFinanceStatus(row.financeStatus || "Pending");
+    setDocumentType(row.documentType || "");
    // setFinanceStatus(row.financeStatus || "Upload Invoice");
     setInvoiceFile(null);
   };
@@ -803,7 +828,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
   const meetingRoomLabel = editingRevenue?.meetingRoomName || "-";
   const hoursBookedLabel =
     editingRevenue?.hoursBooked || editingRevenue?.unitsOrHours || "-";
-  const isUpdateDisabled = updateInvoice.isPending;
+  const isUpdateDisabled = updateInvoice.isPending || !documentType;
 
   const graphData = useMemo(() => {
     if (isMeetingsLoading) return [];
@@ -1187,6 +1212,16 @@ const DayPassInvoiceFields = ({ revenue }) => {
         </div>
       ) : (
         <>
+          {!showChart && !graphOnly && (
+            <InvoiceStatusChart
+              permission={revenueKind === "day-pass"
+                ? PERMISSIONS.FINANCE_BILLING_DAY_PASS_PAID_UNPAID_GRAPH.value
+                : PERMISSIONS.FINANCE_BILLING_MEETING_PAID_UNPAID_GRAPH.value}
+              records={selectedRevenueData}
+              dateKey="date"
+              amountKey="taxable"
+            />
+          )}
           {/* <FyBarGraph
             data={graphData}
             dateKey="date"
@@ -1230,8 +1265,30 @@ const DayPassInvoiceFields = ({ revenue }) => {
               onSelectedFYChange={setSelectedFY}
               disableHoverCrosshair
               hideYearNavigation={dashboardView}
-              borderColor={dashboardView ? "#1E3D73" : undefined}
-              bodyBorderColor={dashboardView ? "#9FB2CF" : undefined}
+              totalHeaderChip={isSalesMixBagRevenue && !dashboardView}
+              borderColor={dashboardView ? "#1E3D73" : isSalesMixBagRevenue ? "#e5ebf3" : undefined}
+              bodyBorderColor={dashboardView ? "#9FB2CF" : isSalesMixBagRevenue ? "#e5ebf3" : undefined}
+              headerStyle={isSalesMixBagRevenue && !dashboardView ? {
+                boxSizing: "border-box",
+                width: "calc(100% + 24px)",
+                minHeight: "66px",
+                marginLeft: "-12px",
+                marginRight: "-12px",
+                padding: "0 24px",
+                border: 0,
+                borderBottom: "1px solid #e5ebf3",
+                borderRadius: 0,
+                background: "#fff",
+              } : undefined}
+              bodyStyle={isSalesMixBagRevenue && !dashboardView ? { border: 0, borderTop: 0, borderRadius: 0 } : undefined}
+              containerStyle={isSalesMixBagRevenue && !dashboardView ? {
+                boxSizing: "border-box",
+                padding: "12px",
+                border: "1px solid #e5e7eb",
+                borderRadius: "16px",
+                background: "#fff",
+                boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+              } : undefined}
               headerRightContent={
                 dashboardView ? (
                   <div className="flex items-center justify-center gap-2 rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
@@ -1249,7 +1306,20 @@ const DayPassInvoiceFields = ({ revenue }) => {
           )}
 
           {!graphOnly && <WidgetTable
-            standardTableStyle={!showChart}
+            standardTableStyle={
+              (isSalesMixBagRevenue && !dashboardView) || !showChart
+            }
+            searchAlignment={isSalesMixBagRevenue && !dashboardView ? "left" : undefined}
+            exportButtonVariant={isSalesMixBagRevenue && !dashboardView ? "light" : undefined}
+            rowHeight={isSalesMixBagRevenue && !dashboardView ? 46 : 50}
+            titleDivider={isSalesMixBagRevenue && !dashboardView}
+            titleClassName={isSalesMixBagRevenue && !dashboardView ? "!text-title" : ""}
+            centerDateControls={isSalesMixBagRevenue && !dashboardView}
+            tableContainerClassName={
+              isSalesMixBagRevenue && !dashboardView
+                ? "sales-mix-bag-revenue-table"
+                : ""
+            }
             singleLineHeader={!showChart}
             toolbarTabs={!showChart ? MEETING_INVOICE_FILTERS : []}
             activeToolbarTab={invoiceStatusFilter}
@@ -1502,7 +1572,10 @@ const DayPassInvoiceFields = ({ revenue }) => {
             viewHeightClass="h-auto max-h-[90vh]"
           >
             {selectedRevenue && (selectedRevenue.source === "day-pass" ? (
-              <DayPassRevenueDetails revenue={selectedRevenue} />
+              <DayPassRevenueDetails
+                revenue={selectedRevenue}
+                sectioned={location.pathname.includes("/billing/client-invoicing/day-pass-revenue-invoicing")}
+              />
             ) : selectedRevenue.meetingIds?.length ? (
               <MeetingCreditPaymentDetails key={selectedRevenue.id} revenue={selectedRevenue} />
             ) : (
@@ -1562,6 +1635,10 @@ const DayPassInvoiceFields = ({ revenue }) => {
                 <DetalisFormatted
                   title="Client"
                   detail={selectedRevenue.clientName || "N/A"}
+                />
+                <DetalisFormatted
+                  title="Document Type"
+                  detail={selectedRevenue.documentType || "N/A"}
                 />
                   </div>
                 </FormSection>
@@ -1651,6 +1728,20 @@ const DayPassInvoiceFields = ({ revenue }) => {
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {editingRevenue.source === "day-pass" ? (
                     <>
+                      <TextField
+                        select
+                        size="small"
+                        fullWidth
+                        label="Document Type"
+                        value={documentType}
+                        onChange={(event) => setDocumentType(event.target.value)}
+                        error={!documentType}
+                        helperText={!documentType ? "Select a document type" : ""}
+                      >
+                        <MenuItem value="">Select Document Type</MenuItem>
+                        <MenuItem value="Invoice">Invoice</MenuItem>
+                        <MenuItem value="Credit Note">Credit Note</MenuItem>
+                      </TextField>
                       <DayPassInvoiceFields revenue={editingRevenue} />
 
                       <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -1695,6 +1786,20 @@ const DayPassInvoiceFields = ({ revenue }) => {
                     </>
                   ) : (
                     <>
+                  <TextField
+                    select
+                    size="small"
+                    fullWidth
+                    label="Document Type"
+                    value={documentType}
+                    onChange={(event) => setDocumentType(event.target.value)}
+                    error={!documentType}
+                    helperText={!documentType ? "Select a document type" : ""}
+                  >
+                    <MenuItem value="">Select Document Type</MenuItem>
+                    <MenuItem value="Invoice">Invoice</MenuItem>
+                    <MenuItem value="Credit Note">Credit Note</MenuItem>
+                  </TextField>
                   <TextField
                     select
                     size="small"

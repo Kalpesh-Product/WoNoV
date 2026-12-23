@@ -51,15 +51,19 @@ const BillingsLayout = () => {
     () => [
       {
         title: "Client Invoicing",
+        description: "Create and manage client invoices.",
         action: "View Invoice",
         icon: "invoicing",
+        modernIcon: <FaFileInvoiceDollar />,
         route: `${billingBasePath}/client-invoicing`,
         permission: PERMISSIONS.FINANCE_BILLING_CLIENT_INVOICE.value,
       },
       {
         title: "Voucher Request",
+        description: "Review and manage voucher requests.",
         action: "View Voucher",
         icon: "voucher",
+        modernIcon: <FaReceipt />,
         route: `${billingBasePath}/voucher-request`,
         permission: [
            PERMISSIONS.FINANCE_BILLING_VOUCHER_REQUEST.value,
@@ -70,8 +74,10 @@ const BillingsLayout = () => {
       },
       {
         title: "Budget Request",
+        description: "Review and manage budget requests.",
         action: "View Budget",
         icon: "budget",
+        modernIcon: <FaWallet />,
         route: `${billingBasePath}/budget-request`,
         permission: [
           PERMISSIONS.FINANCE_BILLING_BUDGET_REQUEST.value,
@@ -140,11 +146,21 @@ const BillingsLayout = () => {
   }
 
   return (
-    <div className="p-4">
-      <div className="h-[50vh] uppercase">
-        <WidgetSection layout={2} padding>
+    <div className="p-4 flex flex-col gap-4">
+      <div className="min-h-[50vh] uppercase">
+        <WidgetSection layout={3} gridGap="gap-3 min-[1800px]:gap-4" padding>
           {allowedCards.map((card) => (
-            <Card key={card.title} fullHeight title={card.title} route={card.route} />
+            <Card
+              key={card.route}
+              fullHeight
+              modernDesign
+              iconBackgroundColor="#EEF1F5"
+              titleColor="#111827"
+              title={card.title}
+              description={card.description}
+              icon={card.modernIcon}
+              route={card.route}
+            />
           ))}
         </WidgetSection>
       </div>

@@ -1,39 +1,31 @@
 import { useLocation, useParams } from "react-router-dom";
 import AgTable from "../../../../components/AgTable";
 import PageFrame from "../../../../components/Pages/PageFrame";
-import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import ConfirmationModal from "../../../../components/ConfirmationModal";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm, Controller } from "react-hook-form";
-import { IconButton, Menu, MenuItem, TextField } from "@mui/material";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
+import { TextField } from "@mui/material";
+import { Add } from "@mui/icons-material";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import UploadFileInput from "../../../../components/UploadFileInput";
 import { toast } from "sonner";
 import humanDate from "../../../../utils/humanDateForamt";
-import PrimaryButton from "../../../../components/PrimaryButton";
+import { HiPencilSquare } from "react-icons/hi2";
+import { MdClose, MdDeleteForever, MdOutlineDescription, MdSave } from "react-icons/md";
 import { isAlphanumeric, noOnlyWhitespace } from "../../../../utils/validators";
 
-const ActionMenu = ({ onEdit }) => {
-  const [anchorEl, setAnchorEl] = useState(null);
-
-  return (
-    <>
-      <IconButton size="small" onClick={(event) => setAnchorEl(event.currentTarget)}>
-        <MoreVertIcon fontSize="small" />
-      </IconButton>
-      <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
-        <MenuItem
-          onClick={() => {
-            setAnchorEl(null);
-            onEdit();
-          }}
-        >
-          Edit
-        </MenuItem>
-      </Menu>
-    </>
-  );
+const existingDocumentValue = (documentRow) => {
+  if (!documentRow?.documentLink) return null;
+  const extension = documentRow.documentLink.split(/[?#]/)[0].match(/\.(pdf|jpe?g|png)$/i)?.[1];
+  const name = documentRow.label || "Document";
+  return {
+    name: extension && !name.toLowerCase().endsWith(`.${extension.toLowerCase()}`)
+      ? `${name}.${extension}`
+      : name,
+    url: documentRow.documentLink,
+  };
 };
 
 const DirectorData = () => {
@@ -44,6 +36,7 @@ const DirectorData = () => {
   const [openModal, setOpenModal] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState(null);
+  const [documentToDelete, setDocumentToDelete] = useState(null);
 
   const nameFromState = location?.state?.name;
   const name = nameFromState || routeName || "N/A";
@@ -105,15 +98,27 @@ const DirectorData = () => {
       ...emptyFormValues,
       documentName: documentRow.label,
       currentDocumentName: documentRow.label,
-      kyc: null,
+      kyc: existingDocumentValue(documentRow),
     });
     setOpenModal(true);
+  };
+
+  const resetForm = () => {
+    reset(isEditMode && selectedDocument
+      ? {
+          ...emptyFormValues,
+          documentName: selectedDocument.label,
+          currentDocumentName: selectedDocument.label,
+          kyc: existingDocumentValue(selectedDocument),
+        }
+      : emptyFormValues);
   };
 
   const fileRows = files.map((file, index) => ({
     srno: index + 1,
     label: file?.name?.trim() || "Unnamed Document",
     documentLink: file?.documentLink?.trim() || null,
+    documentId: file?.documentId || "",
     uploadedDate: file?.createdDate || null,
     lastModified: file?.updatedDate || null,
   }));
@@ -142,13 +147,35 @@ const DirectorData = () => {
     },
   });
 
+  const { mutate: deleteKycDocument, isPending: isDeleting } = useMutation({
+    mutationFn: async (documentRow) => {
+      const response = await axios.delete("/api/company/kyc-document", {
+        data: {
+          type: isCompany ? "companyKyc" : "directorKyc",
+          nameOfDirector: isCompany ? undefined : name,
+          documentName: documentRow.label,
+          documentLink: documentRow.documentLink,
+        },
+      });
+      return response.data;
+    },
+    onSuccess: () => {
+      toast.success("Document deleted successfully");
+      queryClient.invalidateQueries({ queryKey: ["directorsCompany"] });
+      setDocumentToDelete(null);
+    },
+    onError: (error) => {
+      toast.error(error?.response?.data?.message || "Failed to delete document");
+    },
+  });
+
   const onSubmit = (formValues) => {
     const { nameOfDirector, type, kyc, documentName, currentDocumentName } = formValues;
-    if (!isEditMode && !kyc) return toast.error("Please upload a document");
+    if (!isEditMode && !(kyc instanceof File)) return toast.error("Please upload a document");
 
     const formData = new FormData();
     formData.append("type", type);
-    if (kyc) {
+    if (kyc instanceof File) {
       formData.append("kyc", kyc);
     }
     if (!isCompany) {
@@ -198,32 +225,83 @@ const DirectorData = () => {
     },
     {
       field: "actions",
-      headerName: "Action",
+      headerName: "Actions",
       width: 120,
+      headerClass: "book-meetings-actions-header",
+      cellClass: "book-meetings-actions-cell",
       sortable: false,
-      cellRenderer: (params) => <ActionMenu onEdit={() => openEditModal(params.data)} />,
+      filter: false,
+      cellRenderer: ({ data }) => (
+        <div className="flex h-full items-center justify-center gap-1">
+          <button
+            type="button"
+            title="Edit document"
+            aria-label="Edit document"
+            onClick={() => openEditModal(data)}
+            className="flex h-8 w-8 items-center justify-center text-black hover:text-primary"
+          >
+            <HiPencilSquare size={24} />
+          </button>
+          <button
+            type="button"
+            title="Delete document"
+            aria-label="Delete document"
+            disabled={isDeleting}
+            onClick={() => setDocumentToDelete(data)}
+            className="flex h-8 w-8 items-center justify-center text-red-600 hover:text-red-700 disabled:cursor-not-allowed disabled:text-gray-400"
+          >
+            <MdDeleteForever size={24} />
+          </button>
+        </div>
+      ),
     },
   ];
 
   return (
     <div className="p-4 space-y-4">
-      <PageFrame>
+      <PageFrame className="!border-0 !p-0">
         <AgTable
           columns={columns}
           data={fileRows}
           tableTitle={`KYC Documents of ${name}`}
           buttonTitle={"Add Document"}
+          buttonIcon={Add}
           tableHeight={300}
           hideFilter={false}
           search
+          exportData
           loading={isLoading}
           handleClick={openAddModal}
+          standardToolbarStyle
+          compactToolbar
+          rowHeight={46}
+          titleDivider
+          searchAlignment="left"
+          exportButtonVariant="light"
+          containerClassName="meeting-reports-table book-meetings-table"
         />
       </PageFrame>
 
-      <MuiModal open={openModal} onClose={resetModal} title={isEditMode ? "Edit Document" : "Add Document"}>
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <div className="grid grid-cols-1 gap-4">
+      <CommonManageModal
+        open={openModal}
+        onClose={resetModal}
+        title={isEditMode ? "Edit Document" : "Add Document"}
+        mode="edit"
+        headerIcon={MdOutlineDescription}
+        sectionIcon={MdOutlineDescription}
+        formSectionTitle="Document Details"
+        formId="director-kyc-document-form"
+        submitLabel={isEditMode ? "Save Changes" : "Submit"}
+        submitIcon={isEditMode ? MdSave : Add}
+        submitLoading={isSaving}
+        submitDisabled={isSaving}
+        onReset={resetForm}
+      >
+        <form
+          id="director-kyc-document-form"
+          onSubmit={handleSubmit(onSubmit)}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        >
             {!isCompany && (
               <Controller
                 name="nameOfDirector"
@@ -268,34 +346,46 @@ const DirectorData = () => {
                 />
               )}
             />
-            <Controller
-              name="kyc"
-              control={control}
-              rules={{ required: isEditMode ? false : "Document is required" }}
-              render={({ field }) => (
-                <UploadFileInput
-                  onChange={field.onChange}
-                  value={field.value}
-                  allowedExtensions={["jpg", "jpeg", "png", "pdf"]}
-                  label={isEditMode ? "Replace Document" : "Upload Document"}
-                />
-              )}
-            />
+            <div className={isCompany ? "sm:col-span-2" : ""}>
+              <Controller
+                name="kyc"
+                control={control}
+                rules={{ required: isEditMode ? false : "Document is required" }}
+                render={({ field }) => (
+                  <UploadFileInput
+                    onChange={field.onChange}
+                    value={field.value}
+                    allowedExtensions={["jpg", "jpeg", "png", "pdf"]}
+                    label={isEditMode ? "Replace Document" : "Upload Document"}
+                  />
+                )}
+              />
+            </div>
             {isEditMode ? (
-              <p className="text-xs text-gray-500">
-                Uploaded Date will stay the same. If you replace the file, Last Modified will update automatically.
-              </p>
+              <div className="flex flex-col gap-1 text-xs text-gray-500 sm:col-span-2">
+                {selectedDocument?.documentLink ? (
+                  <a href={selectedDocument.documentLink} target="_blank" rel="noopener noreferrer" className="w-fit text-primary underline">
+                    Open current document
+                  </a>
+                ) : null}
+                <p>Uploaded Date will stay the same. Replacing the file updates Last Modified automatically.</p>
+              </div>
             ) : null}
-
-            <PrimaryButton
-              type="submit"
-              title={isEditMode ? "Save Changes" : "Submit"}
-              disabled={isSaving}
-              isLoading={isSaving}
-            />
-          </div>
         </form>
-      </MuiModal>
+      </CommonManageModal>
+
+      <ConfirmationModal
+        open={Boolean(documentToDelete)}
+        title="Delete Document"
+        message="Are you sure you want to delete this document?"
+        confirmText="Yes"
+        cancelText="No"
+        confirmIcon={MdDeleteForever}
+        cancelIcon={MdClose}
+        isLoading={isDeleting}
+        onClose={() => setDocumentToDelete(null)}
+        onConfirm={() => documentToDelete && deleteKycDocument(documentToDelete)}
+      />
     </div>
   );
 };

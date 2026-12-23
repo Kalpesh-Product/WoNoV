@@ -31,6 +31,19 @@ const DeptWiseBudgetDetails = () => {
     },
   });
   const deptId = location.state?.deptId;
+  const normalizedBudgetPath = decodeURIComponent(location.pathname).toLowerCase();
+  const isMustaroMaintenanceBudget =
+    normalizedBudgetPath.includes(
+      "/mix-bag/department-wise-budget/maintenance",
+    ) &&
+    (normalizedBudgetPath.includes("/finance-dashboard1/") ||
+      normalizedBudgetPath.includes("/finance-dashboard/mustaro/") ||
+      normalizedBudgetPath.includes("/finance-dashboard/stc/"));
+  const isMustaroTechBudget =
+    normalizedBudgetPath.includes("/mix-bag/department-wise-budget/tech") &&
+    (normalizedBudgetPath.includes("/finance-dashboard1/") ||
+      normalizedBudgetPath.includes("/finance-dashboard/mustaro/"));
+  const useStandardBudgetStyle = isMustaroMaintenanceBudget || isMustaroTechBudget;
 const getFiscalYearStart = (date = dayjs()) => {
   const parsedDate = dayjs(date);
   return parsedDate.month() >= 3 ? parsedDate.year() : parsedDate.year() - 1;
@@ -428,7 +441,7 @@ const selectedYearTotals = useMemo(() => {
     },
   },
 
-  colors: ["#54C4A7", "#C4C4C4"],
+  colors: ["#9DD9B8", "#8C8C8C"],
 
   plotOptions: {
     bar: {
@@ -566,11 +579,11 @@ const selectedYearTotals = useMemo(() => {
       fillColors: [
         hiddenDepartmentExpenseSeries.actual
           ? "#E1F5EF"
-          : "#54C4A7",
+          : "#9DD9B8",
 
         hiddenDepartmentExpenseSeries.projected
           ? "#E2E2E2"
-          : "#C4C4C4",
+          : "#8C8C8C",
       ],
     },
   },
@@ -651,7 +664,7 @@ const selectedYearTotals = useMemo(() => {
                   width: 12px;
                   height: 12px;
                   border-radius: 50%;
-                  background: #C4C4C4;
+                  background: #8C8C8C;
                   display: inline-block;
                   flex-shrink: 0;
                 "
@@ -688,7 +701,7 @@ const selectedYearTotals = useMemo(() => {
                   width: 12px;
                   height: 12px;
                   border-radius: 50%;
-                  background: #54C4A7;
+                  background: #9DD9B8;
                   display: inline-block;
                   flex-shrink: 0;
                 "
@@ -725,7 +738,7 @@ const selectedYearTotals = useMemo(() => {
 
   return (
     // <div className="flex flex-col gap-8">
-      <div className="p-4 flex flex-col gap-8">
+      <div className={isMustaroTechBudget ? "flex flex-col gap-4" : "p-4 flex flex-col gap-8"}>
       <YearlyGraph
         data={expenseRawSeries}
         options={expenseOptions}
@@ -736,6 +749,46 @@ const selectedYearTotals = useMemo(() => {
         greenTitle="ACTUAL"
         summaryChipVariant="budget"
         onYearChange={setSelectedFiscalYear}
+        titleClassName={useStandardBudgetStyle ? "!text-title" : ""}
+        sectionBorderColor={
+          useStandardBudgetStyle ? "#e5ebf3" : undefined
+        }
+        sectionBodyBorderColor={
+          useStandardBudgetStyle ? "#e5ebf3" : undefined
+        }
+        headerStyle={
+          useStandardBudgetStyle
+            ? {
+                boxSizing: "border-box",
+                width: "calc(100% + 24px)",
+                minHeight: "66px",
+                marginLeft: "-12px",
+                marginRight: "-12px",
+                padding: "0 24px",
+                border: 0,
+                borderBottom: "1px solid #e5ebf3",
+                borderRadius: 0,
+                background: "#fff",
+              }
+            : undefined
+        }
+        bodyStyle={
+          useStandardBudgetStyle
+            ? { border: 0, borderTop: 0, borderRadius: 0 }
+            : undefined
+        }
+        containerStyle={
+          useStandardBudgetStyle
+            ? {
+                boxSizing: "border-box",
+                padding: "12px",
+                border: "1px solid #e5e7eb",
+                borderRadius: "16px",
+                background: "#fff",
+                boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+              }
+            : undefined
+        }
       />
 
       {/* <div>
@@ -781,7 +834,17 @@ const selectedYearTotals = useMemo(() => {
         />
       </div> */}
 
-      <AllocatedBudget financialData={financialData} noInvoice exportData />
+      <AllocatedBudget
+        financialData={financialData}
+        noInvoice
+        exportData
+        standardTableStyle={useStandardBudgetStyle}
+        centerToolbarDates={isMustaroTechBudget}
+        searchAlignment={useStandardBudgetStyle ? "left" : undefined}
+        exportButtonVariant={
+          isMustaroMaintenanceBudget || isMustaroTechBudget ? "light" : undefined
+        }
+      />
       <MuiModal
         title="Request Budget"
         open={openModal}

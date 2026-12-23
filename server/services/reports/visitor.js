@@ -406,6 +406,7 @@ const fetchFinanceDayPassVisits = async ({
   companyId,
   dateFilter,
   search,
+  visitStatus = "all",
   shouldPaginate,
   parsedPage,
   parsedLimit,
@@ -456,6 +457,29 @@ const fetchFinanceDayPassVisits = async ({
     }
   }
 
+  const summaryFilter = { ...visitFilter };
+  const summaryPromise = Promise.all([
+    ExternalVisits.distinct("visitorId", summaryFilter).exec(),
+    ExternalVisits.distinct("visitorId", {
+      ...summaryFilter,
+      visitorType: "Full-Day Pass",
+    }).exec(),
+    ExternalVisits.distinct("visitorId", {
+      ...summaryFilter,
+      visitorType: "Half-Day Pass",
+    }).exec(),
+  ]).then(([clients, fullDayClients, halfDayClients]) => ({
+    totalClients: clients.length,
+    fullDay: fullDayClients.length,
+    halfDay: halfDayClients.length,
+  }));
+
+  if (visitStatus === "full-day") {
+    visitFilter.visitorType = "Full-Day Pass";
+  } else if (visitStatus === "half-day") {
+    visitFilter.visitorType = "Half-Day Pass";
+  }
+
   let visitsQuery = ExternalVisits.find(visitFilter)
     .sort({ dateOfVisit: -1, _id: -1 })
     .populate({
@@ -470,9 +494,10 @@ const fetchFinanceDayPassVisits = async ({
     visitsQuery = visitsQuery.skip(skip).limit(parsedLimit);
   }
 
-  const [visits, total] = await Promise.all([
+  const [visits, total, summary] = await Promise.all([
     visitsQuery.exec(),
     shouldPaginate ? ExternalVisits.countDocuments(visitFilter).exec() : null,
+    summaryPromise,
   ]);
   await attachMeetingPaymentDetails(visits, companyId);
   const data = visits
@@ -489,6 +514,7 @@ const fetchFinanceDayPassVisits = async ({
 
   return {
     data,
+    summary,
     pagination: {
       page: parsedPage,
       limit: parsedLimit,
@@ -963,6 +989,7 @@ const fetchVisitorReportService = async ({
         companyId,
         dateFilter,
         search: normalizedSearch,
+        visitStatus,
         shouldPaginate,
         parsedPage,
         parsedLimit,

@@ -1,16 +1,13 @@
-import AgTable from "../../components/AgTable";
 import AttendanceCorrectionTimeRow from "../../components/AttendanceCorrectionTimeRow";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import humanDate from "../../utils/humanDateForamt";
 import useAuth from "../../hooks/useAuth";
 import { TextField } from "@mui/material";
+import { Add } from "@mui/icons-material";
 import humanTime from "../../utils/humanTime";
 import dayjs from "dayjs";
 import { formatDuration } from "../../utils/dateFormat";
 import { useState } from "react";
-import PrimaryButton from "../../components/PrimaryButton";
-import SecondaryButton from "../../components/SecondaryButton";
 import {
   DatePicker,
   LocalizationProvider,
@@ -18,7 +15,8 @@ import {
 } from "@mui/x-date-pickers";
 import { Controller, useForm } from "react-hook-form";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import MuiModal from "../../components/MuiModal";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
+import { MdOutlineAccessTime } from "react-icons/md";
 import { queryClient } from "../../main";
 import { toast } from "sonner";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
@@ -52,7 +50,13 @@ const HrCommonAttendance = () => {
   });
 
   const attendanceColumns = [
-    { field: "srNo", headerName: "Sr No", width: 100 },
+    {
+      field: "srNo",
+      headerName: "Sr No",
+      width: 90,
+      sortable: false,
+      valueGetter: (params) => params.data?.srNo ?? "",
+    },
     {
       field: "date",
       headerName: "Date",
@@ -63,7 +67,7 @@ const HrCommonAttendance = () => {
     { field: "outTime", headerName: "Out Time" },
     { field: "workHours", headerName: "Work Hours" },
     { field: "breakHours", headerName: "Break Hours" },
-    { field: "totalHours", headerName: "Total Hours" },
+    { field: "totalHours", headerName: "Total Hours", width: 160, pinned: "right", lockPinned: true },
   ];
 
   const fetchAttendance = async () => {
@@ -112,30 +116,42 @@ const HrCommonAttendance = () => {
     correctionPost(data);
   };
 
+  const resetCorrectionForm = () => {
+    reset({
+      targetedDay: getTodayIsoString(),
+      inTime: null,
+      outTime: null,
+      startBreak: null,
+      endBreak: null,
+      reason: "",
+    });
+  };
+
   return (
     <div className="flex flex-col gap-8">
       <div>
         <YearWiseTable
+            containerClassName="meeting-reports-table book-meetings-table profile-hr-attendance-table"
+            useMeetingTableCard={false}
+            gridHeight={480}
             loading={isLoading}
             compactToolbar
-            tableTitle={`Attendance Table`}
+            tableTitle="Attendance Table"
+            titleDivider
+            searchAlignment="left"
+            clientPagination
+            paginationPageSize={25}
+            exportData
+            exportButtonVariant="light"
             dateColumn={"date"}
             columns={attendanceColumns}
             buttonTitle={"Correction Request"}
+            buttonIcon={Add}
             handleSubmit={() => {
-              reset({
-                targetedDay: getTodayIsoString(),
-                inTime: null,
-                outTime: null,
-                startBreak: null,
-                endBreak: null,
-                reason: "",
-              });
+              resetCorrectionForm();
               setOpenModal(true);
             }}
-            data={
-              attendance.length > 0
-                ? attendance.map((record, index) => ({
+            data={attendance.map((record, index) => ({
                     id: index + 1,
                     date: record?.inTime ? record?.inTime : "N/A",
                     inTime: record?.inTime ? humanTime(record.inTime) : "N/A",
@@ -151,28 +167,27 @@ const HrCommonAttendance = () => {
                       record?.inTime && record?.outTime
                         ? formatDuration(record.inTime, record.outTime)
                         : "N/A",
-                  }))
-                : [
-                    {
-                      id: 1,
-                      date: "No Data",
-                      inTime: "-",
-                      outTime: "-",
-                      workHours: "-",
-                      breakHours: "-",
-                      totalHours: "-",
-                    },
-                  ]
-            }
+                  }))}
           />
       </div>
 
-      <MuiModal
-        title={"Correction Request"}
+      <CommonManageModal
+        title="Correction Request"
         open={openModal}
         onClose={() => setOpenModal(false)}
+        onReset={resetCorrectionForm}
+        mode="edit"
+        formId="attendance-correction-form"
+        formSectionTitle="Correction Details"
+        headerIcon={MdOutlineAccessTime}
+        sectionIcon={MdOutlineAccessTime}
+        showCancelButton
+        centerFooterActions
+        submitLabel="Submit"
+        submitDisabled={correctionPending}
+        submitLoading={correctionPending}
       >
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+        <form id="attendance-correction-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <Controller
             name="targetedDay"
             control={control}
@@ -182,7 +197,7 @@ const HrCommonAttendance = () => {
                   {...field}
                   label={"Select Date"}
                   format="DD-MM-YYYY"
-                  slotProps={{ textField: { size: "small" } }}
+                  slotProps={{ textField: { size: "small", fullWidth: true } }}
                   value={field.value ? dayjs(field.value) : null}
                   onChange={(date) => {
                     field.onChange(date ? date.toISOString() : null);
@@ -324,25 +339,13 @@ const HrCommonAttendance = () => {
             )}
           />
 
-          <div className="flex items-center justify-center gap-4">
-            <SecondaryButton
-              title={"Cancel"}
-              handleSubmit={() => setOpenModal(false)}
-            />
-            <PrimaryButton
-              title={"Submit"}
-              type={"submit"}
-              isLoading={correctionPending}
-              disabled={correctionPending}
-            />
-          </div>
           {/* {Object.keys(errors).length > 0 && (
             <pre className="text-red-500">
               {JSON.stringify(errors, null, 2)}
             </pre>
           )} */}
         </form>
-      </MuiModal>
+      </CommonManageModal>
     </div>
   );
 };

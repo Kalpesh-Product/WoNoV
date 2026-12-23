@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Controller, useForm } from "react-hook-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MenuItem, TextField } from "@mui/material";
@@ -17,6 +18,8 @@ import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import WidgetTable from "../../../components/Tables/WidgetTable";
 import StatusChip from "../../../components/StatusChip";
 import FyBarGraph from "../../../components/graphs/FyBarGraph";
+import { InvoiceStatusChart } from "../../../components/graphs/InvoiceBarChart";
+import { PERMISSIONS } from "../../../constants/permissions";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import UploadFileInput from "../../../components/UploadFileInput";
 import PrimaryButton from "../../../components/PrimaryButton";
@@ -85,6 +88,7 @@ const getUserDisplayName = (user) => {
 
 const getEmptyWorkationFormValues = () => ({
   selectedClient: "",
+  documentType: "",
   nameOfClient: "",
   clientInvoiceName: "",
   particulars: "",
@@ -122,6 +126,8 @@ const WorkationInvoiceActions = ({ row, onView, onEdit }) => (
 );
 
 const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
+  const location = useLocation();
+  const isSalesMixBagRevenue = location.pathname.includes("/mix-bag/revenue/");
   const axios = useAxiosPrivate();
   const [viewRow, setViewRow] = useState(null);
   const [editRow, setEditRow] = useState(null);
@@ -348,6 +354,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
         : row.nameOfClient
           ? `name:${row.nameOfClient}`
           : "",
+      documentType: row.documentType || "",
       nameOfClient: row.nameOfClient || row.clientName || "",
       clientInvoiceName: row.clientInvoiceName || "",
       particulars: row.particulars || "",
@@ -401,6 +408,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
         ["gst", values.gst],
         ["totalAmount", values.totalAmount],
         ["status", values.status],
+        ["documentType", values.documentType],
       ].forEach(([key, value]) => {
         if (value !== undefined && value !== null && value !== "") {
           formData.append(key, value);
@@ -452,6 +460,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
   const revenueColumns = [
     { headerName: "Sr No", field: "srNo", width: 90 },
     { headerName: "Client Name", field: "clientName", flex: 1.4 },
+    { headerName: "Document Type", field: "documentType", valueFormatter: ({ value }) => value || "-" },
     {
       headerName: "Taxable (INR)",
       field: "taxableAmount",
@@ -499,6 +508,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
   const billingColumns = [
     { headerName: "Sr No", field: "srNo", width: 90 },
     { headerName: "Client Name", field: "clientName" },
+    { headerName: "Document Type", field: "documentType", valueFormatter: ({ value }) => value || "-" },
     { headerName: "Particulars", field: "particulars" },
     {
       headerName: "Taxable (INR)",
@@ -579,6 +589,14 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
 
   return (
     <div className="flex flex-col gap-4">
+      {showInvoiceProjections && !isWorkationLoading && (
+        <InvoiceStatusChart
+          permission={PERMISSIONS.FINANCE_BILLING_WORKATION_PAID_UNPAID_GRAPH.value}
+          records={tableData}
+          dateKey="date"
+          amountKey="taxableAmount"
+        />
+      )}
       {showChart && !isWorkationLoading ? (
         <FyBarGraph
           graphTitle="ANNUAL MONTHLY WORKATION REVENUES"
@@ -589,12 +607,44 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
           selectedFY={selectedFY}
           onSelectedFYChange={setSelectedFY}
           disableHoverCrosshair
+          totalHeaderChip={isSalesMixBagRevenue}
+          sectionBorderColor={isSalesMixBagRevenue ? "#e5ebf3" : undefined}
+          sectionBodyBorderColor={isSalesMixBagRevenue ? "#e5ebf3" : undefined}
+          headerStyle={isSalesMixBagRevenue ? {
+            boxSizing: "border-box",
+            width: "calc(100% + 24px)",
+            minHeight: "66px",
+            marginLeft: "-12px",
+            marginRight: "-12px",
+            padding: "0 24px",
+            border: 0,
+            borderBottom: "1px solid #e5ebf3",
+            borderRadius: 0,
+            background: "#fff",
+          } : undefined}
+          bodyStyle={isSalesMixBagRevenue ? { border: 0, borderTop: 0, borderRadius: 0 } : undefined}
+          containerStyle={isSalesMixBagRevenue ? {
+            boxSizing: "border-box",
+            padding: "12px",
+            border: "1px solid #e5e7eb",
+            borderRadius: "16px",
+            background: "#fff",
+            boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+          } : undefined}
         />
       ) : null}
 
       <WidgetTable
-        standardTableStyle={showInvoiceProjections}
-        centerDateControls={showInvoiceProjections}
+        standardTableStyle={isSalesMixBagRevenue || showInvoiceProjections}
+        searchAlignment={isSalesMixBagRevenue ? "left" : undefined}
+        exportButtonVariant={isSalesMixBagRevenue ? "light" : undefined}
+        rowHeight={isSalesMixBagRevenue ? 46 : 50}
+        titleDivider={isSalesMixBagRevenue}
+        titleClassName={isSalesMixBagRevenue ? "!text-title" : ""}
+        centerDateControls={isSalesMixBagRevenue || showInvoiceProjections}
+        tableContainerClassName={
+          isSalesMixBagRevenue ? "sales-mix-bag-revenue-table" : ""
+        }
         toolbarTabs={showInvoiceProjections ? WORKATION_INVOICE_FILTERS : []}
         activeToolbarTab={invoiceStatusFilter}
         onToolbarTabChange={setInvoiceStatusFilter}
@@ -668,6 +718,10 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
             <DetalisFormatted
               title="Client Name"
               detail={viewRow.nameOfClient || viewRow.clientName || "-"}
+            />
+            <DetalisFormatted
+              title="Document Type"
+              detail={viewRow.documentType || "-"}
             />
             <DetalisFormatted
               title="Client Invoice Name"
@@ -792,6 +846,28 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
             onSubmit={handleSubmit(saveInvoice)}
             className="grid grid-cols-1 gap-4 md:grid-cols-2"
           >
+            <div className="md:col-span-2">
+              <Controller
+                name="documentType"
+                control={control}
+                rules={{ required: "Select a document type" }}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    select
+                    label="Document Type"
+                    size="small"
+                    fullWidth
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  >
+                    <MenuItem value="">Select Document Type</MenuItem>
+                    <MenuItem value="Invoice">Invoice</MenuItem>
+                    <MenuItem value="Credit Note">Credit Note</MenuItem>
+                  </TextField>
+                )}
+              />
+            </div>
             <Controller
               name="selectedClient"
               control={control}

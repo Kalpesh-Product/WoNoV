@@ -39,7 +39,7 @@ import CommonManageModal from "../Forms/CommonManageModal";
 import DetalisFormatted from "../DetalisFormatted";
 import PaidAmountHistory from "../PaidAmountHistory";
 import ConfirmationModal from "../ConfirmationModal";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 //import UploadFileInput from "../UploadFileInput";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -59,6 +59,7 @@ import {
 } from "react-icons/md";
 import { HiOutlineDotsHorizontal } from "react-icons/hi";
 import { MdAttachFile, MdEdit, MdSave } from "react-icons/md";
+import { MdDeleteOutline } from "react-icons/md";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
 
@@ -141,9 +142,11 @@ const AllocatedBudget = ({
   enableActionMenu = false,
   filterApprovedAndPendingOnly = false,
   exportData = false,
-  searchAlignment = "right",
-  exportButtonVariant = "primary",
+  searchAlignment,
+  exportButtonVariant,
   tableCardHeader = false,
+  standardTableStyle = false,
+  centerToolbarDates = false,
   tableContainerClassName = "",
   onRequestBudget,
   onDateRangeChange,
@@ -152,6 +155,10 @@ const AllocatedBudget = ({
   tableFilterOptions = [],
 }) => {
   const axios = useAxiosPrivate();
+  const resolvedSearchAlignment =
+    searchAlignment || (standardTableStyle ? "left" : "right");
+  const resolvedExportButtonVariant =
+    exportButtonVariant || (standardTableStyle ? "light" : "primary");
   const { auth } = useAuth();
   const canPermanentlyDelete = (auth?.user?.departments || []).some(
     isPermanentDeleteDepartment,
@@ -225,6 +232,9 @@ const AllocatedBudget = ({
       projectedAmount: "",
       dueDate: "",
       actualAmount: "",
+      gstRate: "",
+      invoiceAmount: "",
+      addOns: [],
       invoiceImage: [],
     },
   });
@@ -262,6 +272,17 @@ const AllocatedBudget = ({
     control: editControl,
     name: "building",
   });
+  const editActualAmount = Number(useWatch({ control: editControl, name: "actualAmount" }) || 0);
+  const editGstRate = Number(useWatch({ control: editControl, name: "gstRate" }) || 0);
+  const editGstAmount = (editActualAmount * editGstRate) / 100;
+  const editAddOns = useWatch({ control: editControl, name: "addOns" }) || [];
+  const editInvoiceAmount = (
+    editActualAmount +
+    (editActualAmount * editGstRate) / 100 +
+    editAddOns.reduce((sum, item) => sum + (Number(item?.amount) || 0), 0)
+  ).toFixed(2);
+  const { fields: editAddOnFields, append: appendEditAddOn, remove: removeEditAddOn } =
+    useFieldArray({ control: editControl, name: "addOns" });
   const editBuildings = useMemo(
     () =>
       Array.from(
@@ -452,6 +473,9 @@ const AllocatedBudget = ({
       projectedAmount: row.projectedAmountRaw ?? row.projectedAmount ?? "",
       dueDate: row.dueDateRaw || row.dueDate || "",
       actualAmount: row.actualAmountRaw ?? "",
+      gstRate: row.gstRate ?? "",
+      invoiceAmount: row.invoiceAmount ?? "",
+      addOns: Array.isArray(row.addOns) ? row.addOns : [],
       invoiceImage: getBudgetInvoiceFiles(row),
     });
     setSelectedRow(row);
@@ -472,6 +496,8 @@ const AllocatedBudget = ({
         vendor: data.vendor,
         unit: data.unit,
         dueDate: data.dueDate,
+        gstRate: data.gstRate,
+        addOns: data.addOns,
         ...(isSelectedBudgetApproved
           ? { actualAmount: data.actualAmount }
           : {}),
@@ -638,6 +664,26 @@ const AllocatedBudget = ({
           ...column,
           valueFormatter: (params) =>
             inrFormat(params.data?.actualAmountRaw ?? params.value),
+        };
+      }
+      if (column.field === "gstRate") {
+        return {
+          ...column,
+          valueFormatter: (params) =>
+            params.value === 0 || params.value ? `${params.value}%` : "-",
+        };
+      }
+      if (column.field === "invoiceAmount") {
+        return {
+          ...column,
+          valueFormatter: (params) =>
+            params.value == null ? "-" : inrFormat(params.value),
+        };
+      }
+      if (column.field === "addOnsSummary") {
+        return {
+          ...column,
+          valueFormatter: (params) => params.value || "-",
         };
       }
       if (column.field === "invoiceStatus") {
@@ -1065,20 +1111,20 @@ const AllocatedBudget = ({
         sx={{
           width: 36,
           height: 36,
-          border: `1px solid ${exportButtonVariant === "light" ? "#dfe6ef" : "#0A2472"}`,
+          border: `1px solid ${resolvedExportButtonVariant === "light" ? "#dfe6ef" : "#0A2472"}`,
           borderRadius: "12px",
-          bgcolor: exportButtonVariant === "light" ? "#fff" : "#0A2472",
-          color: exportButtonVariant === "light" ? "#0A2472" : "#fff",
+          bgcolor: resolvedExportButtonVariant === "light" ? "#fff" : "#0A2472",
+          color: resolvedExportButtonVariant === "light" ? "#0A2472" : "#fff",
           boxShadow: "0 1px 3px rgba(15, 23, 42, 0.12)",
           "&:hover": {
-            bgcolor: exportButtonVariant === "light" ? "#f5f8ff" : "#081d5b",
+            bgcolor: resolvedExportButtonVariant === "light" ? "#f5f8ff" : "#081d5b",
           },
         }}
       >
         <FileDownloadOutlined />
       </IconButton>
     ) : undefined,
-    [exportData, exportButtonVariant, handleExportPass],
+    [exportData, resolvedExportButtonVariant, handleExportPass],
   );
 
   const sectionTitle =
@@ -1087,11 +1133,15 @@ const AllocatedBudget = ({
       : newTitle === "BIZ Nest EXPENSE DETAILS" && dateRange[0]?.startDate
         ? `${newTitle} - ${dayjs(dateRange[0].startDate).format("MMMM - YYYY").toUpperCase()}`
         : newTitle || "BIZ Nest DEPARTMENT WISE EXPENSE DETAILS";
-  const budgetSummaryTotalChipClass = "flex gap-1 justify-center items-center uppercase bg-[#e5e7eb] text-sm text-[#4b5563] font-pmedium px-3 py-1.5 rounded-lg border border-[#cbd5e1]";
-  const budgetSummaryActualChipClass = "flex gap-1 justify-center items-center uppercase bg-[#d8f0df] text-sm text-[#16784d] font-pmedium px-3 py-1.5 rounded-lg border border-[#a9ddba]";
+  const hasFourSummaryChips = canPermanentlyDelete && disabledRows.length > 0;
+  const summaryChipSpacing = hasFourSummaryChips
+    ? "whitespace-nowrap text-[clamp(12px,0.75vw,13px)] px-2 py-1.5"
+    : "text-sm px-3 py-1.5";
+  const budgetSummaryTotalChipClass = `flex gap-1 justify-center items-center uppercase bg-[#e5e7eb] text-[#4b5563] font-pmedium rounded-lg border border-[#cbd5e1] ${summaryChipSpacing}`;
+  const budgetSummaryActualChipClass = `flex gap-1 justify-center items-center uppercase bg-[#d8f0df] text-[#16784d] font-pmedium rounded-lg border border-[#a9ddba] ${summaryChipSpacing}`;
 
   const headerSummary = (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
       <span className="text-body text-slate-800 font-pmedium">
         <div className={budgetSummaryTotalChipClass}>
           <div>Projected :</div>
@@ -1104,7 +1154,7 @@ const AllocatedBudget = ({
           <div>INR {inrFormat(totalActualAmount)}</div>
         </div>
       </span>
-      {canPermanentlyDelete && disabledRows.length > 0 && (
+      {hasFourSummaryChips && (
         <>
           <span className="text-body text-slate-800 font-pmedium">
             <div className={budgetSummaryTotalChipClass}>
@@ -1126,16 +1176,30 @@ const AllocatedBudget = ({
   const budgetTable = (
     <div className="flex flex-col gap-4 rounded-md">
       <AgTable
-        containerClassName={tableContainerClassName}
+        containerClassName={[
+          standardTableStyle
+            ? "meeting-reports-table book-meetings-table"
+            : "",
+          tableContainerClassName,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        useMeetingTableCard={!standardTableStyle}
+        standardToolbarStyle={standardTableStyle}
+        compactToolbar={standardTableStyle}
         tableTitle={tableCardHeader ? sectionTitle : undefined}
         titleRightContent={tableCardHeader ? headerSummary : undefined}
-        titleDivider={tableCardHeader}
+        titleDivider={tableCardHeader || standardTableStyle}
+        titleFontSize={tableCardHeader && hasFourSummaryChips ? "clamp(17px, 1.1vw, 20px)" : undefined}
         toolbarDateControls={dateControls}
+        centerToolbarDates={centerToolbarDates}
         toolbarActions={toolbarButtons}
         exportAction={exportControls}
+        exportButtonVariant={resolvedExportButtonVariant}
         showDateControls={false}
         search
-        searchAlignment={searchAlignment}
+        searchAlignment={resolvedSearchAlignment}
+        rowHeight={standardTableStyle ? 46 : 50}
         data={filteredRows}
         columns={tableColumns}
         tableRef={agGridRef}
@@ -1178,7 +1242,7 @@ const AllocatedBudget = ({
                 loading
                 showTableControls={false}
                 hideTitle
-                searchAlignment={searchAlignment}
+                searchAlignment={resolvedSearchAlignment}
                 tableHeight={350}
               />
             </div>
@@ -1228,6 +1292,9 @@ const AllocatedBudget = ({
             : []
         }
         summaryChipVariant="budget"
+        className={standardTableStyle ? "standard-widget-table" : ""}
+        flushBody={standardTableStyle}
+        titleClassName={standardTableStyle ? "!text-title" : ""}
         border
       >
         {budgetTable}
@@ -1267,6 +1334,20 @@ const AllocatedBudget = ({
             <DetalisFormatted
               title="Actual Amount"
               detail={`INR ${inrFormat(normalizeBudgetAmount(viewBudget.actualAmountRaw ?? viewBudget.actualAmount))}`}
+            />
+            <DetalisFormatted
+              title="GST Rate"
+              detail={viewBudget.gstRate === 0 || viewBudget.gstRate ? `${viewBudget.gstRate}%` : "-"}
+            />
+            <DetalisFormatted
+              title="Invoice Amount"
+              detail={viewBudget.invoiceAmount == null ? "-" : `INR ${inrFormat(viewBudget.invoiceAmount)}`}
+            />
+            <DetalisFormatted
+              title="Add-ons"
+              detail={viewBudget.addOns?.length
+                ? viewBudget.addOns.map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`).join(", ")
+                : "-"}
             />
             <DetalisFormatted
               title="Paid Amount"
@@ -1682,30 +1763,67 @@ const AllocatedBudget = ({
             )}
           />
 
-          {isSelectedBudgetApproved && (
-            <Controller
-              name="actualAmount"
-              control={editControl}
-              shouldUnregister
-              rules={{
-                required: "Actual amount is required",
-                pattern: {
-                  value: /^[0-9]+(\.[0-9]{1,2})?$/,
-                  message: "Enter a valid amount",
-                },
-              }}
-              render={({ field, fieldState }) => (
-                <TextField
-                  {...field}
-                  label="Actual Amount"
-                  fullWidth
-                  size="small"
-                  error={!!fieldState.error}
-                  helperText={fieldState.error?.message}
-                />
-              )}
-            />
-          )}
+          <Controller
+            name="actualAmount"
+            control={editControl}
+            rules={isSelectedBudgetApproved ? {
+              required: "Actual amount is required",
+              pattern: {
+                value: /^[0-9]+(\.[0-9]{1,2})?$/,
+                message: "Enter a valid amount",
+              },
+            } : undefined}
+            render={({ field, fieldState }) => (
+              <TextField
+                {...field}
+                label="Actual Amount"
+                fullWidth
+                size="small"
+                disabled={!isSelectedBudgetApproved}
+                error={!!fieldState.error}
+                helperText={fieldState.error?.message}
+              />
+            )}
+          />
+
+          <Controller
+            name="gstRate"
+            control={editControl}
+            render={({ field }) => (
+              <FormControl fullWidth size="small">
+                <Select {...field} displayEmpty>
+                  <MenuItem value="">Select GST (Optional)</MenuItem>
+                  {[18, 5, 40].map((rate) => <MenuItem key={rate} value={rate}>{rate}%</MenuItem>)}
+                </Select>
+                {editGstRate > 0 && (
+                  <div className="mt-1 text-xs font-medium text-green-600">
+                    GST: INR {inrFormat(editGstAmount)}
+                  </div>
+                )}
+              </FormControl>
+            )}
+          />
+
+          <Controller
+            name="invoiceAmount"
+            control={editControl}
+            render={({ field }) => (
+              <TextField {...field} value={editInvoiceAmount} label="Invoice Amount" fullWidth size="small" disabled />
+            )}
+          />
+
+          <div className="col-span-full space-y-3">
+            {editAddOnFields.map((item, index) => (
+              <div key={item.id} className="grid grid-cols-[1fr_1fr_auto] gap-3 items-center">
+                <Controller name={`addOns.${index}.name`} control={editControl} render={({ field }) => <TextField {...field} label={`Add-on ${index + 1}`} fullWidth size="small" />} />
+                <Controller name={`addOns.${index}.amount`} control={editControl} render={({ field }) => <TextField {...field} label="Amount" type="number" inputProps={{ min: 0, step: "0.01" }} fullWidth size="small" />} />
+                <IconButton type="button" aria-label="Remove add-on" onClick={() => removeEditAddOn(index)}><MdDeleteOutline /></IconButton>
+              </div>
+            ))}
+            <div className="flex justify-center">
+              <PrimaryButton title="Add Add-on" type="button" handleSubmit={() => appendEditAddOn({ name: "", amount: "" })} />
+            </div>
+          </div>
 
           {isSelectedBudgetApproved && (
             <div className="col-span-full">

@@ -50,19 +50,19 @@ const DataCard = ({
         style={{ borderLeftColor: accentColor }}
         aria-label={hasRoute ? `View ${title}` : undefined}
       >
-        <div className="flex min-w-0 items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-max items-center gap-2">
             <span
               className="flex shrink-0 items-center justify-center text-primary"
               aria-hidden="true"
             >
               {icon}
             </span>
-            <div className="truncate text-[15px] font-pmedium uppercase text-slate-900">
+            <div className="whitespace-nowrap text-[15px] font-pmedium uppercase text-slate-900">
               {title}
             </div>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
             {loading ? (
               <div className="h-5 w-28 animate-pulse rounded bg-gray-200" />
             ) : statusSummary ? (

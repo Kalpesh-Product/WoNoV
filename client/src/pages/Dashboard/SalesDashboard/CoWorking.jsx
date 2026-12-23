@@ -5,6 +5,7 @@ import {
 } from "@mui/material";
 import SalesDashboardPageSkeleton from "./SalesDashboardPageSkeleton";
 import {
+  MdAdd,
   MdBusiness,
   MdDateRange,
   MdOutlineRemoveRedEye,
@@ -13,6 +14,7 @@ import {
   MdSave,
 } from "react-icons/md";
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Controller, useForm } from "react-hook-form";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { useMutation } from "@tanstack/react-query";
@@ -21,11 +23,15 @@ import dayjs from "dayjs";
 import { inrFormat } from "../../../utils/currencyFormat";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
+import useUserPermissions from "../../../hooks/useUserPermissions";
+import { PERMISSIONS } from "../../../constants/permissions";
 import WidgetTable from "../../../components/Tables/WidgetTable";
 import StatusChip from "../../../components/StatusChip";
 import FyBarGraph from "../../../components/graphs/FyBarGraph";
+import InvoiceBarChart from "../../../components/graphs/InvoiceBarChart";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import UploadFileInput from "../../../components/UploadFileInput";
+import PrimaryButton from "../../../components/PrimaryButton";
 import ThreeDotMenu from "../../../components/ThreeDotMenu";
 import { queryClient } from "../../../main";
 import CommonManageModal from "../../../components/Forms/CommonManageModal";
@@ -141,6 +147,57 @@ const getCoworkingSegment = (row, clientList) => {
     .toLowerCase();
   if (billingFrequency === "monthly") return "flexible-desk";
   return "coworking";
+};
+
+const getCoworkingClientBillingValues = (client, billingDate = dayjs()) => {
+  if (!client) {
+    return {
+      noOfDesks: 0,
+      deskRate: 0,
+      revenue: 0,
+      totalTerm: 0,
+      annualIncrement: 0,
+      channel: "",
+      billingFrequency: "",
+      clientType: "",
+      nextIncrementDate: null,
+    };
+  }
+
+  const allocatedDesks = Number(client.cabinDesks || 0) + Number(client.openDesks || 0);
+  const noOfDesks = allocatedDesks || Number(client.totalDesks) || 0;
+  const baseRate =
+    [client.ratePerCabinDesk, client.ratePerOpenDesk]
+      .map(Number)
+      .find((rate) => Number.isFinite(rate) && rate > 0) || 0;
+  const startDate = dayjs(client.startDate);
+  const endDate = dayjs(client.endDate);
+  const annualIncrement = Number(client.annualIncrement) || 0;
+  const referenceDate = dayjs(billingDate);
+  const yearsElapsed =
+    startDate.isValid() &&
+    referenceDate.isValid() &&
+    !referenceDate.isBefore(startDate, "day")
+      ? Math.max(referenceDate.diff(startDate, "year"), 0)
+      : 0;
+  const currentRate = baseRate * Math.pow(1 + annualIncrement / 100, yearsElapsed);
+  const billingMultiplier = client.billingFrequency === "Half-Yearly" ? 6 : 1;
+  const totalTerm =
+    startDate.isValid() && endDate.isValid() && endDate.isAfter(startDate)
+      ? endDate.diff(startDate, "month")
+      : Number(client.lockinPeriod) || 0;
+
+  return {
+    noOfDesks,
+    deskRate: currentRate,
+    revenue: noOfDesks * currentRate * billingMultiplier,
+    totalTerm,
+    annualIncrement,
+    channel: client.bookingType || client.channel || "",
+    billingFrequency: client.billingFrequency || "",
+    clientType: client.clientType || "",
+    nextIncrementDate: client.nextIncrement || null,
+  };
 };
 
 const CoworkingInvoiceActions = ({ row, onView, onEdit }) => (
@@ -313,11 +370,33 @@ const getUnpaidInvoiceRowsForMonth = (
 // const CoWorking = () => {
   // const CoWorking = ({ showChart = true }) => {
 const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSegment = "all" }) => {
+  const location = useLocation();
+  const isSalesMixBagRevenue = location.pathname.includes("/mix-bag/revenue/");
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState("all");
+  const { hasPermission } = useUserPermissions();
+  const canViewInvoiceChart =
+    showInvoiceProjections &&
+    (clientSegment === "coworking" || clientSegment === "flexible-desk") &&
+    hasPermission(
+      clientSegment === "flexible-desk"
+        ? PERMISSIONS.FINANCE_BILLING_FLEXIBLE_DESK_PAID_UNPAID_GRAPH.value
+        : PERMISSIONS.FINANCE_BILLING_COWORKING_PAID_UNPAID_GRAPH.value,
+    );
+  const [chartFYStart, setChartFYStart] = useState(() => {
+    const today = dayjs();
+    return today.month() < 3 ? today.year() - 1 : today.year();
+  });
   const axios = useAxiosPrivate();
   const [viewRow, setViewRow] = useState(null);
   const [editRow, setEditRow] = useState(null);
+  const [addRow, setAddRow] = useState(false);
   const { control, handleSubmit, reset, setValue, getValues } = useForm();
+  const {
+    control: addControl,
+    handleSubmit: handleAddSubmit,
+    reset: resetAdd,
+    setValue: setAddValue,
+  } = useForm();
 
   const { data: coworkingClients = [] } = useQuery({
     queryKey: ["coworkingInvoiceClients"],
@@ -333,6 +412,63 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
   const clientsInSegment = coworkingClients.filter(
     belongsToSegment,
   );
+  const addableClients = clientsInSegment.filter(
+    (client) => client?.isActive !== false && client?.clientStatus !== false,
+  );
+
+  const openAdd = () => {
+    resetAdd({
+      documentType: "",
+      clients: "",
+      clientName: "",
+      clientInvoiceName: "",
+      channel: "",
+      billingFrequency: "",
+      clientType: "",
+      noOfDesks: "",
+      deskRate: "",
+      revenue: "",
+      totalTerm: "",
+      annualIncrement: "",
+      nextIncrementDate: null,
+      pastDueDate: null,
+      rentDate: dayjs(),
+      invoiceUploadedAt: dayjs(),
+      rentStatus: "Unpaid",
+      invoiceFile: null,
+    });
+    setAddRow(true);
+  };
+
+  const handleAddClientChange = (event) => {
+    const clientId = event.target.value;
+    const client = addableClients.find(
+      (item) => String(item._id) === String(clientId),
+    );
+    setAddValue("clients", clientId);
+    if (!client) return;
+
+    const billingValues = getCoworkingClientBillingValues(client, dayjs());
+    setAddValue("clientName", client.clientName || "");
+    setAddValue(
+      "clientInvoiceName",
+      client.clientInvoiceName || client.clientName || "",
+    );
+    setAddValue("channel", billingValues.channel);
+    setAddValue("billingFrequency", billingValues.billingFrequency);
+    setAddValue("clientType", billingValues.clientType);
+    setAddValue("noOfDesks", billingValues.noOfDesks);
+    setAddValue("deskRate", billingValues.deskRate);
+    setAddValue("revenue", billingValues.revenue);
+    setAddValue("totalTerm", billingValues.totalTerm);
+    setAddValue("annualIncrement", billingValues.annualIncrement);
+    setAddValue(
+      "nextIncrementDate",
+      billingValues.nextIncrementDate
+        ? dayjs(billingValues.nextIncrementDate)
+        : null,
+    );
+  };
 
   const openEdit = (row) => {
     setEditRow(row);
@@ -352,6 +488,7 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
       pastDueDate: row.pastDueDate ? dayjs(row.pastDueDate) : null,
       nextIncrementDate: row.nextIncrementDate ? dayjs(row.nextIncrementDate) : null,
       rentStatus: row.isProjectedInvoice ? "Unpaid" : row.rentStatus,
+      documentType: row.documentType || "",
     });
   };
 
@@ -396,6 +533,7 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
         ["rentDate", values.rentDate?.toISOString()],
         ["invoiceUploadedAt", values.invoiceUploadedAt?.toISOString()],
         ["rentStatus", values.rentStatus],
+        ["documentType", values.documentType],
         ["pastDueDate", values.pastDueDate?.toISOString()],
         ["annualIncrement", values.annualIncrement],
         ["nextIncrementDate", values.nextIncrementDate?.toISOString()],
@@ -422,6 +560,53 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
     },
     onError: (error) => toast.error(error.response?.data?.message || "Unable to update invoice"),
   });
+  const { mutate: addCoworkingInvoice, isPending: isAddingCoworkingInvoice } =
+    useMutation({
+      mutationFn: async (values) => {
+        const formData = new FormData();
+        [
+          ["client", values.clients],
+          ["documentType", values.documentType],
+          ["clientName", values.clientName],
+          ["clientInvoiceName", values.clientInvoiceName],
+          ["channel", values.channel],
+          ["noOfDesks", values.noOfDesks],
+          ["deskRate", values.deskRate],
+          ["revenue", values.revenue],
+          ["totalTerm", values.totalTerm],
+          ["annualIncrement", values.annualIncrement],
+          ["rentStatus", values.rentStatus],
+        ].forEach(([key, value]) => {
+          if (value !== undefined && value !== null && value !== "") {
+            formData.append(key, value);
+          }
+        });
+        ["rentDate", "invoiceUploadedAt", "pastDueDate", "nextIncrementDate"].forEach(
+          (field) => {
+            if (values[field]) {
+              formData.append(field, dayjs(values[field]).toISOString());
+            }
+          },
+        );
+        if (values.invoiceFile instanceof File) {
+          formData.append("client-invoice", values.invoiceFile);
+        }
+
+        await axios.post("/api/sales/create-coworking-revenue", formData, {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        });
+      },
+      onSuccess: () => {
+        toast.success("Co-working invoice added successfully");
+        queryClient.invalidateQueries({ queryKey: ["coWorkingData"] });
+        setAddRow(false);
+        resetAdd();
+      },
+      onError: (error) =>
+        toast.error(error.response?.data?.message || "Unable to add invoice"),
+    });
   const { data: coWorkingData = [], isLoading: isCoWorkingLoading } = useQuery({
     // queryKey: ["coWorkingData"],
     // queryFn: async () => {
@@ -527,6 +712,7 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
         clients: client.clients,
         service: client.service,
         clientName: client.clientName,
+        documentType: client.documentType || "",
         billingFrequency: getInvoiceBillingFrequency(client, coworkingClients),
         clientType: getInvoiceClientType(client, coworkingClients),
         clientInvoiceName: client.clientInvoiceName || "",
@@ -587,9 +773,58 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
           (row) => row.normalizedRentStatus === invoiceStatusFilter,
         )
       : baseRevenueData;
+  const currentMonthKey = dayjs().format("YYYY-MM");
+  const fiscalMonths = Array.from({ length: 12 }, (_, index) =>
+    dayjs(`${chartFYStart}-04-01`).add(index, "month"),
+  );
+  const chartInvoiceRows =
+    canViewInvoiceChart
+      ? [
+          ...baseRevenueData,
+          ...fiscalMonths.filter((month) => month.format("YYYY-MM") <= currentMonthKey).flatMap((month) =>
+            getUnpaidInvoiceRowsForMonth(
+              baseRevenueData,
+              month,
+              baseRevenueData.filter((row) =>
+                dayjs(row.rentDate).isSame(month, "month"),
+              ),
+              clientsInSegment,
+            ),
+          ),
+        ]
+      : [];
+  const paidUnpaidByMonth = new Map();
+  if (chartInvoiceRows.length) {
+    chartInvoiceRows.forEach((row) => {
+      const date = dayjs(row.rentDate);
+      if (!date.isValid()) return;
+      const monthKey = date.format("YYYY-MM");
+      if (monthKey < fiscalMonths[0].format("YYYY-MM") || monthKey > fiscalMonths[11].format("YYYY-MM") || monthKey > currentMonthKey) return;
+      const status = row.normalizedRentStatus;
+      if (status !== "paid" && status !== "unpaid") return;
+      const totals = paidUnpaidByMonth.get(monthKey) || { paid: 0, unpaid: 0 };
+      totals[status] += normalizeAmount(row.revenue);
+      paidUnpaidByMonth.set(monthKey, totals);
+    });
+  }
+  const paidUnpaidRows = fiscalMonths.map((month) => ({
+    month: month.format("MMM-YY"),
+    paid: 0,
+    unpaid: 0,
+    ...paidUnpaidByMonth.get(month.format("YYYY-MM")),
+  }));
 
   return (
     <div className="flex flex-col gap-4">
+      {canViewInvoiceChart && (
+        <InvoiceBarChart
+          fiscalYear={`FY ${chartFYStart}-${String((chartFYStart + 1) % 100).padStart(2, "0")}`}
+          rows={paidUnpaidRows}
+          adaptiveScale={flexibleDeskView}
+          onPreviousYear={() => setChartFYStart((year) => year - 1)}
+          onNextYear={() => setChartFYStart((year) => year + 1)}
+        />
+      )}
       {/* {!isCoWorkingLoading ? ( */}
        {showChart && (!isCoWorkingLoading ? (
         // <YearlyGraph
@@ -607,6 +842,30 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
             ? "ANNUAL MONTHLY FLEXY DESK REVENUES"
             : "ANNUAL MONTHLY CO WORKING REVENUES"}
           disableHoverCrosshair
+          totalHeaderChip={isSalesMixBagRevenue}
+          sectionBorderColor={isSalesMixBagRevenue ? "#e5ebf3" : undefined}
+          sectionBodyBorderColor={isSalesMixBagRevenue ? "#e5ebf3" : undefined}
+          headerStyle={isSalesMixBagRevenue ? {
+            boxSizing: "border-box",
+            width: "calc(100% + 24px)",
+            minHeight: "66px",
+            marginLeft: "-12px",
+            marginRight: "-12px",
+            padding: "0 24px",
+            border: 0,
+            borderBottom: "1px solid #e5ebf3",
+            borderRadius: 0,
+            background: "#fff",
+          } : undefined}
+          bodyStyle={isSalesMixBagRevenue ? { border: 0, borderTop: 0, borderRadius: 0 } : undefined}
+          containerStyle={isSalesMixBagRevenue ? {
+            boxSizing: "border-box",
+            padding: "12px",
+            border: "1px solid #e5e7eb",
+            borderRadius: "16px",
+            background: "#fff",
+            boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+          } : undefined}
         />
       ) : (
         <SalesDashboardPageSkeleton
@@ -617,7 +876,29 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
 
       {!isCoWorkingLoading ? (
         <WidgetTable
-          standardTableStyle={showInvoiceProjections}
+          standardTableStyle={isSalesMixBagRevenue || showInvoiceProjections}
+          searchAlignment={isSalesMixBagRevenue ? "left" : undefined}
+          exportButtonVariant={isSalesMixBagRevenue ? "light" : undefined}
+          rowHeight={isSalesMixBagRevenue ? 46 : 50}
+          titleDivider={isSalesMixBagRevenue}
+          titleClassName={showInvoiceProjections && !flexibleDeskView
+            ? "!text-mobileTitle lg:!text-widgetTitle !text-primary !font-pmedium !text-left uppercase"
+            : isSalesMixBagRevenue ? "!text-title" : ""}
+          centerDateControls={isSalesMixBagRevenue || showInvoiceProjections}
+          headerActions={
+            showInvoiceProjections ? (
+              <PrimaryButton
+                title={flexibleDeskView ? "Add Flexy Desk" : "Add Co-Working"}
+                icon={MdAdd}
+                iconSize={22}
+                variant="toolbar"
+                handleSubmit={openAdd}
+              />
+            ) : null
+          }
+          tableContainerClassName={
+            isSalesMixBagRevenue ? "sales-mix-bag-revenue-table" : ""
+          }
           toolbarTabs={showInvoiceProjections ? INVOICE_STATUS_FILTERS : []}
           activeToolbarTab={invoiceStatusFilter}
           onToolbarTabChange={setInvoiceStatusFilter}
@@ -629,7 +910,7 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
             showInvoiceProjections
               ? flexibleDeskView
                 ? "Flexy Desk Revenue Invoicing"
-                : "Co-Working Revenue Client Invoicing"
+                : "CO-WORKING REVENUE CLIENT INVOICING"
               : flexibleDeskView
                 ? "MONTHLY FLEXY DESK REVENUE WITH CLIENT DETAILS"
                 : "MONTHLY REVENUE WITH CLIENT DETAILS"
@@ -828,6 +1109,7 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
             >
               <div className="flex flex-col gap-2">
                 <DetalisFormatted title="Client Name" detail={viewRow.clientName || "-"} />
+                <DetalisFormatted title="Document Type" detail={viewRow.documentType || "-"} />
                 <DetalisFormatted
                   title="Client Invoice Name"
                   detail={viewRow.clientInvoiceName || viewRow.clientName || "-"}
@@ -942,6 +1224,28 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
       onSubmit={handleSubmit((values) => saveInvoice(values))}
       className="grid grid-cols-1 gap-4 md:grid-cols-2"
     >
+      <div className="md:col-span-2">
+        <Controller
+          name="documentType"
+          control={control}
+          rules={{ required: "Select a document type" }}
+          render={({ field, fieldState }) => (
+            <TextField
+              {...field}
+              select
+              label="Document Type"
+              size="small"
+              fullWidth
+              error={!!fieldState.error}
+              helperText={fieldState.error?.message}
+            >
+              <MenuItem value="">Select Document Type</MenuItem>
+              <MenuItem value="Invoice">Invoice</MenuItem>
+              <MenuItem value="Credit Note">Credit Note</MenuItem>
+            </TextField>
+          )}
+        />
+      </div>
       <Controller
         name="clients"
         control={control}
@@ -1071,6 +1375,186 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
     </form>
   </CommonManageModal>
 )}
+      {addRow && (
+        <CommonManageModal
+          open
+          onClose={() => {
+            setAddRow(false);
+            resetAdd();
+          }}
+          title={flexibleDeskView ? "Add Flexy Desk" : "Add Co-Working"}
+          mode="edit"
+          headerIcon={MdReceiptLong}
+          sectionIcon={MdReceiptLong}
+          formSectionTitle="Invoice Information"
+          formId="add-coworking-invoice-form"
+          submitLabel={flexibleDeskView ? "Add Flexy Desk" : "Add Co-Working"}
+          submitIcon={MdAdd}
+          submitDisabled={isAddingCoworkingInvoice}
+          submitLoading={isAddingCoworkingInvoice}
+          onReset={openAdd}
+          editWidthClass="w-[min(94vw,700px)]"
+          editMaxWidth={700}
+          footerAlignWithContent
+        >
+          <form
+            id="add-coworking-invoice-form"
+            onSubmit={handleAddSubmit((values) => addCoworkingInvoice(values))}
+            className="grid grid-cols-1 gap-4 md:grid-cols-2"
+          >
+            <div className="md:col-span-2">
+              <Controller
+                name="documentType"
+                control={addControl}
+                rules={{ required: "Select a document type" }}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    select
+                    label="Document Type"
+                    size="small"
+                    fullWidth
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  >
+                    <MenuItem value="">Select Document Type</MenuItem>
+                    <MenuItem value="Invoice">Invoice</MenuItem>
+                    <MenuItem value="Credit Note">Credit Note</MenuItem>
+                  </TextField>
+                )}
+              />
+            </div>
+            <Controller
+              name="clients"
+              control={addControl}
+              rules={{ required: "Select a client" }}
+              render={({ field, fieldState }) => (
+                <TextField
+                  {...field}
+                  select
+                  label="Select Client"
+                  size="small"
+                  fullWidth
+                  error={!!fieldState.error}
+                  helperText={fieldState.error?.message}
+                  onChange={handleAddClientChange}
+                >
+                  <MenuItem value="">Select Client</MenuItem>
+                  {addableClients.map((client) => (
+                    <MenuItem key={client._id} value={client._id}>
+                      {client.clientName}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              )}
+            />
+
+            {[
+              ["clientName", "Client Name", "text"],
+              ["clientInvoiceName", "Client Invoice Name", "text"],
+              ["channel", "Channel", "text"],
+              ["billingFrequency", "Billing Frequency", "text"],
+              ["clientType", "Client Type", "text"],
+              ["noOfDesks", "No. of Desks", "number"],
+              ["deskRate", "Desk Rate", "number"],
+              ["revenue", "Revenue", "number"],
+              ["totalTerm", "Total Term", "number"],
+              ["annualIncrement", "Annual Increment (%)", "number"],
+            ].map(([name, label, type]) => (
+              <Controller
+                key={name}
+                name={name}
+                control={addControl}
+                render={({ field }) => (
+                  <TextField
+                    {...field}
+                    value={field.value ?? ""}
+                    type={type}
+                    select={name === "billingFrequency" || name === "clientType"}
+                    label={label}
+                    size="small"
+                    fullWidth
+                    disabled
+                  >
+                    {name === "billingFrequency" || name === "clientType" ? (
+                      [
+                        ...(name === "billingFrequency"
+                          ? ["Yearly", "Monthly", "Half-Yearly"]
+                          : ["Annual Client", "Flexy Desk Client"]),
+                      ].map((option) => (
+                        <MenuItem key={option} value={option}>
+                          {option}
+                        </MenuItem>
+                      ))
+                    ) : null}
+                  </TextField>
+                )}
+              />
+            ))}
+
+            {[
+              ["rentDate", "Rent Date"],
+              ["pastDueDate", "Past Due Date"],
+              ["nextIncrementDate", "Next Increment Date"],
+              ["invoiceUploadedAt", "Invoice Upload Date"],
+            ].map(([name, label]) => (
+              <Controller
+                key={name}
+                name={name}
+                control={addControl}
+                render={({ field }) => (
+                  <DatePicker
+                    {...field}
+                    value={field.value ?? null}
+                    label={label}
+                    format="DD-MM-YYYY"
+                    disabled={!["rentDate", "invoiceUploadedAt"].includes(name)}
+                    maxDate={["rentDate", "invoiceUploadedAt"].includes(name) ? dayjs() : undefined}
+                    slotProps={{
+                      textField: {
+                        size: "small",
+                        fullWidth: true,
+                        disabled: !["rentDate", "invoiceUploadedAt"].includes(name),
+                      },
+                    }}
+                  />
+                )}
+              />
+            ))}
+
+            <Controller
+              name="rentStatus"
+              control={addControl}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  select
+                  label="Paid/Rent Status"
+                  size="small"
+                  fullWidth
+                >
+                  <MenuItem value="Paid">Paid</MenuItem>
+                  <MenuItem value="Unpaid">Unpaid</MenuItem>
+                </TextField>
+              )}
+            />
+
+            <Controller
+              name="invoiceFile"
+              control={addControl}
+              render={({ field }) => (
+                <div className="md:col-span-2">
+                  <UploadFileInput
+                    value={field.value}
+                    onChange={field.onChange}
+                    allowedExtensions={["pdf", "doc", "docx"]}
+                  />
+                </div>
+              )}
+            />
+          </form>
+        </CommonManageModal>
+      )}
     </div>
   );
 };

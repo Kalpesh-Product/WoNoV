@@ -1,5 +1,6 @@
 //const VirtualOfficeRevenue = require("../../models/sales/VirtualOfficeRevenue");
 const WorkationRevenue = require("../../models/sales/WorkationRevenue");
+const { normalizeRevenueDocumentType } = require("../../utils/revenueDocumentType");
 const WorkationClients = require("../../models/sales/WorkationClients");
 const Company = require("../../models/hr/Company");
 const mongoose = require("mongoose");
@@ -54,7 +55,15 @@ const createWorkationRevenue = async (req, res, next) => {
       gst,
       totalAmount,
       clientId,
+      documentType: rawDocumentType,
     } = req.body;
+
+    const documentType = normalizeRevenueDocumentType(rawDocumentType);
+    if (!documentType) {
+      return res.status(400).json({
+        message: "Select Invoice or Credit Note as the document type.",
+      });
+    }
 
     const company = req.company;
     const client = await findOrCreateWorkationClient({
@@ -70,6 +79,7 @@ const createWorkationRevenue = async (req, res, next) => {
       taxableAmount,
       gst,
       totalAmount,
+      documentType,
       client: client?._id || clientId || null,
     });
 
@@ -159,6 +169,15 @@ const updateWorkationRevenueInvoice = async (req, res, next) => {
         }).lean()
       : null;
 
+    const documentType = normalizeRevenueDocumentType(
+      updates.documentType || existingRevenue?.documentType,
+    );
+    if (!documentType) {
+      return res.status(400).json({
+        message: "Select Invoice or Credit Note as the document type.",
+      });
+    }
+
     const previousInvoiceId = existingRevenue?.invoice?.id || null;
 
     const allowedFields = [
@@ -173,6 +192,7 @@ const updateWorkationRevenueInvoice = async (req, res, next) => {
       "invoiceUploadedAt",
       "clientId",
       "client",
+      "documentType",
     ];
 
     const payload = allowedFields.reduce((result, field) => {
@@ -181,6 +201,7 @@ const updateWorkationRevenueInvoice = async (req, res, next) => {
       }
       return result;
     }, {});
+    payload.documentType = documentType;
 
     const client = await findOrCreateWorkationClient({
       clientId: updates.clientId || payload.client,

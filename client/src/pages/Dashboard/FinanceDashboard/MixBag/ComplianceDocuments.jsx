@@ -66,6 +66,14 @@ const ComplianceDocuments = () => {
           hideFilter
           search
           loading={isLoading}
+          useMeetingTableCard={false}
+          standardToolbarStyle
+          compactToolbar
+          rowHeight={46}
+          titleDivider
+          searchAlignment="left"
+          exportButtonVariant="light"
+          containerClassName="meeting-reports-table book-meetings-table"
         />
       </PageFrame>
     </div>

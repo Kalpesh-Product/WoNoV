@@ -1134,19 +1134,29 @@ const VirtualOfficeClientDetails = () => {
   ];
 
   return (
-    <DetailLayout
-      title="Client Details"
-      icon={LuUserRound}
-      embedded
-      actions={
-        <PrimaryButton
-          handleSubmit={handleEditToggle}
-          title={isEditing ? "Cancel" : "Edit"}
-          icon={isEditing ? LuX : LuPencil}
-          disabled={isClientLoading || isClientByNameLoading || !selectedClient?._id}
-        />
-      }
-    >
+    <div className="vendor-detail-card-layout">
+      <DetailLayout embedded hideHeader>
+        <section className="shared-form-section vendor-details-heading-section">
+          <div className="shared-form-section-heading vendor-details-section-heading">
+            <span className="vendor-details-heading-icon" aria-hidden="true">
+              <LuUserRound size={18} />
+            </span>
+            <h2>Client Details</h2>
+            <button
+              type="button"
+              className="vendor-details-edit-button"
+              onClick={handleEditToggle}
+              disabled={isClientLoading || isClientByNameLoading || !selectedClient?._id}
+            >
+              {isEditing ? (
+                <LuX aria-hidden="true" />
+              ) : (
+                <LuPencil aria-hidden="true" />
+              )}
+              <span>{isEditing ? "Cancel" : "Edit"}</span>
+            </button>
+          </div>
+        </section>
       <form onSubmit={handleSubmit(onSubmit)} className="shared-form">
         <div className="shared-form-section-grid">
           {/* Section: Customer Details */}
@@ -1743,7 +1753,8 @@ const VirtualOfficeClientDetails = () => {
           </div>
         ) : null}
       </form>
-    </DetailLayout>
+      </DetailLayout>
+    </div>
   );
 };
 

@@ -1,12 +1,16 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { MdOutlineDescription, MdOutlineRemoveRedEye, MdPayments } from "react-icons/md";
 import { Chip } from "@mui/material";
-import MuiModal from "../../../../components/MuiModal";
+import { MenuItem, TextField } from "@mui/material";
+import { CancelOutlined, CheckCircleOutline, DescriptionOutlined, HourglassEmptyOutlined } from "@mui/icons-material";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../../components/Forms/FormLayout";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
-import PageFrame from "../../../../components/Pages/PageFrame";
+import WidgetSection from "../../../../components/WidgetSection";
+import SummaryCards from "../../../../components/SummaryCards";
 import { inrFormat } from "../../../../utils/currencyFormat";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
@@ -17,6 +21,11 @@ const DepartmentInvoice = () => {
 
   const [viewModal, setViewModal] = useState(false);
   const [viewDetails, setViewDetails] = useState(null);
+  const [selectedStatus, setSelectedStatus] = useState("All");
+  const [monthRows, setMonthRows] = useState([]);
+  const handleDateFilterChange = useCallback(({ filteredData }) => {
+    setMonthRows(filteredData);
+  }, []);
 
   const { data: hrFinance = [], isPending: isHrLoading } = useQuery({
     queryKey: ["allBudgets"],
@@ -77,7 +86,7 @@ const DepartmentInvoice = () => {
         const styleMap = {
           approved: { backgroundColor: "#DCFCE7", color: "#166534" },
           pending: { backgroundColor: "#FEF3C7", color: "#92400E" },
-          //rejected: { backgroundColor: "#FEE2E2", color: "#991B1B" },
+          rejected: { backgroundColor: "#FEE2E2", color: "#991B1B" },
         };
 
         const chipStyle = styleMap[normalizedStatus] || {
@@ -128,13 +137,13 @@ const DepartmentInvoice = () => {
     },
   ];
 
-  //const mappedRows = (hrFinance || []).map((item, index) => {
-    const mappedRows = (hrFinance || [])
+  const mappedRows = useMemo(() => (hrFinance || [])
     .filter((item) => {
-      const normalizedStatus = String(item?.status || "pending").toLowerCase();
-      return normalizedStatus === "approved" || normalizedStatus === "pending";
+      const normalizedStatus = String(item?.status || "pending").trim().toLowerCase();
+      return ["approved", "pending", "rejected"].includes(normalizedStatus);
     })
-    .map((item, index) => {
+    .map((item) => {
+    const { srNo: voucherSerial, ...budgetFields } = item;
     const invoice = item.invoice || {};
     const voucher = item.voucher || {};
     const finance = item.finance || {};
@@ -151,10 +160,10 @@ const DepartmentInvoice = () => {
       ? finance.particulars
       : [];
     return {
-      ...item,
+      ...budgetFields,
 
       id: item._id,
-      voucherSrNo: item.srNo || "-",
+      voucherSrNo: voucherSerial || "-",
       expanseName: item.expanseName || "-",
       expanseType: item.expanseType || "-",
       department: departmentName,
@@ -228,39 +237,98 @@ const DepartmentInvoice = () => {
       },
       unit: unit,
     };
-  });
+  }), [hrFinance]);
+
+  const statusCounts = monthRows.reduce(
+    (counts, row) => {
+      counts.all += 1;
+      counts[String(row.status).trim().toLowerCase()] += 1;
+      return counts;
+    },
+    { all: 0, pending: 0, rejected: 0, approved: 0 },
+  );
+  const statusCards = [
+    { id: "all", label: "Total Voucher", value: statusCounts.all, icon: DescriptionOutlined },
+    { id: "pending", label: "Pending Voucher", value: statusCounts.pending, icon: HourglassEmptyOutlined },
+    { id: "rejected", label: "Rejected Voucher", value: statusCounts.rejected, icon: CancelOutlined },
+    { id: "approved", label: "Approved Voucher", value: statusCounts.approved, icon: CheckCircleOutline },
+  ].map((card) => ({
+    ...card,
+    color: "#1E3D73",
+    iconBackground: "#eaf0ff",
+  }));
 
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageFrame>
+    <div className="flex flex-col gap-8">
+      <SummaryCards cards={statusCards} columns={4} />
+      <WidgetSection
+        title="Department-Invoice Voucher"
+        titleClassName="!text-title"
+        className="standard-widget-table standard-widget-table--center-dates"
+        border
+        flushBody
+      >
         <YearWiseTable
           loading={isHrLoading}
           data={mappedRows}
+          tableDataFilter={(row) =>
+            selectedStatus === "All" ||
+            String(row.status).trim().toLowerCase() === selectedStatus.toLowerCase()
+          }
+          onDateFilterChange={handleDateFilterChange}
           dropdownColumns={["department"]}
           columns={invoiceCreationColumns}
           search
-          tableTitle="Department-Invoice Voucher"
+          exportFileName="Department-Invoice Voucher"
           dateColumn="dueDate"
           formatDate={true}
           tableHeight={450}
           exportData
+          standardTableStyle
+          compactToolbar
+          searchAlignment="left"
+          exportButtonVariant="light"
+          rowHeight={46}
+          toolbarActions={
+            <TextField
+              select
+              size="small"
+              label="Status Filter"
+              value={selectedStatus}
+              onChange={(event) => setSelectedStatus(event.target.value)}
+              className="table-toolbar-filter-select shrink-0"
+              sx={{ width: 170, backgroundColor: "#fff" }}
+            >
+              {["All", "Pending", "Rejected", "Approved"].map((status) => (
+                <MenuItem key={status} value={status}>{status}</MenuItem>
+              ))}
+            </TextField>
+          }
         />
-      </PageFrame>
+      </WidgetSection>
 
       {viewModal && viewDetails && (
-        <MuiModal
+        <CommonManageModal
           open={viewModal}
           onClose={() => {
             setViewModal(false);
             setViewDetails(null);
           }}
-          title="Invoice Details">
-          <div className="space-y-3">
-            {/* <div className="font-bold">Department-Invoice Voucher Summary</div> */}
-             <span className="text-subtitle font-pmedium text-primary my-4 uppercase">
-                 Department-Invoice Voucher Summary
-                </span>
+          title="Invoice Details"
+          mode="view"
+          headerIcon={MdOutlineDescription}
+          viewWidthClass="w-[min(94vw,620px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
+        >
+          <div className="flex w-full flex-col gap-4">
+            <FormSection
+              title="Department-Invoice Voucher Summary"
+              icon={MdOutlineDescription}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
             <DetalisFormatted
               title="Voucher Sr No"
               detail={viewDetails.voucherSrNo || "-"}
@@ -428,19 +496,16 @@ const DepartmentInvoice = () => {
                   : "-"
               }
             />
-            
-              {/* <DetalisFormatted
-                title="Status"
-                detail={viewDetails.isPaid || "Unpaid"}
-              /> */}
-           
-
-            {/* Finance Details */}
+              </div>
+            </FormSection>
             {viewDetails.finance && (
-              <div className="mt-4 flex flex-col gap-4">
-                <span className="text-subtitle font-pmedium text-primary my-0.5 uppercase">
-                 Voucher History Finance Details
-                </span>
+              <FormSection
+                title="Voucher History Finance Details"
+                icon={MdPayments}
+                fullWidth
+                bodyClassName="!block !p-4"
+              >
+                <div className="flex flex-col gap-2">
                 <DetalisFormatted
                   title="Finance Sr No"
                   detail={viewDetails.finance.fSrNo || "-"}
@@ -541,10 +606,11 @@ const DepartmentInvoice = () => {
                   // </div>
                 ))} */}
 
-              </div>
+                </div>
+              </FormSection>
             )}
           </div>
-        </MuiModal>
+        </CommonManageModal>
       )}
     </div>
   );

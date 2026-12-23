@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import YearWiseTable from "../../../components/Tables/YearWiseTable";
+import { activeTicketDateRange } from "../../../utils/activeTicketDateRange";
 import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import {
   Autocomplete,
@@ -81,6 +82,10 @@ const SupportTickets = ({
     staleTime: 0,
     refetchOnMount: "always",
   });
+  const initialDateRange = useMemo(
+    () => activeTicketDateRange(supportedTickets, (ticket) => ticket.createdAt),
+    [supportedTickets],
+  );
   const handleOpenAssignModal = (ticketId) => {
     setSelectedTicketId(ticketId);
     setopenModal(true);
@@ -596,10 +601,12 @@ const SupportTickets = ({
     <>
         {!isClosingTicket ? (
           <YearWiseTable
+            key={`${departmentId}-${initialDateRange.startDate.getTime()}`}
             containerClassName="meeting-reports-table book-meetings-table"
             tableTitle={title}
             loading={isLoading}
             dateColumn="supportRequestedAt"
+            initialDateRange={initialDateRange}
             data={filteredRows}
             columns={recievedTicketsColumns}
             search

@@ -1,4 +1,4 @@
-import { createElement, isValidElement, useCallback, useState } from "react";
+import { createElement, isValidElement, startTransition, useCallback, useState } from "react";
 import { Menu } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { FiChevronRight, FiGrid, FiX } from "react-icons/fi";
@@ -19,7 +19,9 @@ const DashboardPopupMenu = ({ cards = [], moduleLabel = "Dashboard" }) => {
   const navigateFromMenu = useCallback(
     (route) => {
       setAnchor(null);
-      navigate(route, { flushSync: true });
+      startTransition(() => {
+        navigate(route);
+      });
     },
     [navigate],
   );
@@ -33,7 +35,7 @@ const DashboardPopupMenu = ({ cards = [], moduleLabel = "Dashboard" }) => {
         open={Boolean(anchor)}
         onClose={() => setAnchor(null)}
         keepMounted
-        transitionDuration={{ enter: 80, exit: 0 }}
+        transitionDuration={{ enter: 100, exit: 120 }}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
         transformOrigin={{ vertical: "top", horizontal: "left" }}
         slotProps={{

@@ -49,6 +49,12 @@ const VISIT_STATUS_TABS = [
   { label: "Checked-Out", value: "check-out" },
 ];
 
+const FINANCE_DAY_PASS_TABS = [
+  { label: "All", value: "all" },
+  { label: "Full Day", value: "full-day" },
+  { label: "Half Day", value: "half-day" },
+];
+
 const ExternalClientDetailSection = ({ title, icon, isEditing, children }) =>
   isEditing ? (
     children
@@ -123,6 +129,7 @@ const ExternalClients = ({
 
   const [selectedVisitor, setSelectedVisitor] = useState([]);
   const [activeVisitStatus, setActiveVisitStatus] = useState("all");
+  const isFinanceDayPass = financeView && filterToDayPass;
   const [isEditing, setIsEditing] = useState(false);
   const [openPaymentModal, setOpenPaymentModal] = useState(false);
   const [paymentVisitor, setPaymentVisitor] = useState(null);
@@ -145,6 +152,10 @@ const ExternalClients = ({
 
   const handleVisitorSearchChange = useCallback((value) => {
     setVisitorSearch(value);
+    setPagination((current) => ({ ...current, page: 1 }));
+  }, []);
+  const handleVisitStatusChange = useCallback((value) => {
+    setActiveVisitStatus(value);
     setPagination((current) => ({ ...current, page: 1 }));
   }, []);
 
@@ -211,13 +222,13 @@ const ExternalClients = ({
     });
   }, []);
 
-  const { data: visitorsData = [], isPending: isVisitorsData } = useQuery({
+  const { data: visitorsResponse = [], isPending: isVisitorsData } = useQuery({
     queryKey: [
       financeView ? "finance-day-pass" : "clients",
       clientFilters.startDate,
       clientFilters.endDate,
       ...(financeView
-        ? [pagination.page, pagination.limit, debouncedVisitorSearch]
+        ? [pagination.page, pagination.limit, debouncedVisitorSearch, isFinanceDayPass ? activeVisitStatus : "all"]
         : []),
     ],
     queryFn: async () => {
@@ -234,6 +245,7 @@ const ExternalClients = ({
               limit: pagination.limit,
               search: debouncedVisitorSearch || undefined,
               searchContext: "finance-day-pass",
+              ...(isFinanceDayPass && { visitStatus: activeVisitStatus }),
             }),
           },
         });
@@ -246,12 +258,17 @@ const ExternalClients = ({
           total: Number(responsePagination.total) || 0,
         }));
 
-        return response.data.data || [];
+        return response.data;
       } catch (error) {
         throw new Error(error.response.data.message);
       }
     },
   });
+  const visitorsData = useMemo(
+    () => financeView ? visitorsResponse?.data || [] : visitorsResponse,
+    [financeView, visitorsResponse],
+  );
+  const financeDayPassSummary = financeView ? visitorsResponse?.summary : null;
   const { data: unitsData = [] } = useQuery({
     queryKey: ["unitsData"],
     queryFn: async () => {
@@ -1163,7 +1180,17 @@ const ExternalClients = ({
 
   return (
     <div className="flex min-w-0 w-full max-w-full flex-col gap-8">
-      {showVisitStatusTabs && (
+      {isFinanceDayPass && (
+        <SummaryCards
+          columns={3}
+          cards={[
+            { label: "Total Clients", value: financeDayPassSummary?.totalClients ?? 0, color: "#1E3D73", icon: GroupsOutlined, iconBackground: "#EAF1FF" },
+            { label: "Full Day Pass", value: financeDayPassSummary?.fullDay ?? 0, color: "#1E3D73", icon: WbSunnyOutlined, iconBackground: "#EAF1FF" },
+            { label: "Half Day Pass", value: financeDayPassSummary?.halfDay ?? 0, color: "#1E3D73", icon: WbSunnyOutlined, iconBackground: "#EAF1FF" },
+          ]}
+        />
+      )}
+      {showVisitStatusTabs && !isFinanceDayPass && (
         <SummaryCards
           columns={6}
           cards={[
@@ -1388,7 +1415,7 @@ const ExternalClients = ({
                   : true,
               )
               .filter((item) => {
-                if (!showVisitStatusTabs || activeVisitStatus === "all") {
+                if (!showVisitStatusTabs || isFinanceDayPass || activeVisitStatus === "all") {
                   return true;
                 }
                 if (activeVisitStatus === "half-day") {
@@ -1410,9 +1437,10 @@ const ExternalClients = ({
           handleClick={handleAddAsset}
           exportData={financeStatusMenu || showVisitStatusTabs || filterToDayPass}
           exportButtonVariant="light"
-          toolbarTabs={showVisitStatusTabs ? VISIT_STATUS_TABS : undefined}
-          activeToolbarTab={showVisitStatusTabs ? activeVisitStatus : undefined}
-          onToolbarTabChange={setActiveVisitStatus}
+          toolbarTabs={isFinanceDayPass ? FINANCE_DAY_PASS_TABS : showVisitStatusTabs ? VISIT_STATUS_TABS : undefined}
+          activeToolbarTab={isFinanceDayPass || showVisitStatusTabs ? activeVisitStatus : undefined}
+          onToolbarTabChange={isFinanceDayPass ? handleVisitStatusChange : setActiveVisitStatus}
+          searchAlignment={isFinanceDayPass ? "left" : undefined}
           serverPagination={financeView}
           pageSizeOptions={PAGE_SIZE_OPTIONS}
           paginationPageSize={pagination.limit}
@@ -1447,9 +1475,9 @@ const ExternalClients = ({
         <div className="flex flex-col gap-4">
           <form id="external-visitor-edit-form" onSubmit={handleSubmit(submit)}>
             {!isVisitorsData ? (
-              <div className="flex flex-col gap-3">
+              <div className={isEditing ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "flex flex-col gap-3"}>
                 <ExternalClientDetailSection title="Client Details" icon={MdOutlinePerson} isEditing={isEditing}>
-                <div className="grid grid-cols-1 gap-4">
+                <div className={isEditing ? "contents" : "grid grid-cols-1 gap-4"}>
                 {/* First Name */}
                 {isEditing ? (
                   <Controller
@@ -1579,7 +1607,7 @@ const ExternalClients = ({
                 </div>
                 </ExternalClientDetailSection>
                 <ExternalClientDetailSection title="Company Details" icon={MdOutlineBusinessCenter} isEditing={isEditing}>
-                <div className="grid grid-cols-1 gap-4">
+                <div className={isEditing ? "contents" : "grid grid-cols-1 gap-4"}>
                 {/* Brand name */}
                 {isEditing ? (
                   <Controller
@@ -1674,7 +1702,7 @@ const ExternalClients = ({
                 </ExternalClientDetailSection>
 
                 <ExternalClientDetailSection title="Others" icon={MdOutlineEventNote} isEditing={isEditing}>
-                <div className="grid grid-cols-1 gap-4">
+                <div className={isEditing ? "contents" : "grid grid-cols-1 gap-4"}>
 
                 {/* date of visit */}
                 {isEditing ? (
@@ -1742,7 +1770,7 @@ const ExternalClients = ({
                           label="Checkin Time"
                           value={field.value ? dayjs(field.value) : null}
                           onChange={field.onChange}
-                          slotProps={{ textField: { size: "small" } }}
+                          slotProps={{ textField: { size: "small", fullWidth: true } }}
                           renderInput={(params) => (
                             <TextField {...params} size="small" fullWidth />
                           )}
@@ -1804,7 +1832,7 @@ const ExternalClients = ({
                           label="Checkout Time"
                           value={field.value ? dayjs(field.value) : null}
                           onChange={field.onChange}
-                          slotProps={{ textField: { size: "small" } }}
+                          slotProps={{ textField: { size: "small", fullWidth: true } }}
                           renderInput={(params) => (
                             <TextField {...params} size="small" fullWidth />
                           )}
@@ -1900,7 +1928,7 @@ const ExternalClients = ({
                     {selectedVisitor.isMeeting ? (
                       <MeetingPaymentDetails revenue={selectedVisitor.meetingPaymentDetails} showFinanceDetails={false} />
                     ) : (
-                      <DayPassPaymentDetails revenue={selectedVisitor.paymentDetails} showFinanceDetails={false} />
+                      <DayPassPaymentDetails revenue={selectedVisitor.paymentDetails} showFinanceDetails={false} showHeading={false} />
                     )}
                   </FormSection>
                 )}

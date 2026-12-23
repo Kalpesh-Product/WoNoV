@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import AgTable from "../../../components/AgTable";
-import PageFrame from "../../../components/Pages/PageFrame";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
@@ -233,13 +232,14 @@ const ExternalClientCompanies = () => {
     return (
         <div className="p-4">
             <div className="w-full">
-                <PageFrame>
-                    {loading ? (
-                        <SalesDashboardPageSkeleton tableTitle={pageTitle} columns={columns} />
-                    ) : (
-                        <AgTable
+                {loading ? (
+                    <SalesDashboardPageSkeleton tableTitle={pageTitle} columns={columns} />
+                ) : (
+                    <AgTable
                             containerClassName="visitor-team-members-table"
                             search={true}
+                            searchAlignment="left"
+                            titleDivider
                             tableTitle={pageTitle}
                             titleRightContent={!isOpenDeskView ? (
                                 <div className="flex flex-wrap items-center justify-end gap-2">
@@ -257,15 +257,13 @@ const ExternalClientCompanies = () => {
                             data={visibleTableData}
                             columns={columns}
                             exportData
-                            exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+                            exportButtonVariant="light"
                             toolbarTabs={visibleFilterTabs}
                             activeToolbarTab={activeClientFilter}
                             onToolbarTabChange={setActiveClientFilter}
                             rowHeight={46}
-                            hideHeaderDivider
                         />
-                    )}
-                </PageFrame>
+                )}
             </div>
         </div>
     );

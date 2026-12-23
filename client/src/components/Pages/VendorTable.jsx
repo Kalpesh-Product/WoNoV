@@ -192,6 +192,10 @@ const VendorTable = () => {
   const hasDashboardDataTabs = /\/app\/dashboard\/[^/]+\/data\/vendor(?:\/|$)/.test(
     location.pathname,
   );
+  const isSalesVendorDataPage =
+    /^\/app\/dashboard\/sales-dashboard\/[^/]+\/data\/?$/i.test(
+      location.pathname,
+    );
 
   return (
     // <div>
@@ -205,7 +209,9 @@ const VendorTable = () => {
     //       buttonTitle={"Add Vendor"}
     //       handleClick={() => navigate("vendor-onboard")}
     //     />
-      <div className={`${hasDashboardDataTabs ? "" : "-mt-4"} flex flex-col gap-8`}>
+      <div
+        className={`${hasDashboardDataTabs || isSalesVendorDataPage ? "" : "-mt-4"} flex flex-col gap-8`}
+      >
       <div className="min-w-0 w-full max-w-full">
           <YearWiseTable
             containerClassName="meeting-reports-table book-meetings-table vendor-list-table"

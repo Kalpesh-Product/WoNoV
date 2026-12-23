@@ -171,11 +171,12 @@ const ExternalCompanyMeetings = () => {
         columns={columns}
         loading={isOpenDeskView ? isVisitorsLoading : isLoading}
         search={true}
+        searchAlignment="left"
+        titleDivider
         showDateControls
         exportData
-        exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+        exportButtonVariant="light"
         rowHeight={46}
-        hideHeaderDivider
       />
     </>
   );

@@ -1,8 +1,10 @@
 import { useFinanceNavigate as useNavigate } from "../financeDashboard1";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import AgTable from "../../../../components/AgTable";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
 import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../../components/Forms/FormLayout";
 import { Controller, useForm } from "react-hook-form";
 import { Box, IconButton, Skeleton, TextField } from "@mui/material";
 import PrimaryButton from "../../../../components/PrimaryButton";
@@ -17,42 +19,42 @@ import { IoCloseCircleOutline } from "react-icons/io5";
 
 import { useDispatch } from "react-redux";
 import { setVoucherDetails } from "../../../../redux/slices/financeSlice";
-import PageFrame from "../../../../components/Pages/PageFrame";
+import WidgetSection from "../../../../components/WidgetSection";
+import SummaryCards from "../../../../components/SummaryCards";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { MdOutlineDescription, MdOutlineRemoveRedEye, MdOutlinePendingActions } from "react-icons/md";
 import StatusChip from "../../../../components/StatusChip";
 const PendingApprovals = () => {
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState("");
+  const ModalComponent = ["view", "reject"].includes(modalType) ? CommonManageModal : MuiModal;
   const [selectedBudget, setSelectedBudget] = useState([]);
+  const [selectedMonthCount, setSelectedMonthCount] = useState(0);
+  const handleDateFilterChange = useCallback(({ filteredData }) => {
+    setSelectedMonthCount(filteredData.length);
+  }, []);
   const axios = useAxiosPrivate();
   const dispatch = useDispatch();
   const cellClasses = "border border-black p-2 text-xs align-top";
   const tableClasses = "w-full border border-black border-collapse mb-5";
-  const { data: pendingApprovals = [], isPending: isPendingLoading } = useQuery(
+  const { data: pendingApprovals = [], isPending: isPendingLoading, isError, error } = useQuery(
     {
       queryKey: ["pendingApprovals"],
       queryFn: async () => {
-        try {
-          const response = await axios.get(`/api/budget/pending-approvals`);
-          const budgets = response.data.allBudgets;
-          //return Array.isArray(budgets) ? budgets : [];
-          return Array.isArray(budgets)
-            ? budgets.filter((budget) => {
-                const expenseType = String(budget.expanseType || "")
-                  .trim()
-                  .toLowerCase();
-                return (
-                  expenseType.includes("reimbursement") ||
-                  expenseType.includes("voucher")
-                );
-              })
-            : [];
-        } catch (error) {
-          console.error("Error fetching budget:", error);
-          return [];
-        }
+        const response = await axios.get(`/api/budget/pending-approvals`);
+        const budgets = response.data.allBudgets;
+        return Array.isArray(budgets)
+          ? budgets.filter((budget) => {
+              const expenseType = String(budget.expanseType || "")
+                .trim()
+                .toLowerCase();
+              return (
+                expenseType.includes("reimbursement") ||
+                expenseType.includes("voucher")
+              );
+            })
+          : [];
       },
     },
   );
@@ -68,7 +70,6 @@ const PendingApprovals = () => {
   });
   const onSubmit = (data) => {
     rejectRequest(data);
-    setModalOpen(false);
   };
   const { mutate: rejectRequest, isPending: isRejectPending } = useMutation({
     mutationKey: ["rejectRequest"],
@@ -81,8 +82,16 @@ const PendingApprovals = () => {
     },
     onSuccess: (data) => {
       toast.success(data.message || "REQUEST REJECTED");
+      queryClient.setQueryData(["pendingApprovals"], (current) =>
+        Array.isArray(current)
+          ? current.filter((budget) => budget._id !== selectedBudget._id)
+          : current,
+      );
       queryClient.invalidateQueries({ queryKey: ["pendingApprovals"] });
+      queryClient.invalidateQueries({ queryKey: ["allBudgets"] });
+      queryClient.invalidateQueries({ queryKey: ["rejectedVouchers"] });
       reset();
+      setModalOpen(false);
     },
     onError: (error) => {
       toast.error(error.message || "FAILED TO REJECT REQUEST");
@@ -106,10 +115,6 @@ const PendingApprovals = () => {
   //     toast.error(error.message);
   //   },
   // });
-
-  useEffect(() => {
-    console.log("selected budget : ", selectedBudget);
-  }, [selectedBudget]);
 
   const kraColumn = [
     { field: "srno", headerName: "Sr No", width: 100 },
@@ -172,13 +177,47 @@ const PendingApprovals = () => {
   ];
 
   return (
-    <div>
-      <PageFrame>
+    <div className="flex flex-col gap-8">
+      <SummaryCards
+        columns={2}
+        cards={[
+          {
+            id: "total-pending-vouchers",
+            label: "Total Pending Voucher",
+            value: pendingApprovals.length,
+            subtitle: "All pending vouchers",
+            icon: MdOutlineDescription,
+            color: "#1E3D73",
+            iconBackground: "#eaf0ff",
+          },
+          {
+            id: "pending-vouchers-month",
+            label: "Pending Voucher",
+            value: selectedMonthCount,
+            subtitle: "Selected month",
+            icon: MdOutlinePendingActions,
+            color: "#1E3D73",
+            iconBackground: "#eaf0ff",
+          },
+        ]}
+      />
+      <WidgetSection
+        title="Pending Approvals Voucher"
+        titleClassName="!text-title"
+        className="standard-widget-table standard-widget-table--center-dates"
+        border
+        flushBody
+      >
+        {isError && (
+          <div className="p-4 text-red-600" role="alert">
+            {error?.response?.data?.message || "Pending vouchers could not be loaded."}
+          </div>
+        )}
         <YearWiseTable
           loading={isPendingLoading}
-          dateColumn={"date"}
+          dateColumn="reimbursementDateRaw"
+          onDateFilterChange={handleDateFilterChange}
           search={true}
-          tableTitle={"Pending Approvals Voucher"}
           data={pendingApprovals.map((item, index) => {
             return {
               ...item,
@@ -188,23 +227,43 @@ const PendingApprovals = () => {
               unitName: item.unit?.unitName || "-",
               unitNo: item.unit?.unitNo || "-",
               buildingName: item.unit?.building?.buildingName || "-",
+              reimbursementDateRaw: item.reimbursementDate || item.dueDate || item.createdAt,
               reimbursementDate: humanDate(item.reimbursementDate),
               projectedAmount: inrFormat(item.projectedAmount),
             };
           })}
           columns={kraColumn}
+          exportData
+          exportFileName="Pending Approvals Voucher"
+          exportButtonVariant="light"
+          standardTableStyle
+          compactToolbar
+          searchAlignment="left"
+          rowHeight={46}
         />
-      </PageFrame>
+      </WidgetSection>
       <div>
-        <MuiModal
+        <ModalComponent
           open={modalOpen}
           onClose={() => setModalOpen(false)}
-          title={"Invoice Details"}
+          title={modalType === "reject" ? "Reject Voucher" : "Invoice Details"}
+          mode={modalType === "reject" ? "edit" : "view"}
+          headerIcon={modalType === "reject" ? MdOutlinePendingActions : MdOutlineDescription}
+          viewWidthClass="w-[min(94vw,620px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
+          editWidthClass="w-[min(94vw,620px)]"
+          editMaxWidth={620}
+          formId="reject-voucher-form"
+          formSectionTitle="Reject Reason"
+          submitLabel="Reject Voucher"
+          submitDisabled={isRejectPending}
+          submitLoading={isRejectPending}
         >
           {modalType === "reject" && (
             <form
+              id="reject-voucher-form"
               onSubmit={reasonSubmit(onSubmit)}
-              className="flex flex-col gap-4"
+              className="w-full"
             >
               <Controller
                 name="reason"
@@ -223,15 +282,17 @@ const PendingApprovals = () => {
                   />
                 )}
               />
-              <PrimaryButton title={"Submit"} type={"submit"} />
             </form>
           )}
 
           {modalType === "view" && selectedBudget && (
-            <div className="flex flex-col gap-4">
-              <span className="text-subtitle font-pmedium text-primary my-0.5 uppercase">
-                Pending Approval Voucher
-              </span>
+            <FormSection
+              title="Pending Approval Voucher"
+              icon={MdOutlineDescription}
+              fullWidth
+              bodyClassName="!block !p-4"
+            >
+              <div className="flex flex-col gap-2">
               {/* <DetalisFormatted title="Sr No" detail={selectedBudget.srNo} /> */}
               <DetalisFormatted title="Sr No" detail={selectedBudget.srNo} />
               <DetalisFormatted
@@ -380,7 +441,8 @@ const PendingApprovals = () => {
                 title="Due Date"
                 detail={humanDate(selectedBudget.dueDate)}
               />
-            </div>
+              </div>
+            </FormSection>
           )}
           {modalType === "review" && (
             <Box className="absolute top-1/2 left-1/2 bg-white p-4 rounded shadow max-h-screen overflow-y-auto w-[53%] -translate-x-1/2 -translate-y-1/2">
@@ -571,7 +633,7 @@ const PendingApprovals = () => {
               </div>
             </Box>
           )}
-        </MuiModal>
+        </ModalComponent>
       </div>
     </div>
   );

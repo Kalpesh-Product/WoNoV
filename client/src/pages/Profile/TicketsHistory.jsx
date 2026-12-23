@@ -1,21 +1,32 @@
 import React, { useState } from "react";
-import AgTable from "../../components/AgTable";
-import { Chip } from "@mui/material";
+import { Chip, MenuItem, TextField } from "@mui/material";
 import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import { useQuery } from "@tanstack/react-query";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { FaTicketAlt } from "react-icons/fa";
 import DetalisFormatted from "../../components/DetalisFormatted";
-import MuiModal from "../../components/MuiModal";
+import CommonManageModal from "../../components/Forms/CommonManageModal";
 import TicketAttachments from "../../components/TicketAttachments";
-import PageFrame from "../../components/Pages/PageFrame";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
 import humanTime from "../../utils/humanTime";
 import formatDateTime from "../../utils/formatDateTime";
 
+const TICKET_FILTERS = [
+  { label: "All", value: "all" },
+  { label: "Open", value: "open" },
+  { label: "In-Progress", value: "in-progress" },
+  { label: "Closed", value: "closed" },
+  { label: "Rejected", value: "rejected" },
+  { label: "Accepted Tickets", value: "accepted" },
+  { label: "Assigned Tickets", value: "assigned" },
+  { label: "Escalated Tickets", value: "escalated" },
+];
+
 const TicketsHistory = ({ pageTitle }) => {
   const axios = useAxiosPrivate();
   const [openModal, setOpenModal] = useState(false);
-  const [viewTicketDetails, setViewTicketDetails] = useState({});
+  const [viewTicketDetails, setViewTicketDetails] = useState(null);
+  const [ticketFilter, setTicketFilter] = useState("all");
   const { data: tickets, isPending: ticketsLoading } = useQuery({
     queryKey: ["my-tickets"],
     queryFn: async function () {
@@ -27,8 +38,27 @@ const TicketsHistory = ({ pageTitle }) => {
     setViewTicketDetails(ticket);
     setOpenModal(true);
   };
+  const matchesTicketFilter = (ticket) => {
+    switch (ticketFilter) {
+      case "open": return ticket.status === "Open";
+      case "in-progress": return ticket.status === "In Progress";
+      case "closed": return ticket.status === "Closed";
+      case "rejected": return ticket.status === "Rejected";
+      case "accepted": return Boolean(ticket.acceptedBy);
+      case "assigned": return Boolean(ticket.assignedTo?.length || ticket.assignees?.length);
+      case "escalated": return ticket.status === "Escalated";
+      default: return true;
+    }
+  };
   const recievedTicketsColumns = [
-    { field: "srNo", headerName: "Sr No", width: 80, sort: "desc" },
+    {
+      field: "srNo",
+      headerName: "Sr No",
+      width: 90,
+      sortable: false,
+      valueGetter: (params) =>
+        Number.isInteger(params.node?.rowIndex) ? params.node.rowIndex + 1 : "",
+    },
     { field: "raisedBy", headerName: "Raised By", width: 150 },
     { field: "raisedTo", headerName: "To Department", width: 150 },
     { field: "ticketTitle", headerName: "Ticket Title", width: 250 },
@@ -66,6 +96,8 @@ const TicketsHistory = ({ pageTitle }) => {
       field: "status",
       headerName: "Status",
       width: 140,
+      pinned: "right",
+      lockPinned: true,
       cellRenderer: (params) => {
         const statusColorMap = {
           Pending: { backgroundColor: "#FFECC5", color: "#CC8400" },
@@ -95,33 +127,50 @@ const TicketsHistory = ({ pageTitle }) => {
       field: "actions",
       headerName: "Actions",
       width: 100,
+      pinned: "right",
+      lockPinned: true,
       cellRenderer: (params) => (
-        <div className="p-2 mb-2 flex gap-2">
-          <span
-            className="text-subtitle cursor-pointer"
-            onClick={() => handleViewTicketDetails(params.data)}
-          >
-            <MdOutlineRemoveRedEye />
-          </span>
-        </div>
+        <button
+          type="button"
+          aria-label="View ticket details"
+          className="p-2 text-subtitle cursor-pointer"
+          onClick={() => handleViewTicketDetails(params.data)}
+        >
+          <MdOutlineRemoveRedEye />
+        </button>
       ),
     },
   ];
   return (
     <>
-      <PageFrame>
-        <div className="flex items-center justify-between pb-4">
-          <span className="text-title font-pmedium text-primary uppercase">
-            My Ticket History
-          </span>
-        </div>
-        <div className=" w-full">
-          <YearWiseTable
+      <YearWiseTable
+              containerClassName="meeting-reports-table book-meetings-table"
+              tableTitle="My Ticket History"
+              titleDivider
               loading={ticketsLoading}
               dateColumn={"date"}
               key={tickets?.length}
               search
-              data={tickets?.map((ticket, index) => ({
+              searchAlignment="left"
+              toolbarActions={
+                <TextField
+                  select
+                  size="small"
+                  label="Select Filter"
+                  value={ticketFilter}
+                  onChange={(event) => setTicketFilter(event.target.value)}
+                  sx={{ minWidth: 205, backgroundColor: "#fff" }}
+                >
+                  {TICKET_FILTERS.map((filter) => (
+                    <MenuItem key={filter.value} value={filter.value}>
+                      {filter.label}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              }
+              exportData
+              exportButtonVariant="light"
+              data={tickets?.filter(matchesTicketFilter).map((ticket, index) => ({
                 sourceTicket: ticket,
                 srNo: index + 1,
                 raisedBy: ticket.raisedBy.firstName,
@@ -145,15 +194,20 @@ const TicketsHistory = ({ pageTitle }) => {
               columns={recievedTicketsColumns}
               paginationPageSize={10}
             />
-        </div>
-      </PageFrame>
 
-      <MuiModal
-        open={openModal && viewTicketDetails}
+      <CommonManageModal
+        open={openModal && Boolean(viewTicketDetails)}
         onClose={() => setOpenModal(false)}
-        title={"Ticket Details"}
+        title="Ticket Details"
+        mode="view"
+        headerIcon={FaTicketAlt}
+        sectionIcon={FaTicketAlt}
+        viewSectionTitle="Ticket Information"
+        viewWidthClass="w-[min(94vw,680px)]"
+        viewHeightClass="h-auto"
+        viewContentClassName="ticket-view-modal-content"
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4">
+        {viewTicketDetails && <div className="grid grid-cols-1 gap-4">
           <DetalisFormatted
             title="Raised By"
             detail={viewTicketDetails?.raisedBy || "Unknown"}
@@ -185,7 +239,7 @@ const TicketsHistory = ({ pageTitle }) => {
           />
           <DetalisFormatted
             title="Accepted at"
-            detail={viewTicketDetails.acceptedAt ?humanTime(viewTicketDetails?.acceptedAt) : "N/A"}
+            detail={viewTicketDetails.acceptedAt ? humanTime(viewTicketDetails.acceptedAt) : "N/A"}
           />
           <DetalisFormatted
             title="Closed by"
@@ -209,18 +263,12 @@ const TicketsHistory = ({ pageTitle }) => {
               detail={viewTicketDetails.sourceTicket.closingCategories.join(", ")}
             />
           )}
-          <TicketAttachments attachments={viewTicketDetails?.sourceTicket?.attachments} />
-          {viewTicketDetails.image && (
-            <div className="lg:col-span-1">
-              <img
-                src={viewTicketDetails.image}
-                alt="Ticket Attachment"
-                className="max-w-full max-h-96 rounded border"
-              />
-            </div>
-          )}
-        </div>
-      </MuiModal>
+          <TicketAttachments
+            attachments={viewTicketDetails.sourceTicket?.attachments}
+            legacyImage={viewTicketDetails.image}
+          />
+        </div>}
+      </CommonManageModal>
     </>
   );
 };

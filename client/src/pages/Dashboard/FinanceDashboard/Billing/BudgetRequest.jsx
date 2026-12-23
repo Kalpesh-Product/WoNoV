@@ -1,7 +1,9 @@
 import TabLayout from "../../../../components/Tabs/TabLayout";
 import { PERMISSIONS } from "../../../../constants/permissions";
+import { useLocation } from "react-router-dom";
 
 const BudgetRequest = () => {
+  const isReviewRequest = useLocation().pathname.includes("review-request");
   const tabs = [
     {
       label: "Pending Approvals Budget",
@@ -34,6 +36,7 @@ const BudgetRequest = () => {
       defaultTabPath="department-invoice-budget"
       tabs={tabs}
       hideTabsCondition={(pathname) => pathname.includes("review-request")}
+      contentClassName={isReviewRequest ? "py-0" : "pt-8 pb-4"}
     />
   );
 };

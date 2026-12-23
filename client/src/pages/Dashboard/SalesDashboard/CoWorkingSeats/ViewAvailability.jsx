@@ -1,10 +1,12 @@
 import React, { useState } from "react";
-import { Tabs, Tab, Skeleton } from "@mui/material";
+import { Skeleton } from "@mui/material";
+import TabLayout from "../../../../components/Tabs/TabLayout";
 import TableLoadingSkeleton from "../../../../components/Tables/TableLoadingSkeleton";
 import AgTable from "../../../../components/AgTable";
 import occupied from "../../../../assets/biznest/occupancy/occupied-701.jpeg";
 import cleared from "../../../../assets/biznest/occupancy/clear-701.png";
 import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
 import { MdOutlineRemoveRedEye, MdUploadFile } from "react-icons/md";
 import ViewDetailsModal from "../../../../components/ViewDetailsModal";
 import dayjs from "dayjs";
@@ -34,8 +36,8 @@ const ViewAvailability = () => {
   const [clearedImageOpen, setClearedImageOpen] = useState(false);
   const [tabIndex, setTabIndex] = useState(0);
   const currentMonthLabel = dayjs().format("MMM-YYYY");
-  const handleTabChange = (event, newValue) => {
-    setTabIndex(newValue);
+  const handleTabChange = (newIndex) => {
+    setTabIndex(newIndex);
   };
   const location = useLocation();
   const { location: encodedBuilding, unit: encodedUnitNo } = useParams();
@@ -204,34 +206,19 @@ const ViewAvailability = () => {
 
   return (
     <div className="p-4 flex flex-col gap-8">
-      <div className="border-[1px] border-borderGray rounded-xl">
-        <Tabs
-          value={tabIndex}
-          onChange={handleTabChange}
-          variant="fullWidth"
-          TabIndicatorProps={{ style: { display: "none" } }}
-          sx={{
-            backgroundColor: "white",
-            borderRadius: 3,
-            "& .MuiTab-root": {
-              textTransform: "none",
-              fontWeight: "medium",
-              padding: "12px 15px",
-              minWidth: "20%",
-              borderRight: "0.1px solid #d1d5db",
-            },
-          }}
-        >
-          <Tab label="Occupied" />
-          <Tab label="Clear" />
-        </Tabs>
-      </div>
+      <TabLayout
+        activeTabIndex={tabIndex}
+        onTabChange={handleTabChange}
+        tabs={[{ label: "Occupied" }, { label: "Clear" }]}
+        containerClassName="p-0"
+        contentClassName="hidden"
+      />
 
       {tabIndex === 0 && (
-        <div className="py-4 text-center">
+        <div className="rounded-2xl border border-[#e3e9f1] bg-white p-4 text-center shadow-[0_6px_20px_rgba(15,23,42,0.06)]">
           <div
             onClick={() => setImageOpen(true)}
-            className="h-[32rem] w-full cursor-pointer p-4 border border-borderGray rounded-lg"
+            className="h-[32rem] w-full cursor-pointer rounded-xl p-2"
           >
             <img
               src={unitDetails?.occupiedImage?.url || occupiedImage}
@@ -243,10 +230,10 @@ const ViewAvailability = () => {
       )}
 
       {tabIndex === 1 && (
-        <div className="py-4 text-center">
+        <div className="rounded-2xl border border-[#e3e9f1] bg-white p-4 text-center shadow-[0_6px_20px_rgba(15,23,42,0.06)]">
           <div
             onClick={() => setClearedImageOpen(true)}
-            className="h-[32rem] w-full cursor-pointer p-4 border border-borderGray rounded-lg"
+            className="h-[32rem] w-full cursor-pointer rounded-xl p-2"
           >
             <img
               src={unitDetails?.clearImage?.url || clearedImagePreview}
@@ -287,28 +274,34 @@ const ViewAvailability = () => {
         />
       </WidgetSection>
 
-      <WidgetSection
-        title={`Occupancy details of ${building} - ${unitNo}`}
-        border
-        TitleAmount={`TOTAL OCCUPIED : ${totalOccupied}`}
-      >
-        <AgTable
-          tableHeight={300}
-          hideFilter={false}
-          columns={[
-            { field: "id", headerName: "Sr. No", width: 100 },
-            { field: "client", headerName: "Client Name", flex: 1 },
-            { field: "occupiedDesks", headerName: "Occupied Desks" },
-            {
-              field: "occupancyPercent",
-              headerName: "Occupied %",
-              cellRenderer: (params) => `${params.value} %`,
-            },
-          ]}
-          data={tableData}
-          exportData
-        />
-      </WidgetSection>
+      <AgTable
+        tableTitle={`Occupancy details of ${building} - ${unitNo}`}
+        titleDivider
+        titleRightContent={
+          <span className="inline-flex items-center rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
+            TOTAL OCCUPIED : {totalOccupied}
+          </span>
+        }
+        search
+        searchAlignment="left"
+        tableHeight={300}
+        hideFilter={false}
+        columns={[
+          { field: "id", headerName: "Sr. No", flex: 1, minWidth: 90 },
+          { field: "client", headerName: "Client Name", flex: 1, minWidth: 160 },
+          { field: "occupiedDesks", headerName: "Occupied Desks", flex: 1, minWidth: 130 },
+          {
+            field: "occupancyPercent",
+            headerName: "Occupied %",
+            flex: 1,
+            minWidth: 120,
+            cellRenderer: (params) => `${params.value} %`,
+          },
+        ]}
+        data={tableData}
+        exportData
+        exportButtonVariant="light"
+      />
 
       <MuiModal
         open={openModal}
@@ -354,56 +347,88 @@ const ViewAvailability = () => {
         />
       )}
 
-      <MuiModal
+      <CommonManageModal
         open={imageOpen}
-         onClose={() => {
+        mode="edit"
+        onClose={() => {
           setImageOpen(false);
           setPendingImagePreview("");
           setPendingImagePreviewFile(null);
         }}
-        title="Upload occupied space"
+        title="Upload Occupied Space"
+        headerIcon={MdUploadFile}
+        sectionIcon={MdUploadFile}
+        formSectionTitle="Upload New Image"
+        formId="upload-occupied-image-form"
+        onReset={() => {
+          setPendingImagePreview("");
+          setPendingImagePreviewFile(null);
+        }}
+        submitLabel="Upload"
+        submitIcon={MdUploadFile}
+        submitDisabled={!pendingImagePreviewFile || isUploadingImage}
+        submitLoading={isUploadingImage}
+        editWidthClass="w-[min(94vw,560px)]"
+        editMaxWidth={560}
       >
-        <div className="flex flex-col items-center justify-center gap-4 p-6">
-                   <span className="text-subtitle font-psemibold">Upload New Image</span>
-          <label className="cursor-pointer flex flex-col items-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded-lg hover:bg-gray-100">
-            <MdUploadFile className="text-4xl text-gray-500" />
-            <span className="text-gray-500">Click to upload</span>
+        <form
+          id="upload-occupied-image-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleOccupiedUpload();
+          }}
+          className="flex flex-col items-center justify-center gap-4"
+        >
+          <label className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-[#cbd5e1] bg-[#f8fafc] p-6 transition-colors hover:border-[#0A2472] hover:bg-[#eff6ff]">
+            <MdUploadFile className="text-4xl text-[#0A2472]" />
+            <span className="text-sm text-slate-500">Click to upload</span>
             <input type="file" className="hidden" onChange={handleFileChange} />
           </label>
-           {pendingImagePreview && (
-            <>
-              <img
-                src={pendingImagePreview}
-                alt="Occupied Preview"
-                className="w-full max-h-[28rem] object-contain"
-              />
-              <button
-                type="button"
-                className="w-full bg-primary text-white py-2 rounded-lg text-lg font-medium"
-                onClick={handleOccupiedUpload}
-                disabled={isUploadingImage}
-              >
-                {isUploadingImage ? "Uploading..." : "Upload"}
-              </button>
-            </>
+          {pendingImagePreview && (
+            <img
+              src={pendingImagePreview}
+              alt="Occupied Preview"
+              className="max-h-[28rem] w-full rounded-xl border border-[#e3e9f1] object-contain"
+            />
           )}
-        </div>
-      </MuiModal>
+        </form>
+      </CommonManageModal>
 
-      <MuiModal
+      <CommonManageModal
         open={clearedImageOpen}
+        mode="edit"
         onClose={() => {
           setClearedImageOpen(false);
           setPendingClearedImagePreview("");
           setPendingClearedImagePreviewFile(null);
         }}
-        title="Upload clear space"
+        title="Upload Clear Space"
+        headerIcon={MdUploadFile}
+        sectionIcon={MdUploadFile}
+        formSectionTitle="Upload New Image"
+        formId="upload-clear-image-form"
+        onReset={() => {
+          setPendingClearedImagePreview("");
+          setPendingClearedImagePreviewFile(null);
+        }}
+        submitLabel="Upload"
+        submitIcon={MdUploadFile}
+        submitDisabled={!pendingClearedImagePreviewFile || isUploadingImage}
+        submitLoading={isUploadingImage}
+        editWidthClass="w-[min(94vw,560px)]"
+        editMaxWidth={560}
       >
-        <div className="flex flex-col items-center justify-center gap-4 p-6">
-          <span className="text-subtitle font-psemibold">Upload New Image</span>
-          <label className="cursor-pointer flex flex-col items-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded-lg hover:bg-gray-100">
-            <MdUploadFile className="text-4xl text-gray-500" />
-            <span className="text-gray-500">Click to upload</span>
+        <form
+          id="upload-clear-image-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleClearUpload();
+          }}
+          className="flex flex-col items-center justify-center gap-4"
+        >
+          <label className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-[#cbd5e1] bg-[#f8fafc] p-6 transition-colors hover:border-[#0A2472] hover:bg-[#eff6ff]">
+            <MdUploadFile className="text-4xl text-[#0A2472]" />
+            <span className="text-sm text-slate-500">Click to upload</span>
             <input
               type="file"
               className="hidden"
@@ -411,24 +436,14 @@ const ViewAvailability = () => {
             />
           </label>
           {pendingClearedImagePreview && (
-            <>
-              <img
-                src={pendingClearedImagePreview}
-                alt="Clear Preview"
-                className="w-full max-h-[28rem] object-contain"
-              />
-              <button
-                type="button"
-                className="w-full bg-primary text-white py-2 rounded-lg text-lg font-medium"
-                onClick={handleClearUpload}
-                disabled={isUploadingImage}
-              >
-                {isUploadingImage ? "Uploading..." : "Upload"}
-              </button>
-            </>
+            <img
+              src={pendingClearedImagePreview}
+              alt="Clear Preview"
+              className="max-h-[28rem] w-full rounded-xl border border-[#e3e9f1] object-contain"
+            />
           )}
-        </div>
-      </MuiModal>
+        </form>
+      </CommonManageModal>
     </div>
   );
 };

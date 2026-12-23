@@ -1,11 +1,9 @@
-import React, { useMemo } from "react";
-import PageFrame from "../../../components/Pages/PageFrame";
-import AgTable from "../../../components/AgTable";
+import React, { useMemo, useState } from "react";
 import humanDate from "../../../utils/humanDateForamt";
 import humanTime from "../../../utils/humanTime";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
-import { Avatar, AvatarGroup, Chip } from "@mui/material";
+import { Avatar, AvatarGroup, Chip, MenuItem, TextField } from "@mui/material";
 import YearWiseTable from "../../../components/Tables/YearWiseTable";
 
 const statusColors = {
@@ -48,6 +46,7 @@ const getAvatarName = (participant) => {
 
 const InternalMeetingsDashboard = () => {
     const axios = useAxiosPrivate();
+    const [statusFilter, setStatusFilter] = useState("All");
 
     const { data: meetings = [], isPending: meetingsPending } = useQuery({
     queryKey: ["all-meetings"],
@@ -71,33 +70,46 @@ const InternalMeetingsDashboard = () => {
     });
 
     const columns = [
-        { field: "srNo", headerName: "Sr No", width: 90, sort: "desc" },
-        { field: "client", headerName: "Company", flex: 1 },
-        { field: "bookedBy", headerName: "Booked By", flex: 1 },
-        { field: "building", headerName: "Building", flex: 1 },
-        { field: "roomName", headerName: "Room Name", flex: 1 },
-        { field: "date", headerName: "Date", flex: 1 },
+        {
+            field: "srNo",
+            headerName: "Sr No",
+            width: 115,
+            minWidth: 115,
+            valueGetter: (params) => (params.node?.rowIndex ?? 0) + 1,
+            sortable: false,
+        },
+        { field: "client", headerName: "Company", width: 220, minWidth: 220, wrapText: true, autoHeight: true },
+        { field: "bookedBy", headerName: "Booked By", width: 190, minWidth: 190, wrapText: true, autoHeight: true },
+        { field: "building", headerName: "Building", width: 180, minWidth: 180, wrapText: true, autoHeight: true },
+        { field: "roomName", headerName: "Room Name", width: 180, minWidth: 180, wrapText: true, autoHeight: true },
+        { field: "date", headerName: "Date", width: 140, minWidth: 140 },
         {
             field: "startTime",
             headerName: "Start Time",
-            flex: 1,
+            width: 140,
+            minWidth: 140,
             cellRenderer: (params) => humanTime(params.value),
         },
         {
             field: "endTime",
             headerName: "End Time",
-            flex: 1,
+            width: 140,
+            minWidth: 140,
             cellRenderer: (params) => humanTime(params.value),
         },
         {
             field: "meetingCreditBalance",
             headerName: "Credit Balance",
-            flex: 1,
+            width: 165,
+            minWidth: 165,
         },
         {
             field: "meetingStatus",
             headerName: "Meeting Status",
-            flex: 1,
+            width: 175,
+            minWidth: 175,
+            pinned: "right",
+            lockPinned: true,
             cellRenderer: (params) => (
                 <Chip
                     label={params.value || ""}
@@ -112,7 +124,8 @@ const InternalMeetingsDashboard = () => {
         {
             field: "participants",
             headerName: "Participants",
-            flex: 1,
+            width: 170,
+            minWidth: 170,
             cellRenderer: (params) => {
                 // const participants = Array.isArray(params.data?.participants)
                 //     ? params.data.participants
@@ -162,7 +175,7 @@ const InternalMeetingsDashboard = () => {
             return {
                 ...meeting,
                 srNo: index + 1,
-                client: meeting?.client || "",
+                client: rawClientName,
                 date: meeting?.date || null,
                 bookedBy: meeting?.bookedBy
                     ? `${meeting.bookedBy.firstName || ""} ${meeting.bookedBy.lastName || ""}`.trim()
@@ -189,18 +202,46 @@ const InternalMeetingsDashboard = () => {
         });
     }, [coWorkingClients, meetings]);
 
+    const filteredTableData = useMemo(
+        () => statusFilter === "All"
+            ? tableData
+            : tableData.filter((meeting) => meeting.meetingStatus === statusFilter),
+        [statusFilter, tableData]
+    );
+
+    const statusFilterControl = (
+        <TextField
+            select
+            size="small"
+            label="Select Filter"
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            sx={{ minWidth: 190 }}
+        >
+            <MenuItem value="All">All</MenuItem>
+            <MenuItem value="Upcoming">Upcoming</MenuItem>
+            <MenuItem value="Ongoing">Ongoing</MenuItem>
+            <MenuItem value="Completed">Completed</MenuItem>
+            <MenuItem value="Cancelled">Cancel</MenuItem>
+        </TextField>
+    );
+
     return (
-        <PageFrame>
+        <div className="p-4">
             <YearWiseTable
                 tableTitle="Internal Meetings"
                 loading={meetingsPending || clientsPending}
-                data={tableData}
+                data={filteredTableData}
                 columns={columns}
                 search={true}
+                searchAlignment="left"
+                toolbarActions={statusFilterControl}
                 exportData
+                exportButtonVariant="light"
                 dateColumn="date"
+                titleDivider
             />
-        </PageFrame>
+        </div>
     );
 };
 

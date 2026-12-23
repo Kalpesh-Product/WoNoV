@@ -165,6 +165,9 @@ const BudgetPage = () => {
       unitId: "",
       // projectedAmount: null,
       actualAmount: null,
+      gstRate: "",
+      invoiceAmount: 0,
+      addOns: [],
       dueDate: "",
       typeOfBudget: "Direct Budget",
     },
@@ -276,7 +279,7 @@ const BudgetPage = () => {
       const buildingName = unit.building?.buildingName || "";
       const unitNo = String(unit.unitNo || "").trim();
       if (isFinanceDtc) {
-        return isDempoBuilding(buildingName) && ["002", "004"].includes(unitNo);
+        return isDempoBuilding(buildingName) && ["002", "004", "703", "706"].includes(unitNo);
       }
       // STC: keep both Sunteck and Dempo; Dempo only 503 & 706; Sunteck unchanged
       if (isDempoBuilding(buildingName)) {
@@ -401,6 +404,10 @@ const BudgetPage = () => {
       projectedAmount: normalizeAmount(item?.projectedAmount),
       actualAmount: normalizeAmount(item?.actualAmount),
       actualAmountRaw: item?.actualAmount ?? "",
+      gstRate: item?.gstRate ?? "",
+      gstAmount: item?.gstAmount ?? 0,
+      invoiceAmount: item?.invoiceAmount ?? 0,
+      addOns: item?.addOns || [],
       financeAmountRaw: Number(item?.financeAmount || 0),
       financeAmountHistory: item?.financeAmountHistory || [],
       financeAmountDate: item?.financeAmountDate || null,
@@ -832,10 +839,10 @@ const BudgetPage = () => {
       markers: {
         fillColors: [
           // Actual marker
-          hiddenBudgetSeries.actual ? "#E1F5EF" : "#54C4A7",
+          hiddenBudgetSeries.actual ? "#E1F5EF" : "#9DD9B8",
 
           // Projected marker
-          hiddenBudgetSeries.projected ? "#E2E2E2" : "#C4C4C4",
+          hiddenBudgetSeries.projected ? "#E2E2E2" : "#8C8C8C",
         ],
       },
     },
@@ -945,7 +952,7 @@ const BudgetPage = () => {
   // BUDGET NEW END
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex w-full min-w-0 max-w-full flex-col gap-8">
       <SummaryCards cards={budgetSummaryCards} columns={3} className="mt-6" />
       {isHrLoading ? (
         <WidgetSection border title={`BIZ Nest ${department?.name?.toUpperCase()} DEPARTMENT EXPENSE`}>
@@ -1012,7 +1019,7 @@ const BudgetPage = () => {
         tableCardHeader={isStyledBudgetPage}
         tableContainerClassName={
           isStyledBudgetPage
-            ? "meeting-reports-table book-meetings-table"
+            ? "meeting-reports-table book-meetings-table budget-toolbar-single-line"
             : ""
         }
         tableFilterOptions={

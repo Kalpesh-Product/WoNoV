@@ -16,7 +16,6 @@ import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import BudgetGraph from "../../../components/graphs/BudgetGraph";
 import { inrFormat } from "../../../utils/currencyFormat";
-import { useSidebar } from "../../../context/SideBarContext";
 import YearlyGraph from "../../../components/graphs/YearlyGraph";
 import { transformBudgetData } from "../../../utils/transformBudgetData";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
@@ -37,7 +36,6 @@ import YearwiseEnergyBilling from "./MaintenanceMixBag/YearwiseEnergyBilling";
 import SalesDashboardChartSkeleton from "../SalesDashboard/SalesDashboardChartSkeleton";
 
 const MaintainanceDashboard = () => {
-  const { setIsSidebarOpen } = useSidebar();
   const department = usePageDepartment();
   const axios = useAxiosPrivate();
   const navigate = useNavigate();
@@ -925,10 +923,6 @@ const MaintainanceDashboard = () => {
 
     return totalCurrentFyExpense / 12;
   }, [currentFiscalYear, maintenanceExpenseByFiscalYear]);
-  useEffect(() => {
-    setIsSidebarOpen(true);
-  }, []); // Empty dependency array ensures this runs once on mount
-
   //const navigate = useNavigate();
   const managerByDepartmentName = useMemo(() => {
     const map = new Map();

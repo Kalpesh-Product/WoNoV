@@ -43,8 +43,7 @@ import {
   useLocation,
   useNavigate as useRouterNavigate,
 } from "react-router-dom";
-import { useSidebar } from "../../../context/SideBarContext";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import YearlyGraph from "../../../components/graphs/YearlyGraph";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -120,7 +119,9 @@ const FinanceDashboardMenu = ({ cards, sections, itemMeta }) => {
   const navigateFromMenu = useCallback(
     (route) => {
       setAnchor(null);
-      navigate(route, { flushSync: true });
+      startTransition(() => {
+        navigate(route);
+      });
     },
     [navigate],
   );
@@ -132,7 +133,7 @@ const FinanceDashboardMenu = ({ cards, sections, itemMeta }) => {
         open={Boolean(anchor)}
         onClose={() => setAnchor(null)}
         keepMounted
-        transitionDuration={{ enter: 80, exit: 0 }}
+        transitionDuration={{ enter: 100, exit: 120 }}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
         transformOrigin={{ vertical: "top", horizontal: "left" }}
         slotProps={{
@@ -1839,14 +1840,9 @@ const FinanceDashboard1 = () => {
   const [payoutRejectReason, setPayoutRejectReason] = useState("");
   const payoutQueryClient = useQueryClient();
 
-  const { setIsSidebarOpen } = useSidebar();
   const dispatch = useDispatch();
   const department = usePageDepartment("finance");
   const { currency, convert } = useCurrency();
-
-  useEffect(() => {
-    setIsSidebarOpen(true);
-  }, []); // Empty dependency array ensures this runs once on mount
 
   const { auth } = useAuth();
   const userPermissions = auth?.user?.permissions?.permissions || [];
@@ -2532,7 +2528,7 @@ const FinanceDashboard1 = () => {
     if (totalExpense) {
       dispatch(setTotalExpense(totalExpense));
     }
-  }, [totalIncomeAmount, totalExpense, dispatch, setIsSidebarOpen]);
+  }, [totalIncomeAmount, totalExpense, dispatch]);
 
   //------------------Expensedata----------------------//
 
@@ -2792,7 +2788,9 @@ const FinanceDashboard1 = () => {
         mounted: applyFinanceProjectionGradients,
         updated: applyFinanceProjectionGradients,
         dataPointSelection: () => {
-          navigate("/app/dashboard/finance-dashboard1/monthly-profit-loss");
+          startTransition(() => {
+            navigate("/app/dashboard/finance-dashboard1/monthly-profit-loss");
+          });
         },
       },
       toolbar: { show: false },
@@ -3954,7 +3952,7 @@ const FinanceDashboard1 = () => {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="content-reveal flex flex-col gap-4">
       <MuiModal
         title={
           <span className="text-subtitle font-pmedium text-primary uppercase">

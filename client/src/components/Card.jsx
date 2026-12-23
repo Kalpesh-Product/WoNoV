@@ -39,8 +39,10 @@ const Card = ({
         initial="rest"
         whileHover="hover"
         onClick={() => navigate(route, { state: navigationState })}
-        className={`group relative flex w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white px-6 py-7 text-center shadow-[0_4px_12px_rgba(15,23,42,0.08)] transition-shadow duration-300 hover:shadow-[0_10px_24px_rgba(15,23,42,0.14)] ${
-          fullHeight ? "h-60" : "min-h-44"
+        className={`group relative flex w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[0.9rem] border border-slate-200 bg-white px-5 py-[1.375rem] text-center shadow-[0_4px_12px_rgba(15,23,42,0.08)] transition-shadow duration-300 hover:shadow-[0_10px_24px_rgba(15,23,42,0.14)] min-[1800px]:rounded-2xl min-[1800px]:px-6 min-[1800px]:py-7 ${
+          fullHeight
+            ? "h-[12rem] min-[1800px]:h-60"
+            : "min-h-36 min-[1800px]:min-h-44"
         }`}
         style={{
           backgroundColor: bgcolor || "#ffffff",
@@ -51,7 +53,7 @@ const Card = ({
       >
         {icon && (
           <div
-            className="mb-4 flex h-16 w-16 items-center justify-center rounded-3xl text-3xl transition-transform duration-300 group-hover:scale-105"
+            className="mb-[0.8125rem] flex h-[3.25rem] w-[3.25rem] items-center justify-center rounded-[1.2rem] text-2xl transition-transform duration-300 group-hover:scale-105 min-[1800px]:mb-4 min-[1800px]:h-16 min-[1800px]:w-16 min-[1800px]:rounded-3xl min-[1800px]:text-3xl"
             style={{
               color: accentColor,
               backgroundColor: iconBackgroundColor || `${accentColor}14`,
@@ -62,7 +64,7 @@ const Card = ({
         )}
 
         <h3
-          className="text-title font-bold whitespace-nowrap"
+          className="max-w-full break-words whitespace-normal text-[1.1875rem] font-bold leading-snug min-[1800px]:text-title"
           style={{
             color: titleColor || accentColor,
             fontSize: titleFontSize,
@@ -73,7 +75,7 @@ const Card = ({
 
         {description && (
           <p
-            className="mt-2 max-w-[90%] normal-case text-content font-pregular leading-relaxed"
+            className="mt-1.5 max-w-[90%] normal-case text-xs font-pregular leading-relaxed min-[1800px]:mt-2 min-[1800px]:text-content"
             style={{ color: descriptionColor }}
           >
             {description}
@@ -81,7 +83,7 @@ const Card = ({
         )}
 
         <motion.span
-          className="absolute bottom-5 right-5 text-2xl text-slate-400 transition-colors duration-300 group-hover:text-[var(--card-accent)]"
+          className="absolute bottom-[0.9rem] right-[0.9rem] text-[1.2rem] text-slate-400 transition-colors duration-300 group-hover:text-[var(--card-accent)] min-[1800px]:bottom-5 min-[1800px]:right-5 min-[1800px]:text-2xl"
           style={{ "--card-accent": accentColor }}
           whileHover={{ x: 4 }}
           transition={{ type: "spring", stiffness: 300 }}

@@ -52,6 +52,10 @@ const isBeforeCurrentMonth = (value) => {
   return date.isValid() && date.isBefore(dayjs().startOf("month"), "month");
 };
 
+// Paid billing rows are locked to their saved values so later client/agreement
+// edits do not change already-paid history.
+const isPaidRentStatus = (value) => getPaymentStatusLabel(value) === "Paid";
+
 const fetchCoworkingRevenueService = async ({
   dateFilter,
   query,
@@ -104,9 +108,11 @@ const fetchCoworkingRevenueService = async ({
       let clientBillingValues = {};
       const billingReferenceDate =
         item.rentDate || item.invoiceUploadedAt || item.createdAt;
-      // Keep pre-September bulk uploads fixed; September onward follows sales changes.
+      // Keep pre-September bulk uploads and all paid rows fixed;
+      // unpaid September onward rows follow live sales/client changes.
       const useStoredRevenue =
-        useClientDetails && isHistoricalBulkUpload(billingReferenceDate);
+        isPaidRentStatus(item.rentStatus) ||
+        (useClientDetails && isHistoricalBulkUpload(billingReferenceDate));
 
       if (useClientDetails && item.clients) {
         const client = item.clients;
@@ -236,6 +242,7 @@ const fetchCoworkingRevenueService = async ({
       monthData.clients.push({
         _id: item._id,
         clients: item.clients?._id || item.clients,
+        documentType: item.documentType || null,
         service: item.service,
         clientName: clientBillingValues.clientName ?? item.clientName,
         clientInvoiceName: item.clientInvoiceName,
@@ -363,6 +370,7 @@ const fetchAlternateRevenueReportService = async ({
     monthData.revenue.push({
       _id: item._id,
       name: item.name,
+      documentType: item.documentType || null,
       clientInvoiceName: item.clientInvoiceName || null,
       particulars: item.particulars,
       taxableAmount: item.taxableAmount,
@@ -608,6 +616,7 @@ const fetchMeetingRevenueReportService = async ({
       status: getPaymentStatusLabel(visit.paymentStatus),
       paymentProof: visit.paymentProof || null,
       invoice: visit.invoice,
+      documentType: visit.documentType || null,
       invoiceUploadedAt: visit.invoiceUploadedAt,
       invoiceUploadedBy: visit.invoiceUploadedBy,
       financeStatus: visit.financeStatus,
@@ -692,6 +701,7 @@ const fetchMeetingRevenueReportService = async ({
       date: item.date,
       paymentDate: item.paymentDate,
       invoiceDate: getBatchInvoiceDate(item),
+      documentType: item.documentType || null,
       meetingRoomName: item.meetingRoomName,
       status:
         // item.source === "day-pass"
@@ -836,9 +846,10 @@ const fetchVirtualOfficeRevenueReportService = async ({
       baseRate,
       annualIncrement,
     );
-    // Virtual Office billing uses bulk-upload values for completed months;
-    // current and future months continue to follow live client details.
-    const useStoredRevenue = isHistoricalBilling;
+    // Virtual Office billing uses saved values for paid rows and pre-September
+    // bulk uploads; unpaid current/future rows follow live client details.
+    const useStoredRevenue =
+      isPaidRentStatus(item.rentStatus) || isHistoricalBilling;
     // const billingDate = dayjs(item.rentDate || item.createdAt);
     // const yearsElapsed =
     //   startDate.isValid() &&

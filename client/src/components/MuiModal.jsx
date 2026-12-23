@@ -20,7 +20,11 @@ const MuiModal = ({
   const modalRef = useRef(null);
   return (
     <AnimatePresence>
-      <Modal open={open} onClose={onClose}>
+      <Modal
+        open={open}
+        onClose={onClose}
+        slotProps={{ backdrop: { sx: { bgcolor: "rgba(23, 32, 51, 0.8)", backdropFilter: "blur(2px)" } } }}
+      >
         <div
           ref={modalRef}
           className="fixed inset-0 flex items-center justify-center"

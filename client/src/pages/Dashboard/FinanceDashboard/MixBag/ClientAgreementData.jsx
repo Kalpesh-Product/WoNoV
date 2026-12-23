@@ -1,41 +1,33 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import AgTable from "../../../../components/AgTable";
 import humanDate from "../../../../utils/humanDateForamt";
 import PageFrame from "../../../../components/Pages/PageFrame";
-import MuiModal from "../../../../components/MuiModal";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import ConfirmationModal from "../../../../components/ConfirmationModal";
 import { Controller, useForm } from "react-hook-form";
-import { IconButton, Menu, MenuItem, TextField } from "@mui/material";
+import { TextField } from "@mui/material";
 import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
+import { Add } from "@mui/icons-material";
 import UploadFileInput from "../../../../components/UploadFileInput";
-import PrimaryButton from "../../../../components/PrimaryButton";
+import { HiPencilSquare } from "react-icons/hi2";
+import { MdClose, MdDeleteForever, MdOutlineDescription, MdSave } from "react-icons/md";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "../../../../main";
 import { toast } from "sonner";
 import { isAlphanumeric, noOnlyWhitespace } from "../../../../utils/validators";
 
-const ActionMenu = ({ onEdit }) => {
-  const [anchorEl, setAnchorEl] = useState(null);
-
-  return (
-    <>
-      <IconButton size="small" onClick={(event) => setAnchorEl(event.currentTarget)}>
-        <MoreVertIcon fontSize="small" />
-      </IconButton>
-      <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
-        <MenuItem
-          onClick={() => {
-            setAnchorEl(null);
-            onEdit();
-          }}
-        >
-          Edit
-        </MenuItem>
-      </Menu>
-    </>
-  );
+const existingAgreementValue = (documentRow) => {
+  if (!documentRow?.url) return null;
+  const extension = documentRow.url.split(/[?#]/)[0].match(/\.(pdf|docx?|jpe?g|png|webp)$/i)?.[1];
+  const documentName = documentRow.document || "Agreement";
+  return {
+    name: extension && !documentName.toLowerCase().endsWith(`.${extension.toLowerCase()}`)
+      ? `${documentName}.${extension}`
+      : documentName,
+    url: documentRow.url,
+  };
 };
 
 const ClientAgreementData = () => {
@@ -45,6 +37,7 @@ const ClientAgreementData = () => {
   const [openModal, setOpenModal] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState(null);
+  const [documentToDelete, setDocumentToDelete] = useState(null);
   const clientName = decodeURIComponent(routeName || location.state?.name || "Unknown");
 
   const { data: clientsData = [], isLoading } = useQuery({
@@ -78,14 +71,6 @@ const ClientAgreementData = () => {
     defaultValues,
   });
 
-  useEffect(() => {
-    reset({
-      documentName: "",
-      currentDocumentName: "",
-      agreement: null,
-    });
-  }, [openModal, reset]);
-
   const resetModal = () => {
     setOpenModal(false);
     setIsEditMode(false);
@@ -106,9 +91,19 @@ const ClientAgreementData = () => {
     reset({
       documentName: documentRow.document,
       currentDocumentName: documentRow.document,
-      agreement: null,
+      agreement: existingAgreementValue(documentRow),
     });
     setOpenModal(true);
+  };
+
+  const resetForm = () => {
+    reset(isEditMode && selectedDocument
+      ? {
+          documentName: selectedDocument.document,
+          currentDocumentName: selectedDocument.document,
+          agreement: existingAgreementValue(selectedDocument),
+        }
+      : defaultValues);
   };
 
   const { mutate, isPending } = useMutation({
@@ -135,6 +130,27 @@ const ClientAgreementData = () => {
     },
   });
 
+  const { mutate: deleteAgreement, isPending: isDeleting } = useMutation({
+    mutationFn: async (documentRow) => {
+      const response = await axios.delete("/api/finance/client-agreements/agreement", {
+        data: {
+          clientId: selectedClient?._id || location.state?.id,
+          documentName: documentRow.document,
+          documentUrl: documentRow.url,
+        },
+      });
+      return response.data;
+    },
+    onSuccess: () => {
+      toast.success("Agreement deleted successfully");
+      queryClient.invalidateQueries({ queryKey: ["finance-client-agreements"] });
+      setDocumentToDelete(null);
+    },
+    onError: (error) => {
+      toast.error(error?.response?.data?.message || "Failed to delete agreement");
+    },
+  });
+
   const onSubmit = (data) => {
     const formData = new FormData();
     formData.append("clientId", selectedClient?._id || location.state?.id || "");
@@ -142,7 +158,7 @@ const ClientAgreementData = () => {
 
     if (isEditMode) {
       formData.append("currentDocumentName", data.currentDocumentName || selectedDocument?.document || "");
-      if (data.agreement) {
+      if (data.agreement instanceof File) {
         formData.append("agreement", data.agreement);
       }
     } else {
@@ -172,10 +188,35 @@ const ClientAgreementData = () => {
     { field: "updatedAt", headerName: "Last Modified", flex: 1 },
     {
       field: "actions",
-      headerName: "Action",
+      headerName: "Actions",
       width: 120,
+      headerClass: "book-meetings-actions-header",
+      cellClass: "book-meetings-actions-cell",
       sortable: false,
-      cellRenderer: (params) => <ActionMenu onEdit={() => openEditModal(params.data)} />,
+      filter: false,
+      cellRenderer: ({ data }) => (
+        <div className="flex h-full items-center justify-center gap-1">
+          <button
+            type="button"
+            title="Edit agreement"
+            aria-label="Edit agreement"
+            onClick={() => openEditModal(data)}
+            className="flex h-8 w-8 items-center justify-center text-black hover:text-primary"
+          >
+            <HiPencilSquare size={24} />
+          </button>
+          <button
+            type="button"
+            title="Delete agreement"
+            aria-label="Delete agreement"
+            disabled={isDeleting}
+            onClick={() => setDocumentToDelete(data)}
+            className="flex h-8 w-8 items-center justify-center text-red-600 hover:text-red-700 disabled:cursor-not-allowed disabled:text-gray-400"
+          >
+            <MdDeleteForever size={24} />
+          </button>
+        </div>
+      ),
     },
   ];
 
@@ -190,7 +231,7 @@ const ClientAgreementData = () => {
 
   return (
     <div className="p-4">
-      <PageFrame>
+      <PageFrame className="!border-0 !p-0">
         {isLoading ? (
           <FinanceLoadingSkeleton variant="table" />
         ) : (
@@ -199,15 +240,38 @@ const ClientAgreementData = () => {
             data={tableData}
             tableTitle={`AGREEMENTS -  ${clientName.toUpperCase()}`}
             hideFilter={false}
+            exportData
             buttonTitle="Add New Agreement"
+            buttonIcon={Add}
             handleClick={openAddModal}
             disabled={!selectedClient}
+            standardToolbarStyle
+            compactToolbar
+            rowHeight={46}
+            titleDivider
+            searchAlignment="left"
+            exportButtonVariant="light"
+            containerClassName="meeting-reports-table book-meetings-table"
           />
         )}
       </PageFrame>
 
-      <MuiModal title={isEditMode ? "Edit Agreement" : "Add New Agreement"} open={openModal} onClose={resetModal}>
-        <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4">
+      <CommonManageModal
+        title={isEditMode ? "Edit Agreement" : "Add New Agreement"}
+        open={openModal}
+        onClose={resetModal}
+        mode="edit"
+        headerIcon={MdOutlineDescription}
+        sectionIcon={MdOutlineDescription}
+        formSectionTitle="Agreement Details"
+        formId="client-agreement-document-form"
+        submitLabel={isEditMode ? "Save Changes" : "Add Agreement"}
+        submitIcon={isEditMode ? MdSave : Add}
+        submitLoading={isPending}
+        submitDisabled={isPending || !selectedClient}
+        onReset={resetForm}
+      >
+        <form id="client-agreement-document-form" onSubmit={handleSubmit(onSubmit)} className="shared-form">
           <Controller
             name="documentName"
             control={control}
@@ -242,18 +306,35 @@ const ClientAgreementData = () => {
           />
           {errors?.agreement?.message ? <p className="text-sm text-red-500">{errors.agreement.message}</p> : null}
           {isEditMode ? (
-            <p className="text-xs text-gray-500">
-              Uploaded Date remains unchanged. Replacing the file updates Last Modified automatically.
-            </p>
+            <div className="flex flex-col gap-1 text-xs text-gray-500">
+              {selectedDocument?.url ? (
+                <a
+                  href={selectedDocument.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-fit text-primary underline"
+                >
+                  Open current agreement
+                </a>
+              ) : null}
+              <p>Uploaded Date remains unchanged. Replacing the file updates Last Modified automatically.</p>
+            </div>
           ) : null}
-          <PrimaryButton
-            type="submit"
-            title={isEditMode ? "Save Changes" : "Add New Agreement"}
-            isLoading={isPending}
-            disabled={isPending || !selectedClient}
-          />
         </form>
-      </MuiModal>
+      </CommonManageModal>
+
+      <ConfirmationModal
+        open={Boolean(documentToDelete)}
+        title="Delete Agreement"
+        message="Are you sure you want to delete this agreement?"
+        confirmText="Yes"
+        cancelText="No"
+        confirmIcon={MdDeleteForever}
+        cancelIcon={MdClose}
+        isLoading={isDeleting}
+        onClose={() => setDocumentToDelete(null)}
+        onConfirm={() => documentToDelete && deleteAgreement(documentToDelete)}
+      />
     </div>
   );
 };

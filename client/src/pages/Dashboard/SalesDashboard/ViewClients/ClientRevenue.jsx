@@ -174,12 +174,13 @@ const ClientRevenue = () => {
           tableTitle={`Client Revenue Details (${displayClientName})`}
           search={true}
           searchColumn="clientName"
+          searchAlignment="left"
+          titleDivider
           data={tableData}
           columns={viewEmployeeColumns}
           exportData
           exportButtonVariant="light"
           rowHeight={46}
-          hideHeaderDivider
         />
       </>
 

@@ -1,4 +1,5 @@
 import YearWiseTable from "../../../components/Tables/YearWiseTable";
+import { activeTicketDateRange } from "../../../utils/activeTicketDateRange";
 import {
   Autocomplete,
   Checkbox,
@@ -175,6 +176,10 @@ const AcceptedTickets = ({
             ),
           ),
     [acceptedTickets, departmentFilter],
+  );
+  const initialDateRange = useMemo(
+    () => activeTicketDateRange(acceptedTickets, (ticket) => ticket.acceptedAt),
+    [acceptedTickets],
   );
 
   const formatAssignments = (assignments = []) => {
@@ -443,10 +448,12 @@ const AcceptedTickets = ({
   return (
     <>
         <YearWiseTable
+          key={`${departmentId}-${initialDateRange.startDate.getTime()}`}
           containerClassName="meeting-reports-table book-meetings-table"
           tableTitle={title}
           loading={isLoading}
           dateColumn="acceptedAt"
+          initialDateRange={initialDateRange}
           search
           searchAlignment="left"
           toolbarActions={

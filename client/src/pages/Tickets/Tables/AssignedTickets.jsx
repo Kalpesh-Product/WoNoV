@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import YearWiseTable from "../../../components/Tables/YearWiseTable";
+import { activeTicketDateRange } from "../../../utils/activeTicketDateRange";
 import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import {
   Autocomplete,
@@ -66,6 +67,14 @@ const AssignedTickets = ({
     staleTime: 0,
     refetchOnMount: "always",
   });
+  const initialDateRange = useMemo(
+    () =>
+      activeTicketDateRange(
+        supportedTickets,
+        (ticket) => ticket.assignedTo?.at(-1)?.assignedAt || ticket.assignedAt,
+      ),
+    [supportedTickets],
+  );
 
   const handleOpenAssignModal = (ticketId) => {
     setSelectedTicketId(ticketId);
@@ -524,6 +533,7 @@ const AssignedTickets = ({
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["supported-tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["assigned-tickets"] });
       queryClient.invalidateQueries({ queryKey: ["tickets-data"] });
       toast.success(data);
       setopenModal(false); // Close modal on success
@@ -596,6 +606,7 @@ const AssignedTickets = ({
       resetEscalateForm();
       toast.success(data.message || "Ticket escalated successfully");
       queryClient.invalidateQueries({ queryKey: ["supported-tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["assigned-tickets"] });
       queryClient.invalidateQueries({ queryKey: ["tickets-data"] });
     },
     onError: (error) => {
@@ -626,10 +637,12 @@ const AssignedTickets = ({
     <>
         {!isClosingTicket ? (
           <YearWiseTable
+            key={`${departmentId}-${initialDateRange.startDate.getTime()}`}
             containerClassName="meeting-reports-table book-meetings-table"
             tableTitle={title}
             loading={isLoading}
             dateColumn="assignedAt"
+            initialDateRange={initialDateRange}
             data={filteredRows}
             columns={recievedTicketsColumns}
             search

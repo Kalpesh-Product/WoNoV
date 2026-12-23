@@ -21,6 +21,8 @@ const WidgetTable = ({
   tableHeight,
   tableTitle,
   buttonTitle,
+  buttonIcon,
+  buttonVariant = "primary",
   handleSubmit,
   headerActions,
   summaryContent,
@@ -56,11 +58,19 @@ const WidgetTable = ({
   greenChipClassName,
   trailingSummaryChips = [],
   preserveCurrentMonthRange = false,
+  initialDateRange,
   showCalendarWhenEmpty = true,
   getMissingRangeData,
   getVisibleColumns,
   loading = false,
   standardTableStyle = false,
+  searchAlignment,
+  exportButtonVariant,
+  rowHeight = 50,
+  titleDivider = false,
+  titleClassName = "",
+  useMeetingTableCard,
+  tableContainerClassName = "",
   singleLineHeader = false,
   centerDateControls = false,
   toolbarTabs = [],
@@ -71,7 +81,9 @@ const WidgetTable = ({
   const [exportTable, setExportTable] = useState(false);
   const [selectedRows, setSelectedRows] = useState([]);
 
-  const [dateRange, setDateRange] = useState([]);
+  const [dateRange, setDateRange] = useState(() =>
+    initialDateRange ? [{ ...initialDateRange, key: "selection" }] : [],
+  );
   const [isUserChangedRange, setIsUserChangedRange] = useState(false);
   // Handle user-initiated date change
   const handleDateRangeChange = (item) => {
@@ -80,7 +92,7 @@ const WidgetTable = ({
   };
 
   useEffect(() => {
-    if (!dateColumn || isUserChangedRange) return; // ✅ skip if user manually changed
+    if (!dateColumn || isUserChangedRange || initialDateRange) return;
 
     const currentMonthStart = dayjs().startOf("month");
     const currentMonthEnd = dayjs().endOf("month");
@@ -154,7 +166,7 @@ const WidgetTable = ({
         key: "selection",
       },
     ]);
-  }, [data, dateColumn, isUserChangedRange, preserveCurrentMonthRange, showCalendarWhenEmpty]);
+  }, [data, dateColumn, initialDateRange, isUserChangedRange, preserveCurrentMonthRange, showCalendarWhenEmpty]);
 
   const [anchorEl, setAnchorEl] = useState(null);
   const open = Boolean(anchorEl);
@@ -439,7 +451,12 @@ const WidgetTable = ({
   const toolbarButtons = (<>
 {/* ✅ Show calendar only if data is not empty */}
 {buttonTitle && (
-              <PrimaryButton title={buttonTitle} handleSubmit={handleSubmit} />
+              <PrimaryButton
+                title={buttonTitle}
+                icon={buttonIcon}
+                variant={buttonVariant}
+                handleSubmit={handleSubmit}
+              />
             )}
 {headerActions}
 {batchButton && selectedRows.length > 0 && (
@@ -479,13 +496,21 @@ const WidgetTable = ({
         summaryChipVariant={summaryChipVariant}
         greenChipClassName={greenChipClassName}
         trailingSummaryChips={trailingSummaryChips}
+        titleClassName={titleClassName}
       >
         <>
           <AgTable
-              containerClassName={standardTableStyle ? "meeting-reports-table book-meetings-table" : ""}
-              useMeetingTableCard={!standardTableStyle}
+              containerClassName={[
+                standardTableStyle
+                  ? "meeting-reports-table book-meetings-table"
+                  : "",
+                tableContainerClassName,
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              useMeetingTableCard={useMeetingTableCard ?? !standardTableStyle}
               standardToolbarStyle={standardTableStyle}
-              searchAlignment={standardTableStyle ? "left" : "right"}
+              searchAlignment={searchAlignment || (standardTableStyle ? "left" : "right")}
               compactToolbar={standardTableStyle}
               toolbarTabs={toolbarTabs}
               activeToolbarTab={activeToolbarTab}
@@ -498,7 +523,9 @@ const WidgetTable = ({
               enableCheckbox={checkbox}
               tableRef={agGridRef}
               exportData={standardTableStyle ? exportData : exportTable}
-              exportButtonVariant={standardTableStyle ? "light" : "primary"}
+              exportButtonVariant={exportButtonVariant || (standardTableStyle ? "light" : "primary")}
+              rowHeight={rowHeight}
+              titleDivider={titleDivider}
               processExportCell={processExportCell}
               dropdownColumns={dropdownColumns}
               checkAll={checkAll}

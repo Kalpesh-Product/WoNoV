@@ -19,6 +19,9 @@ const MuiAccordion = ({
   itemClick,
   disabledKey = "",
   showEmployeeArrowGate = true,
+  hideHeading = false,
+  renderSectionIcon,
+  itemClassName = "",
 }) => {
   const sortItems = (a, b) => {
     const isAdminA = a.role?.some((r) =>
@@ -35,6 +38,7 @@ const MuiAccordion = ({
 
   const renderItem = (emp) => (
     <Box
+      className={itemClassName}
       display="flex"
       justifyContent="space-between"
       alignItems="center"
@@ -87,11 +91,13 @@ const MuiAccordion = ({
 
   return (
     <Box>
-      <div className="mb-4">
-        <span className="text-primary font-pmedium text-title ">
-          DEPARTMENTS
-        </span>
-      </div>
+      {!hideHeading && (
+        <div className="mb-4">
+          <span className="text-primary font-pmedium text-title ">
+            DEPARTMENTS
+          </span>
+        </div>
+      )}
       {finalSections.map((section) => {
         const isDisabled = disabledKey && section[disabledKey] === false;
         const items = [...(section[itemsKey] || [])].sort(sortItems);
@@ -101,6 +107,11 @@ const MuiAccordion = ({
             <AccordionSummary
               expandIcon={isDisabled ? null : <ExpandMoreIcon />}
             >
+              {renderSectionIcon && (
+                <span className="logs-department-icon" aria-hidden="true">
+                  {renderSectionIcon(section)}
+                </span>
+              )}
               <Typography fontWeight="bold">
                 {section[titleKey]}
                 {isDisabled && (

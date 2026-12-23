@@ -7,7 +7,6 @@ import { MdFormatListBulleted, MdInventory } from "react-icons/md";
 import { SiCashapp, SiGoogleadsense } from "react-icons/si";
 import YearlyGraph from "../../../components/graphs/YearlyGraph";
 import { PERMISSIONS } from "../../../constants/permissions";
-import { useSidebar } from "../../../context/SideBarContext";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import usePageDepartment from "../../../hooks/usePageDepartment";
 import useUserPermissions from "../../../hooks/useUserPermissions";
@@ -53,7 +52,6 @@ const CafeDashboardCard = ({ title, icon, route }) => {
 
 const CafeDashboard = () => {
   const navigate = useNavigate();
-  const { setIsSidebarOpen } = useSidebar();
   const { hasPermission } = useUserPermissions();
   const axios = useAxiosPrivate();
   const department = usePageDepartment();
@@ -98,10 +96,6 @@ const CafeDashboard = () => {
   actual: false,
   projected: false,
 });
-
-  useEffect(() => {
-    setIsSidebarOpen(true);
-  }, [setIsSidebarOpen]);
 
   const { data: budgets = [], isPending: isBudgetLoading } = useQuery({
     queryKey: ["cafe-dashboard-budget", department?._id],

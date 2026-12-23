@@ -1,18 +1,18 @@
 import { useFinanceNavigate as useNavigate } from "../financeDashboard1";
 import React, { useMemo, useState } from "react";
+import { Add } from "@mui/icons-material";
 import { TextField } from "@mui/material";
 import { useLocation } from "react-router-dom";
 import AgTable from "../../../../components/AgTable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import PageFrame from "../../../../components/Pages/PageFrame";
-import MuiModal from "../../../../components/MuiModal";
-import PrimaryButton from "../../../../components/PrimaryButton";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { isAlphanumeric, noOnlyWhitespace } from "../../../../utils/validators";
 import { HiPencilSquare } from "react-icons/hi2";
-import { MdDeleteForever, MdOutlineRestore } from "react-icons/md";
+import { MdClose, MdDeleteForever, MdOutlineRestore, MdOutlineVerifiedUser, MdSave } from "react-icons/md";
 import useAuth from "../../../../hooks/useAuth";
 import ConfirmationModal from "../../../../components/ConfirmationModal";
 
@@ -267,11 +267,13 @@ const DirectorsCompany = () => {
       field: "actions",
       headerName: "Actions",
       width: 150,
+      headerClass: "book-meetings-actions-header",
+      cellClass: "book-meetings-actions-cell",
       sortable: false,
       filter: false,
       cellRenderer: ({ data }) =>
         data.isDeleted ? (
-          <div className="flex h-full items-center gap-2">
+          <div className="flex h-full items-center justify-center gap-1">
             <button
               type="button"
               title="Restore KYC entry"
@@ -294,7 +296,7 @@ const DirectorsCompany = () => {
             </button>
           </div>
         ) : (
-          <div className="flex h-full items-center gap-2">
+          <div className="flex h-full items-center justify-center gap-1">
             <button
               type="button"
               title="Edit KYC entry"
@@ -343,25 +345,43 @@ const DirectorsCompany = () => {
 
   return (
     <div className="p-4 space-y-4">
-      <PageFrame>
+      <PageFrame className="!border-0 !p-0">
         <AgTable
           buttonTitle="Add New Director KYC"
+          buttonIcon={Add}
           handleClick={() => openCreateModal("directorKyc")}
           columns={columns}
           data={tableData}
           tableTitle=" DIRECTORS & COMPANY KYC"
-          hideFilter
           search
+          exportData
           loading={isLoading}
+          standardToolbarStyle
+          compactToolbar
+          rowHeight={46}
+          titleDivider
+          searchAlignment="left"
+          exportButtonVariant="light"
+          containerClassName="meeting-reports-table book-meetings-table"
         />
       </PageFrame>
 
-      <MuiModal
+      <CommonManageModal
         open={openModal}
         onClose={closeModal}
         title={editTarget ? (editTarget.type === "companyKyc" ? "Edit Company Name" : "Edit Director Name") : (createType === "directorKyc" ? "Add New Director KYC" : "Add New Company KYC")}
+        mode="edit"
+        headerIcon={MdOutlineVerifiedUser}
+        sectionIcon={MdOutlineVerifiedUser}
+        formSectionTitle={createType === "directorKyc" ? "Director Details" : "Company Details"}
+        formId="directors-company-kyc-form"
+        submitLabel={editTarget ? "Save Changes" : "Add KYC"}
+        submitIcon={editTarget ? MdSave : Add}
+        submitLoading={isCreating || isUpdating}
+        submitDisabled={isCreating || isUpdating}
+        onReset={() => reset({ name: editTarget?.name || "" })}
       >
-        <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4">
+        <form id="directors-company-kyc-form" onSubmit={handleSubmit(onSubmit)} className="shared-form">
           <Controller
             name="name"
             control={control}
@@ -383,15 +403,8 @@ const DirectorsCompany = () => {
               />
             )}
           />
-
-          <PrimaryButton
-            type="submit"
-            title={editTarget ? "Save Changes" : "Create"}
-            disabled={isCreating || isUpdating}
-            isLoading={isCreating || isUpdating}
-          />
         </form>
-      </MuiModal>
+      </CommonManageModal>
 
       <ConfirmationModal
         open={Boolean(confirmationAction)}
@@ -400,6 +413,8 @@ const DirectorsCompany = () => {
         confirmText="Yes"
         cancelText="No"
         isLoading={isManagingEntry}
+        confirmIcon={confirmationAction?.type === "restore" ? MdOutlineRestore : MdDeleteForever}
+        cancelIcon={MdClose}
         onClose={() => setConfirmationAction(null)}
         onConfirm={confirmKycAction}
       />

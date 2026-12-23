@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Controller, useForm } from "react-hook-form";
 import { inrFormat } from "../../../utils/currencyFormat";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
@@ -21,6 +22,8 @@ import { toast } from "sonner";
 import WidgetTable from "../../../components/Tables/WidgetTable";
 import StatusChip from "../../../components/StatusChip";
 import FyBarGraph from "../../../components/graphs/FyBarGraph";
+import { InvoiceStatusChart } from "../../../components/graphs/InvoiceBarChart";
+import { PERMISSIONS } from "../../../constants/permissions";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import UploadFileInput from "../../../components/UploadFileInput";
 import PrimaryButton from "../../../components/PrimaryButton";
@@ -219,6 +222,8 @@ const getUserDisplayName = (user) => {
     showInvoiceProjections = false,
     useTaxableAmountForGraph = false,
   }) => {
+  const location = useLocation();
+  const isSalesMixBagRevenue = location.pathname.includes("/mix-bag/revenue/");
   const axios = useAxiosPrivate();
   const [viewRow, setViewRow] = useState(null);
   const [editRow, setEditRow] = useState(null);
@@ -367,6 +372,7 @@ const getUserDisplayName = (user) => {
       annualIncrement: row.annualIncrement ?? "",
       nextIncrementDate: row.nextIncrementDate ? dayjs(row.nextIncrementDate) : null,
       rentStatus: row.isProjectedInvoice ? "Unpaid" : row.rentStatus,
+      documentType: row.documentType || "",
       invoiceUploadedAt: row.invoice?.date ? dayjs(row.invoice.date) : dayjs(),
       invoiceFile: row.invoice?.link ? { name: row.invoice.name, url: row.invoice.link } : null,
     });
@@ -400,6 +406,7 @@ const getUserDisplayName = (user) => {
         "rentStatus",
         "annualIncrement",
         "service",
+        "documentType",
       ].forEach((field) => {
         if (values[field] !== undefined && values[field] !== null) {
           form.append(field, values[field]);
@@ -604,6 +611,7 @@ const getUserDisplayName = (user) => {
       mutationFn: async (values) => {
         const payload = {
           client: values.client,
+          documentType: values.documentType,
           location: selectedAddClient?.buildingAddress || selectedAddClient?.city || "",
           source: selectedAddClient?.source || "",
           channel: selectedAddClient?.channel || "",
@@ -665,6 +673,7 @@ const getUserDisplayName = (user) => {
       resetAdd({
       client: "",
       clientName: "",
+      documentType: "",
       receivedAmount: "",
       rentStatus: "Unpaid",
       rentDate: null,
@@ -938,6 +947,11 @@ const getUserDisplayName = (user) => {
       minWidth: 320,
     },
     {
+      headerName: "Document Type",
+      field: "documentType",
+      valueFormatter: ({ value }) => value || "-",
+    },
+    {
       headerName: "Revenue (INR)",
       field: "revenue",
       flex: 2.5,
@@ -1026,6 +1040,11 @@ const getUserDisplayName = (user) => {
       field: "clientName",
       width: 350,
       minWidth: 220,
+    },
+    {
+      headerName: "Document Type",
+      field: "documentType",
+      valueFormatter: ({ value }) => value || "-",
     },
     {
       headerName: "Channel",
@@ -1439,9 +1458,31 @@ const getUserDisplayName = (user) => {
           selectedFY={selectedFY}
           onSelectedFYChange={setSelectedFY}
           disableHoverCrosshair
+          totalHeaderChip={isSalesMixBagRevenue && !dashboardProjectionMode}
           hideYearNavigation={dashboardProjectionMode}
-          borderColor={dashboardProjectionMode ? "#1E3D73" : undefined}
-          bodyBorderColor={dashboardProjectionMode ? "#9FB2CF" : undefined}
+          borderColor={dashboardProjectionMode ? "#1E3D73" : isSalesMixBagRevenue ? "#e5ebf3" : undefined}
+          bodyBorderColor={dashboardProjectionMode ? "#9FB2CF" : isSalesMixBagRevenue ? "#e5ebf3" : undefined}
+          headerStyle={isSalesMixBagRevenue && !dashboardProjectionMode ? {
+            boxSizing: "border-box",
+            width: "calc(100% + 24px)",
+            minHeight: "66px",
+            marginLeft: "-12px",
+            marginRight: "-12px",
+            padding: "0 24px",
+            border: 0,
+            borderBottom: "1px solid #e5ebf3",
+            borderRadius: 0,
+            background: "#fff",
+          } : undefined}
+          bodyStyle={isSalesMixBagRevenue && !dashboardProjectionMode ? { border: 0, borderTop: 0, borderRadius: 0 } : undefined}
+          containerStyle={isSalesMixBagRevenue && !dashboardProjectionMode ? {
+            boxSizing: "border-box",
+            padding: "12px",
+            border: "1px solid #e5e7eb",
+            borderRadius: "16px",
+            background: "#fff",
+            boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+          } : undefined}
           headerRightContent={
             dashboardProjectionMode ? (
               <div className="flex items-center justify-center gap-2 rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
@@ -1466,12 +1507,28 @@ const getUserDisplayName = (user) => {
 
   return (
     <div className="flex flex-col gap-4">
+      {showInvoiceProjections && !isLoadingVirtualOfficeRevenue && (
+        <InvoiceStatusChart
+          permission={PERMISSIONS.FINANCE_BILLING_VIRTUAL_OFFICE_PAID_UNPAID_GRAPH.value}
+          records={visibleTableData}
+          dateKey="rentDate"
+          amountKey="reportingAmount"
+        />
+      )}
       {showChart && revenueChart}
 
       {!isLoadingVirtualOfficeRevenue ? (
         <WidgetTable
-          standardTableStyle={showInvoiceProjections}
-          centerDateControls={showInvoiceProjections}
+          standardTableStyle={isSalesMixBagRevenue || showInvoiceProjections}
+          searchAlignment={isSalesMixBagRevenue ? "left" : undefined}
+          exportButtonVariant={isSalesMixBagRevenue ? "light" : undefined}
+          rowHeight={isSalesMixBagRevenue ? 46 : 50}
+          titleDivider={isSalesMixBagRevenue}
+          titleClassName={isSalesMixBagRevenue ? "!text-title" : ""}
+          centerDateControls={isSalesMixBagRevenue || showInvoiceProjections}
+          tableContainerClassName={
+            isSalesMixBagRevenue ? "sales-mix-bag-revenue-table" : ""
+          }
           toolbarTabs={showInvoiceProjections ? VIRTUAL_OFFICE_INVOICE_FILTERS : []}
           activeToolbarTab={invoiceStatusFilter}
           onToolbarTabChange={setInvoiceStatusFilter}
@@ -1574,6 +1631,28 @@ const getUserDisplayName = (user) => {
             })}
             className="grid grid-cols-1 gap-4 md:grid-cols-2"
           >
+            <div className="md:col-span-2">
+              <Controller
+                name="documentType"
+                control={addControl}
+                rules={{ required: "Select a document type" }}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    select
+                    label="Document Type"
+                    size="small"
+                    fullWidth
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  >
+                    <MenuItem value="">Select Document Type</MenuItem>
+                    <MenuItem value="Invoice">Invoice</MenuItem>
+                    <MenuItem value="Credit Note">Credit Note</MenuItem>
+                  </TextField>
+                )}
+              />
+            </div>
             <Controller
               name="client"
               control={addControl}
@@ -1811,6 +1890,7 @@ const getUserDisplayName = (user) => {
             >
               <div className="flex flex-col gap-2">
                 <DetalisFormatted title="Client Name" detail={viewRow.clientName || "-"} />
+                <DetalisFormatted title="Document Type" detail={viewRow.documentType || "-"} />
                 <DetalisFormatted
                   title="Client Invoice Name"
                   detail={viewRow.clientInvoiceName || viewRow.clientName || "-"}
@@ -2004,6 +2084,28 @@ const getUserDisplayName = (user) => {
       onSubmit={handleSubmit(saveInvoice)}
       className="grid grid-cols-1 gap-4 md:grid-cols-2"
     >
+      <div className="md:col-span-2">
+        <Controller
+          name="documentType"
+          control={control}
+          rules={{ required: "Select a document type" }}
+          render={({ field, fieldState }) => (
+            <TextField
+              {...field}
+              select
+              label="Document Type"
+              size="small"
+              fullWidth
+              error={!!fieldState.error}
+              helperText={fieldState.error?.message}
+            >
+              <MenuItem value="">Select Document Type</MenuItem>
+              <MenuItem value="Invoice">Invoice</MenuItem>
+              <MenuItem value="Credit Note">Credit Note</MenuItem>
+            </TextField>
+          )}
+        />
+      </div>
       <Controller
         name="client"
         control={control}

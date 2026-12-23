@@ -1,7 +1,7 @@
-import { useMemo } from "react";
+import { startTransition, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { FaChair, FaChartLine, FaFilter } from "react-icons/fa";
 import {
   MdCalculate,
@@ -412,6 +412,7 @@ const SalesBarsIcon = () => (
 );
 
 const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
+  const navigate = useNavigate();
   const axios = useAxiosPrivate();
   const { hasPermission } = useUserPermissions();
   const currentMonth = dayjs().startOf("month");
@@ -851,6 +852,22 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
               <Link
                 key={card.key}
                 to={card.route}
+                onClick={(event) => {
+                  if (
+                    event.defaultPrevented ||
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.altKey ||
+                    event.ctrlKey ||
+                    event.shiftKey
+                  ) {
+                    return;
+                  }
+                  event.preventDefault();
+                  startTransition(() => {
+                    navigate(card.route);
+                  });
+                }}
                 className="relative flex min-h-[92px] min-w-0 items-center gap-4 rounded-lg border border-[#e8ecf4] bg-white px-5 py-4 text-left shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3D73]"
               >
                 <span

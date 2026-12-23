@@ -5,16 +5,17 @@ import { useDispatch } from "react-redux";
 import { useLocation, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import PageFrame from "../../../components/Pages/PageFrame";
-import PrimaryButton from "../../../components/PrimaryButton";
-import SecondaryButton from "../../../components/SecondaryButton";
 import humanDate from "../../../utils/humanDateForamt";
 import { inrFormat } from "../../../utils/currencyFormat";
 import { toast } from "sonner";
 import { DatePicker } from "@mui/x-date-pickers";
 import dayjs from "dayjs";
+import { MdBusiness } from "react-icons/md";
+import { LuPencil, LuRotateCcw, LuSend, LuX } from "react-icons/lu";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import { LEAD_STATUSES } from "./leadStatuses";
 import { setLeadsData } from "../../../redux/slices/salesSlice";
+import "../../../components/Forms/FormLayout.css";
 import {
   isAlphanumeric,
   isValidEmail,
@@ -291,7 +292,12 @@ const ViewClientInfo = () => {
     reset(mapLeadToFormValues(activeLead));
   };
 
-  const handleEditToggle = () => setIsEditing(!isEditing);
+  const handleEditToggle = () => {
+    if (isEditing && activeLead) {
+      reset(mapLeadToFormValues(activeLead));
+    }
+    setIsEditing(!isEditing);
+  };
 
   const serviceCategoryOptions = useMemo(
     () =>
@@ -432,150 +438,159 @@ const ViewClientInfo = () => {
     );
   }
 
-  return (
-    <div className="mx-4 mt-3">
-      <PageFrame>
-        <div className="flex flex-col gap-5 px-4 py-3">
-          <div className="flex justify-between items-center">
-            <span className="text-subtitle font-pmedium text-primary">
-              Client Details
-            </span>
-            <PrimaryButton
-              handleSubmit={handleEditToggle}
-              title={isEditing ? "Cancel" : "Edit"}
-            />
-          </div>
-          <div className="border-b-2 border-borderGray" />
-
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            className="h-[60vh] overflow-y-auto"
-          >
-            <div className="grid grid-cols-2 sm:grid-cols-1 md:grid-cols-2 gap-5 px-4 py-2">
-              {fields
-                .filter(({ editOnly }) => isEditing || !editOnly)
-                .map(
-                  ({
-                    name,
+  const renderField = ({
+    name,
+    label,
+    type,
+    rules,
+    options = [],
+    inputType,
+    readOnly,
+  }) => (
+    <div key={name}>
+      {isEditing ? (
+        <Controller
+          name={name}
+          control={control}
+          rules={rules}
+          render={({ field }) =>
+            type === "date" ? (
+              <DatePicker
+                {...field}
+                format="DD-MM-YYYY"
+                value={
+                  field.value && dayjs(field.value).isValid()
+                    ? dayjs(field.value)
+                    : null
+                }
+                onChange={(date) =>
+                  field.onChange(date ? date.toISOString() : "")
+                }
+                slotProps={{
+                  textField: {
+                    size: "small",
+                    fullWidth: true,
                     label,
-                    type,
-                    rules,
-                    options = [],
-                    inputType,
-                    readOnly,
-                  }) => (
-                    <div key={name}>
-                      {isEditing ? (
-                        <Controller
-                          name={name}
-                          control={control}
-                          rules={rules}
-                          render={({ field }) =>
-                            type === "date" ? (
-                              <DatePicker
-                                {...field}
-                                format="DD-MM-YYYY"
-                                value={
-                                  field.value && dayjs(field.value).isValid()
-                                    ? dayjs(field.value)
-                                    : null
-                                }
-                                onChange={(date) =>
-                                  field.onChange(date ? date.toISOString() : "")
-                                }
-                                slotProps={{
-                                  textField: {
-                                    size: "small",
-                                    fullWidth: true,
-                                    label,
-                                    error: !!errors[name],
-                                    helperText: errors[name]?.message,
-                                  },
-                                }}
-                              />
-                            ) : type === "select" ? (
-                              <TextField
-                                {...field}
-                                select
-                                size="small"
-                                label={label}
-                                fullWidth
-                                error={!!errors[name]}
-                                helperText={errors[name]?.message}
-                              >
-                                {options.map((option) => (
-                                  <MenuItem
-                                    key={
-                                      typeof option === "object"
-                                        ? option.value
-                                        : option
-                                    }
-                                    value={
-                                      typeof option === "object"
-                                        ? option.value
-                                        : option
-                                    }
-                                  >
-                                    {typeof option === "object"
-                                      ? option.label
-                                      : option}
-                                  </MenuItem>
-                                ))}
-                              </TextField>
-                            ) : (
-                              <TextField
-                                {...field}
-                                size="small"
-                                label={label}
-                                fullWidth
-                                type={inputType || "text"}
-                                InputProps={
-                                  readOnly ? { readOnly: true } : undefined
-                                }
-                                error={!!errors[name]}
-                                helperText={errors[name]?.message}
-                              />
-                            )
-                          }
-                        />
-                      ) : (
-                        <div className="py-2 flex justify-between items-start gap-2">
-                          <div className="w-[70%] justify-start flex">
-                            <span className="font-pmedium text-gray-600 text-content">
-                              {label}
-                            </span>
-                          </div>
-                          <div>:</div>
-                          <div className="w-full">
-                            <span className="text-gray-500">
-                              {getDisplayValue(name, type)}
-                            </span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ),
-                )}
-            </div>
-
-            {isEditing && (
-              <div className="flex items-center justify-center gap-2 py-4">
-                <PrimaryButton
-                  title="Submit"
-                  handleSubmit={handleSubmit(onSubmit)}
-                  isLoading={isUpdatingLead}
-                  disabled={isUpdatingLead}
-                />
-                <SecondaryButton
-                  title="Reset"
-                  handleSubmit={handleReset}
-                  disabled={isUpdatingLead}
-                />
-              </div>
-            )}
-          </form>
+                    error: !!errors[name],
+                    helperText: errors[name]?.message,
+                    InputLabelProps: { shrink: true },
+                  },
+                }}
+              />
+            ) : type === "select" ? (
+              <TextField
+                {...field}
+                select
+                size="small"
+                label={label}
+                fullWidth
+                InputLabelProps={{ shrink: true }}
+                error={!!errors[name]}
+                helperText={errors[name]?.message}
+              >
+                {options.map((option) => (
+                  <MenuItem
+                    key={typeof option === "object" ? option.value : option}
+                    value={typeof option === "object" ? option.value : option}
+                  >
+                    {typeof option === "object" ? option.label : option}
+                  </MenuItem>
+                ))}
+              </TextField>
+            ) : (
+              <TextField
+                {...field}
+                size="small"
+                label={label}
+                fullWidth
+                type={inputType || "text"}
+                InputLabelProps={{ shrink: true }}
+                InputProps={readOnly ? { readOnly: true } : undefined}
+                error={!!errors[name]}
+                helperText={errors[name]?.message}
+              />
+            )
+          }
+        />
+      ) : (
+        <div className="flex items-start gap-2 py-1">
+          <span className="w-[42%] font-pmedium text-content text-gray-600">
+            {label}
+          </span>
+          <span>:</span>
+          <span className="min-w-0 flex-1 break-words text-gray-500">
+            {getDisplayValue(name, type)}
+          </span>
         </div>
-      </PageFrame>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="min-w-0 w-full max-w-full px-4 pt-3 pb-4">
+      <div className="shared-form-shell">
+        <section className="shared-form-section vendor-details-heading-section">
+          <div className="shared-form-section-heading vendor-details-section-heading">
+            <span className="vendor-details-heading-icon">
+              <MdBusiness size={18} aria-hidden="true" />
+            </span>
+            <h2>Client Details</h2>
+            <button
+              type="button"
+              className="vendor-details-edit-button"
+              onClick={handleEditToggle}
+            >
+              {isEditing ? (
+                <LuX aria-hidden="true" />
+              ) : (
+                <LuPencil aria-hidden="true" />
+              )}
+              <span>{isEditing ? "Cancel" : "Edit"}</span>
+            </button>
+          </div>
+        </section>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="shared-form">
+          <section className="shared-form-section">
+            <div className="shared-form-section-heading">
+              <h2>Client Information</h2>
+            </div>
+            <div
+              className={`shared-form-card-body ${
+                isEditing
+                  ? "shared-form-card-body--three-columns"
+                  : "shared-form-card-body--two-columns"
+              } ${
+                isEditing ? "!gap-4" : "!gap-1"
+              }`}
+            >
+              {fields.map(renderField)}
+            </div>
+          </section>
+
+          {isEditing && (
+            <div className="vendor-form-actions">
+              <button
+                type="button"
+                className="vendor-form-reset-button"
+                onClick={handleReset}
+                disabled={isUpdatingLead}
+              >
+                <LuRotateCcw aria-hidden="true" />
+                <span>Reset</span>
+              </button>
+              <button
+                type="submit"
+                className="vendor-form-submit-button"
+                disabled={isUpdatingLead}
+              >
+                <LuSend aria-hidden="true" />
+                <span>{isUpdatingLead ? "Submitting..." : "Submit"}</span>
+              </button>
+            </div>
+          )}
+        </form>
+      </div>
     </div>
   );
 };

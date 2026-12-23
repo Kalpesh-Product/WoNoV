@@ -1117,6 +1117,62 @@ const updateCompanyKycDocument = async (req, res, next) => {
   }
 };
 
+const deleteCompanyKycDocument = async (req, res, next) => {
+  try {
+    const { type, nameOfDirector, documentName, documentLink } = req.body;
+    if (
+      !req.company ||
+      !["companyKyc", "directorKyc"].includes(type) ||
+      !documentName ||
+      !documentLink ||
+      (type === "directorKyc" && !nameOfDirector)
+    ) {
+      return res.status(400).json({ message: "Valid KYC document details are required" });
+    }
+
+    const company = await Company.findById(req.company).exec();
+    if (!company) {
+      return res.status(404).json({ message: "Company not found" });
+    }
+
+    let documents;
+    if (type === "companyKyc") {
+      if (company.kycDetails.companyKycEntry?.isDeleted || company.kycDetails.companyKycEntry?.permanentlyDeleted) {
+        return res.status(404).json({ message: "Company KYC entry not found" });
+      }
+      documents = company.kycDetails.companyKyc;
+    } else {
+      const director = company.kycDetails.directorKyc.find(
+        (entry) => entry.nameOfDirector === nameOfDirector && !entry.isDeleted,
+      );
+      if (!director) {
+        return res.status(404).json({ message: "Director not found" });
+      }
+      documents = director.documents;
+    }
+
+    const documentIndex = documents.findIndex(
+      (document) =>
+        document.name?.trim() === documentName.trim() &&
+        document.documentLink?.trim() === documentLink.trim(),
+    );
+    if (documentIndex === -1) {
+      return res.status(404).json({ message: "Document not found" });
+    }
+
+    const document = documents[documentIndex];
+    if (document.documentId) {
+      await handleDocumentDelete(document.documentId);
+    }
+    documents.splice(documentIndex, 1);
+    await company.save({ validateBeforeSave: false });
+
+    return res.status(200).json({ message: "Document deleted successfully" });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const createCompanyKycEntry = async (req, res, next) => {
   try {
     const { type, nameOfDirector } = req.body;
@@ -2081,6 +2137,7 @@ module.exports = {
   addCompanyKyc,
   createCompanyKycEntry,
   updateCompanyKycDocument,
+  deleteCompanyKycDocument,
   getCompanyKyc,
   getComplianceDocuments,
   uploadComplianceDocument,

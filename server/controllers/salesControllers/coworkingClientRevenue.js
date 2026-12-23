@@ -1,4 +1,5 @@
 const CoworkingRevenue = require("../../models/sales/CoworkingRevenue");
+const { normalizeRevenueDocumentType } = require("../../utils/revenueDocumentType");
 const mongoose = require("mongoose");
 const CoworkingClient = require("../../models/sales/CoworkingClient");
 const Service = require("../../models/sales/ClientService");
@@ -291,6 +292,15 @@ const updateRevenueInvoice = async (req, res, next) => {
           .exec()
       : null;
 
+    const documentType = normalizeRevenueDocumentType(
+      updates.documentType || existingRevenue?.documentType,
+    );
+    if (!documentType) {
+      return res.status(400).json({
+        message: "Select Invoice or Credit Note as the document type.",
+      });
+    }
+
     previousInvoiceId = existingRevenue?.invoice?.id || null;
 
     const allowedFields = [
@@ -302,11 +312,13 @@ const updateRevenueInvoice = async (req, res, next) => {
       "noOfDesks", "deskRate", "occupation", "revenue", "totalTerm",
       "dueTerm", "rentDate", "invoiceUploadedAt", "rentStatus", "pastDueDate",
       "annualIncrement", "nextIncrementDate", "invoiceUploadedBy",
+      "documentType",
     ];
     const payload = allowedFields.reduce((result, field) => {
       if (updates[field] !== undefined) result[field] = updates[field];
       return result;
     }, {});
+    payload.documentType = documentType;
 
     if (payload.invoiceUploadedAt) {
       payload.invoiceUploadedAt = new Date(payload.invoiceUploadedAt);
@@ -550,9 +562,149 @@ const bulkInsertCoworkingClientRevenues = async (req, res, next) => {
   }
 };
 
+const createCoworkingRevenue = async (req, res, next) => {
+  let uploadedInvoiceId = null;
+
+  try {
+    const {
+      client,
+      documentType: rawDocumentType,
+      clientName,
+      clientInvoiceName,
+      channel,
+      occupation,
+      noOfDesks,
+      deskRate,
+      revenue,
+      totalTerm,
+      dueTerm,
+      rentDate,
+      invoiceUploadedAt,
+      rentStatus,
+      pastDueDate,
+      annualIncrement,
+      nextIncrementDate,
+    } = req.body;
+
+    const documentType = normalizeRevenueDocumentType(rawDocumentType);
+    if (!documentType) {
+      return res.status(400).json({
+        message: "Select Invoice or Credit Note as the document type.",
+      });
+    }
+
+    if (!client || !mongoose.Types.ObjectId.isValid(client)) {
+      return res.status(400).json({ message: "Select a client." });
+    }
+
+    const companyId = req.company;
+    const [foundCompany, clientExists] = await Promise.all([
+      Company.findById(companyId).lean().exec(),
+      CoworkingClient.findOne({ _id: client, company: companyId }).lean().exec(),
+    ]);
+
+    if (!foundCompany) {
+      return res.status(404).json({ message: "Company not found" });
+    }
+    if (!clientExists) {
+      return res.status(404).json({ message: "Coworking client not found" });
+    }
+
+    const payload = {
+      company: companyId,
+      clients: client,
+      clientName: clientName || clientExists.clientName,
+      clientInvoiceName:
+        clientInvoiceName ||
+        clientExists.clientInvoiceName ||
+        clientExists.clientName,
+      channel: channel || clientExists.bookingType,
+      occupation,
+      noOfDesks: Number(noOfDesks) || 0,
+      deskRate: Number(deskRate) || 0,
+      revenue: Number(revenue) || 0,
+      totalTerm: Number(totalTerm) || 0,
+      dueTerm: dueTerm !== undefined && dueTerm !== "" ? Number(dueTerm) : undefined,
+      rentDate: rentDate ? new Date(rentDate) : new Date(),
+      invoiceUploadedAt: invoiceUploadedAt
+        ? new Date(invoiceUploadedAt)
+        : new Date(),
+      rentStatus: rentStatus || "Unpaid",
+      pastDueDate: pastDueDate ? new Date(pastDueDate) : undefined,
+      annualIncrement: Number(annualIncrement) || 0,
+      nextIncrementDate: nextIncrementDate
+        ? new Date(nextIncrementDate)
+        : undefined,
+      documentType,
+      isBulkUpload: false,
+      invoiceUploadedBy: req.user || null,
+    };
+
+    if (req.file) {
+      const allowedMimeTypes = [
+        "application/pdf",
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ];
+
+      if (!allowedMimeTypes.includes(req.file.mimetype)) {
+        return res.status(400).json({
+          message: "Invalid file type. Allowed types: PDF, DOC, DOCX",
+        });
+      }
+
+      let processedBuffer = req.file.buffer;
+      const originalFilename = req.file.originalname;
+
+      if (req.file.mimetype === "application/pdf") {
+        const pdfDoc = await PDFDocument.load(req.file.buffer);
+        pdfDoc.setTitle(
+          originalFilename ? originalFilename.split(".")[0] : "Untitled",
+        );
+        processedBuffer = await pdfDoc.save();
+      }
+
+      const uploadResult = await handleDocumentUpload(
+        processedBuffer,
+        `${foundCompany.companyName}/coworking-revenues/${
+          payload.clientName || "client"
+        }`,
+        originalFilename,
+      );
+
+      if (!uploadResult?.public_id) {
+        return res.status(500).json({ message: "Failed to upload document" });
+      }
+
+      uploadedInvoiceId = uploadResult.public_id;
+      const invoiceDate = payload.invoiceUploadedAt || new Date();
+      payload.invoice = {
+        name: originalFilename,
+        link: uploadResult.secure_url,
+        id: uploadResult.public_id,
+        date: invoiceDate,
+      };
+      payload.invoiceUploadedAt = invoiceDate;
+    }
+
+    const revenueDoc = await CoworkingRevenue.create(payload);
+
+    return res.status(201).json({
+      message: "Co-working invoice added successfully",
+      revenue: revenueDoc,
+    });
+  } catch (error) {
+    if (uploadedInvoiceId) {
+      await handleFileDelete(uploadedInvoiceId).catch(() => null);
+    }
+    next(error);
+  }
+};
+
 module.exports = {
   addRevenue,
   getRevenues,
+  createCoworkingRevenue,
   updateRevenueInvoice,
   bulkInsertCoworkingClientRevenues,
 };

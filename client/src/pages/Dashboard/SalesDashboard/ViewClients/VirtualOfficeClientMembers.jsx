@@ -57,7 +57,12 @@ const VirtualOfficeClientMembers = () => {
                     loading={isLoading}
                     search
                     searchColumn="memberName"
+                    searchAlignment="left"
+                    titleDivider
                     tableTitle={`${selectedClient?.clientName || "Client"} Members`}
+                    exportData
+                    exportButtonVariant="light"
+                    rowHeight={46}
                     data={memberData}
                     columns={[
                         { field: "srNo", headerName: "SR No", width: 90 },

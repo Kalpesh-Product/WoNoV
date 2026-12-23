@@ -40,6 +40,13 @@ const budgetSchema = new mongoose.Schema(
     actualAmount: {
       type: Number,
     },
+    gstRate: { type: Number, enum: [5, 18, 40], default: undefined },
+    gstAmount: { type: Number, default: 0 },
+    invoiceAmount: { type: Number, default: 0 },
+    addOns: {
+      type: [{ name: String, amount: { type: Number, default: 0 } }],
+      default: [],
+    },
     actualAmountDate: {
       type: Date,
       default: null,

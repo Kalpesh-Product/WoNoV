@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
-import PageFrame from "../../../../components/Pages/PageFrame";
 import AgTable from "../../../../components/AgTable";
 import StatusChip from "../../../../components/StatusChip";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -353,7 +352,6 @@ const VirtualOfficeClients = () => {
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <PageFrame>
         <AgTable
           containerClassName="visitor-team-members-table"
           data={filteredVerticalData}
@@ -383,14 +381,16 @@ const VirtualOfficeClients = () => {
             )
           }
           search
+          searchAlignment="left"
+          titleDivider
           toolbarTabs={CLIENT_STATUS_TABS}
           activeToolbarTab={activeClientStatus}
           onToolbarTabChange={setActiveClientStatus}
           exportData
-          exportButtonExternalStyles="!border-slate-200 !bg-white !text-[#0A2472] hover:!bg-slate-50"
+          exportButtonVariant="light"
           exportInTitleRow={isVerticalClientDetailsRoute}
+          rowHeight={46}
         />
-      </PageFrame>
     </div>
   );
 };

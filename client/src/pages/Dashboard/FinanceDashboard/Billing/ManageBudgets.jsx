@@ -3,14 +3,16 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import dayjs from "dayjs";
 import { Chip, TextField } from "@mui/material";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { CheckCircleOutline, DescriptionOutlined } from "@mui/icons-material";
+import { MdOutlineDescription, MdOutlineEdit, MdOutlineRemoveRedEye } from "react-icons/md";
 import { toast } from "sonner";
 
 import DetalisFormatted from "../../../../components/DetalisFormatted";
 import PaidAmountHistory from "../../../../components/PaidAmountHistory";
-import MuiModal from "../../../../components/MuiModal";
-import PageFrame from "../../../../components/Pages/PageFrame";
-import PrimaryButton from "../../../../components/PrimaryButton";
+import CommonManageModal from "../../../../components/Forms/CommonManageModal";
+import { FormSection } from "../../../../components/Forms/FormLayout";
+import WidgetSection from "../../../../components/WidgetSection";
+import SummaryCards from "../../../../components/SummaryCards";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
@@ -35,6 +37,10 @@ const ManageBudgets = () => {
   const [viewDetailsId, setViewDetailsId] = useState(null);
   const [viewDetailsSrNo, setViewDetailsSrNo] = useState(null);
   const [editRow, setEditRow] = useState(null);
+  const [selectedMonthCount, setSelectedMonthCount] = useState(0);
+  const handleDateFilterChange = useCallback(({ filteredData }) => {
+    setSelectedMonthCount(filteredData.length);
+  }, []);
 
   const {
     control,
@@ -141,6 +147,9 @@ const ManageBudgets = () => {
       flex: 1.6,
     },
     { field: "actualAmount", headerName: "Actual Amount (INR)", flex: 1.2 },
+    { field: "gstRateDisplay", headerName: "GST Rate", flex: 0.8 },
+    { field: "invoiceAmountDisplay", headerName: "Invoice Amount (INR)", flex: 1.2 },
+    { field: "addOnsSummary", headerName: "Add-ons", flex: 1.5 },
     { field: "dueDate", headerName: "Due Date", flex: 1.1 },
     {
       field: "status",
@@ -178,12 +187,12 @@ const ManageBudgets = () => {
       field: "actions",
       headerName: "Actions",
       pinned: "right",
-      width: 90,
+      width: 140,
       cellRenderer: (params) => (
-        <div className="flex h-full items-center gap-2">
+        <div className="flex h-full w-full items-center justify-center gap-3 px-2">
           <button
             type="button"
-            className="text-subtitle text-primary cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-subtitle text-primary hover:bg-[#eef3fb]"
             title="View budget details"
             aria-label="View budget details"
             onClick={() => {
@@ -200,6 +209,7 @@ const ManageBudgets = () => {
 
           <ThreeDotMenu
             rowId={params.data?._id}
+            buttonSx={{ width: 36, height: 36, color: "#1E3D73" }}
             menuItems={[
               {
                 label: "Edit",
@@ -210,18 +220,40 @@ const ManageBudgets = () => {
         </div>
       ),
     },
-  ], [handleOpenEdit]);
+  ].map((column) => ({
+    ...column,
+    minWidth: {
+      srNo: 90,
+      vendorName: 170,
+      expanseName: 210,
+      expanseType: 170,
+      paymentType: 160,
+      projectedAmount: 190,
+      financeAmount: 170,
+      remainingAmount: 190,
+      actualAmount: 190,
+      gstRateDisplay: 110,
+      invoiceAmountDisplay: 190,
+      addOnsSummary: 200,
+      dueDate: 150,
+      status: 155,
+      actions: 140,
+    }[column.field] || 160,
+    tooltipField: column.field === "actions" ? undefined : column.field,
+  })), [handleOpenEdit]);
 
   const tableData = useMemo(() => budgetHistory
     .filter((item) => String(item?.status || "").toLowerCase() === "approved")
     .map((item) => {
+      const { srNo: budgetSerial, ...budgetFields } = item;
       const invoice = item?.invoice || {};
       const unit = item?.unit || {};
       const projectedAmountRaw = Number(item?.projectedAmount || 0);
       const financeAmountRaw = Number(item?.financeAmount || 0);
 
       return {
-        ...item,
+        ...budgetFields,
+        budgetSrNo: budgetSerial || "-",
         department: item?.department?.name || item?.department || "-",
         vendorName: item?.vendor?.companyName || item?.vendor?.name || "-",
         unitName: unit?.unitName || "-",
@@ -236,6 +268,9 @@ const ManageBudgets = () => {
           Number(item?.actualAmount || 0) - financeAmountRaw,
         ),
         actualAmount: inrFormat(item?.actualAmount || 0),
+        gstRateDisplay: item?.gstRate ? `${item.gstRate}%` : "-",
+        invoiceAmountDisplay: item?.invoiceAmount == null ? "-" : inrFormat(item.invoiceAmount),
+        addOnsSummary: (item?.addOns || []).map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`).join(", ") || "-",
         dueDate: item?.dueDate ? humanDate(item.dueDate) : "-",
         dueDateRaw: item?.dueDate ? dayjs(item.dueDate).toISOString() : null,
         invoiceName: invoice?.name || "-",
@@ -245,6 +280,10 @@ const ManageBudgets = () => {
         isPaid: item?.status === "Approved" ? "Paid" : "Unpaid",
       };
     }), [budgetHistory]);
+  const currentMonth = dayjs().format("YYYY-MM");
+  const currentMonthApprovedCount = tableData.filter((budget) =>
+    budget.dueDateRaw && dayjs(budget.dueDateRaw).format("YYYY-MM") === currentMonth,
+  ).length;
 
   const selectedBudget = viewDetailsId
     ? tableData.find((item) => String(item?._id) === viewDetailsId)
@@ -295,25 +334,76 @@ const ManageBudgets = () => {
   );
 
   return (
-    <PageFrame>
+    <div className="flex flex-col gap-8">
+      <SummaryCards
+        columns={2}
+        cards={[
+          {
+            id: "total-approved-budgets",
+            label: "Total Approved Budget",
+            value: currentMonthApprovedCount,
+            subtitle: "Current month",
+            icon: DescriptionOutlined,
+            color: "#1E3D73",
+            iconBackground: "#eaf0ff",
+          },
+          {
+            id: "approved-budgets-month",
+            label: "Approved Budget",
+            value: selectedMonthCount,
+            subtitle: "Selected month",
+            icon: CheckCircleOutline,
+            color: "#1E3D73",
+            iconBackground: "#eaf0ff",
+          },
+        ]}
+      />
+      <WidgetSection
+        title="Manage Budgets"
+        titleClassName="!text-title"
+        className="standard-widget-table standard-widget-table--center-dates"
+        border
+        flushBody
+      >
       <MemoizedYearWiseTable
         data={tableData}
         columns={columns}
         dateColumn="dueDateRaw"
+        onDateFilterChange={handleDateFilterChange}
         search
-        tableTitle="Manage Budgets"
         tableHeight={450}
-        isLoading={isBudgetLoading}
+        loading={isBudgetLoading}
         exportData
+        exportFileName="Manage Budgets"
+        standardTableStyle
+        compactToolbar
+        searchAlignment="left"
+        exportButtonVariant="light"
+        rowHeight={46}
         getRowId={getManageBudgetsRowId}
       />
+      </WidgetSection>
 
-      <MuiModal
+      <CommonManageModal
         open={Boolean(editRow)}
         onClose={handleCloseEdit}
-        title="Manage Budget"
+        title="Edit Budget"
+        mode="edit"
+        headerIcon={MdOutlineEdit}
+        formSectionTitle="Budget Details"
+        formId="manage-budget-edit-form"
+        submitLabel="Save Changes"
+        submitDisabled={isUpdatePending}
+        submitLoading={isUpdatePending}
+        onReset={() => reset({ financeAmount: "" })}
+        editWidthClass="w-[min(94vw,700px)]"
+        editMaxWidth={700}
       >
-        <form onSubmit={handleSubmit(onEditSubmit)} className="space-y-4">
+        <form
+          id="manage-budget-edit-form"
+          onSubmit={handleSubmit(onEditSubmit)}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        >
           <TextField
             label="Expense Name"
             value={editRow?.expanseName || ""}
@@ -386,7 +476,7 @@ const ManageBudgets = () => {
             disabled
           />
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="contents">
             <TextField
               label="Total Paid Amount"
               value={inrFormat(editRow?.financeAmountRaw || 0)}
@@ -439,29 +529,27 @@ const ManageBudgets = () => {
             disabled
           />
 
-          <div className="flex justify-center">
-            <PrimaryButton
-              title="Submit"
-              type="submit"
-              externalStyles="w-full"
-              isLoading={isUpdatePending}
-              disabled={isUpdatePending}
-            />
-          </div>
         </form>
-      </MuiModal>
+      </CommonManageModal>
 
       {viewDetails && (
-        <MuiModal
+        <CommonManageModal
           open={Boolean(viewDetails)}
           onClose={closeViewDetails}
-          title={
-            <span className="text-subtitle font-pmedium text-primary my-4 uppercase">
-              Department-Invoice Approval Budget Summary
-            </span>
-          }
+          title="Budget Details"
+          mode="view"
+          headerIcon={MdOutlineDescription}
+          viewWidthClass="w-[min(94vw,620px)]"
+          viewHeightClass="h-auto max-h-[90vh]"
+          viewContentClassName="ticket-view-modal-content"
         >
-          <div className="space-y-3">
+          <FormSection
+            title="Department-Invoice Approval Budget Summary"
+            icon={MdOutlineDescription}
+            fullWidth
+            bodyClassName="!block !p-4"
+          >
+          <div className="flex flex-col gap-2">
             <BudgetViewDetail title="Sr No" detail={viewDetails.srNo} />
             <BudgetViewDetail
               title="Department"
@@ -515,6 +603,14 @@ const ManageBudgets = () => {
             <BudgetViewDetail
               title="Actual Amount"
               detail={`INR ${Number(viewDetails.actualAmountRaw || 0).toLocaleString("en-IN")}`}
+            />
+            <BudgetViewDetail title="GST Rate" detail={viewDetails.gstRate ? `${viewDetails.gstRate}%` : "-"} />
+            <BudgetViewDetail title="Invoice Amount" detail={viewDetails.invoiceAmount == null ? "-" : `INR ${inrFormat(viewDetails.invoiceAmount)}`} />
+            <BudgetViewDetail
+              title="Add-ons"
+              detail={viewDetails.addOns?.length
+                ? viewDetails.addOns.map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`).join(", ")
+                : "-"}
             />
             <BudgetViewDetail
               title="Unit"
@@ -570,9 +666,10 @@ const ManageBudgets = () => {
               detail={viewDetails.approvalLevel || "\u2014"}
             />
           </div>
-        </MuiModal>
+          </FormSection>
+        </CommonManageModal>
       )}
-    </PageFrame>
+    </div>
   );
 };
 

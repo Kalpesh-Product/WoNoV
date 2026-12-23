@@ -828,6 +828,9 @@ const updateProfile = async (req, res, next) => {
     const updateData = req.body;
     const { userId } = req.params;
     const newProfilePicture = req.file;
+    const removeProfilePicture =
+      updateData?.removeProfilePicture === true ||
+      updateData?.removeProfilePicture === "true";
 
     if (updateData?.dob !== undefined) {
       updateData.dateOfBirth = updateData.dob;
@@ -906,6 +909,7 @@ const updateProfile = async (req, res, next) => {
       "password",
       "refreshToken",
       "empId",
+      "removeProfilePicture",
     ]);
 
     const addFlattenedFields = (value, path = [], rootKey = null) => {
@@ -958,6 +962,22 @@ const updateProfile = async (req, res, next) => {
     }
 
     let profilePictureUpdate = null;
+
+    if (removeProfilePicture && !newProfilePicture) {
+      if (targetUser.profilePicture?.id) {
+        const response = await handleFileDelete(targetUser.profilePicture.id);
+        if (response.result !== "ok") {
+          throw new CustomError(
+            "Failed to delete profile picture",
+            logPath,
+            logAction,
+            logSourceKey,
+          );
+        }
+      }
+      profilePictureUpdate = { id: "", url: "" };
+      updatePayload.profilePicture = profilePictureUpdate;
+    }
 
     if (newProfilePicture) {
       // const foundUser = await User.findOne({ _id: userId }).lean().exec();

@@ -71,6 +71,7 @@ const {
 const {
   addRevenue,
   getRevenues,
+  createCoworkingRevenue,
   bulkInsertCoworkingClientRevenues,
   updateRevenueInvoice,
 } = require("../controllers/salesControllers/coworkingClientRevenue");
@@ -200,6 +201,11 @@ router.patch(
 
 //Revenues
 router.post("/add-coworking-revenue", addRevenue);
+router.post(
+  "/create-coworking-revenue",
+  upload.single("client-invoice"),
+  createCoworkingRevenue,
+);
 router.get("/fetch-coworking-revenues", getRevenues);
 router.patch(
   "/coworking-revenue-invoice",

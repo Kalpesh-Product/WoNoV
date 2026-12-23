@@ -9,7 +9,7 @@ import { CircularProgress, Popover } from "@mui/material";
 import { DateCalendar } from "@mui/x-date-pickers/DateCalendar";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { useEffect, useMemo, useState } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { PERMISSIONS } from "../../../constants/permissions";
 import useUserPermissions from "../../../hooks/useUserPermissions";
@@ -350,7 +350,13 @@ const InvestorDashboardCards = ({
             key={card.title}
             {...(card.clickable === false
               ? {}
-              : { type: "button", onClick: () => navigate(card.route) })}
+              : {
+                  type: "button",
+                  onClick: () =>
+                    startTransition(() => {
+                      navigate(card.route);
+                    }),
+                })}
             className={`relative flex min-h-[92px] items-center rounded-lg border border-[#e8ecf4] bg-white px-5 py-4 text-left shadow-sm ${
               card.suffix ? "gap-2" : "gap-4"
             }`}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Controller, useForm } from "react-hook-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MenuItem, TextField } from "@mui/material";
@@ -18,6 +19,8 @@ import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import WidgetTable from "../../../components/Tables/WidgetTable";
 import StatusChip from "../../../components/StatusChip";
 import FyBarGraph from "../../../components/graphs/FyBarGraph";
+import { InvoiceStatusChart } from "../../../components/graphs/InvoiceBarChart";
+import { PERMISSIONS } from "../../../constants/permissions";
 import DetalisFormatted from "../../../components/DetalisFormatted";
 import UploadFileInput from "../../../components/UploadFileInput";
 import PrimaryButton from "../../../components/PrimaryButton";
@@ -89,6 +92,7 @@ const getAlternateTaxCalculations = (taxableAmount, gstRate = 18) => {
 
 const getEmptyAlternateFormValues = (centralManagement) => ({
   selectedClient: "",
+  documentType: "",
   name: "",
   clientInvoiceName: "",
   particulars: "",
@@ -131,6 +135,8 @@ const AltRevenues = ({
   particularsGroup,
   canAdd = true,
 }) => {
+  const location = useLocation();
+  const isSalesMixBagRevenue = location.pathname.includes("/mix-bag/revenue/");
   const axios = useAxiosPrivate();
   const [viewRow, setViewRow] = useState(null);
   const [editRow, setEditRow] = useState(null);
@@ -395,6 +401,7 @@ const AltRevenues = ({
       )
         ? row.name
         : "",
+      documentType: row.documentType || "",
       name: row.name || "",
       clientInvoiceName: row.clientInvoiceName || "",
       particulars: row.particulars || "",
@@ -443,6 +450,7 @@ const AltRevenues = ({
           ["gst", values.gst],
           ["invoiceAmount", values.invoiceAmount],
           ["status", values.status],
+          ["documentType", values.documentType],
         ].forEach(([key, value]) => {
           if (value !== undefined && value !== null && value !== "") {
             formData.append(key, value);
@@ -501,6 +509,7 @@ const AltRevenues = ({
   const revenueColumns = [
     { headerName: "Sr No", field: "srNo", width: 90 },
     { headerName: "Particulars", field: "particulars", minWidth: 190, flex: 1.2 },
+    { headerName: "Document Type", field: "documentType", valueFormatter: ({ value }) => value || "-" },
     {
       headerName: "Taxable Amount (INR)",
       field: "taxableAmount",
@@ -557,6 +566,7 @@ const AltRevenues = ({
   const billingColumns = [
     { headerName: "Sr No", field: "srNo", width: 90 },
     { headerName: "Client Name", field: "clientName"},
+    { headerName: "Document Type", field: "documentType", valueFormatter: ({ value }) => value || "-" },
     { headerName: "Particulars", field: "particulars"},
     {
       headerName: "Taxable Amount (INR)",
@@ -643,6 +653,16 @@ const AltRevenues = ({
 
   return (
     <div className="flex flex-col gap-4">
+      {isBillingView && !isLoadingAlternateRevenue && (
+        <InvoiceStatusChart
+          permission={centralManagement
+            ? PERMISSIONS.FINANCE_BILLING_CENTRAL_MANAGEMENT_PAID_UNPAID_GRAPH.value
+            : PERMISSIONS.FINANCE_BILLING_ALTERNATE_PAID_UNPAID_GRAPH.value}
+          records={tableData}
+          dateKey="invoiceCreationDate"
+          amountKey={amountKey}
+        />
+      )}
       {showChart && (isLoadingAlternateRevenue ? (
         <SalesDashboardPageSkeleton chartTitle={chartTitle} />
       ) : (
@@ -658,6 +678,30 @@ const AltRevenues = ({
           selectedFY={selectedFY}
           onSelectedFYChange={setSelectedFY}
           disableHoverCrosshair
+          totalHeaderChip={isSalesMixBagRevenue && showChart}
+          sectionBorderColor={isSalesMixBagRevenue && showChart ? "#e5ebf3" : undefined}
+          sectionBodyBorderColor={isSalesMixBagRevenue && showChart ? "#e5ebf3" : undefined}
+          headerStyle={isSalesMixBagRevenue && showChart ? {
+            boxSizing: "border-box",
+            width: "calc(100% + 24px)",
+            minHeight: "66px",
+            marginLeft: "-12px",
+            marginRight: "-12px",
+            padding: "0 24px",
+            border: 0,
+            borderBottom: "1px solid #e5ebf3",
+            borderRadius: 0,
+            background: "#fff",
+          } : undefined}
+          bodyStyle={isSalesMixBagRevenue && showChart ? { border: 0, borderTop: 0, borderRadius: 0 } : undefined}
+          containerStyle={isSalesMixBagRevenue && showChart ? {
+            boxSizing: "border-box",
+            padding: "12px",
+            border: "1px solid #e5e7eb",
+            borderRadius: "16px",
+            background: "#fff",
+            boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+          } : undefined}
         />
       ))}
 
@@ -665,8 +709,24 @@ const AltRevenues = ({
         <SalesDashboardPageSkeleton tableTitle={tableTitle} />
       ) : (
         <WidgetTable
-          standardTableStyle={isBillingView}
-          centerDateControls={isBillingView}
+          standardTableStyle={
+            (isSalesMixBagRevenue && showChart) || isBillingView
+          }
+          searchAlignment={isSalesMixBagRevenue && showChart ? "left" : undefined}
+          exportButtonVariant={isSalesMixBagRevenue && showChart ? "light" : undefined}
+          rowHeight={isSalesMixBagRevenue && showChart ? 46 : 50}
+          titleDivider={isSalesMixBagRevenue && showChart}
+          titleClassName={isSalesMixBagRevenue && showChart ? "!text-title" : ""}
+          centerDateControls={
+            (isSalesMixBagRevenue && showChart) || isBillingView
+          }
+          tableContainerClassName={
+            isSalesMixBagRevenue && showChart
+              ? "sales-mix-bag-revenue-table"
+              : centralManagement && isBillingView
+                ? "central-management-invoicing-table"
+                : ""
+          }
           toolbarTabs={isBillingView ? ALTERNATE_INVOICE_FILTERS : []}
           activeToolbarTab={invoiceStatusFilter}
           onToolbarTabChange={setInvoiceStatusFilter}
@@ -736,6 +796,10 @@ const AltRevenues = ({
             <DetalisFormatted
               title="Client Name"
               detail={viewRow.name || viewRow.clientName || "-"}
+            />
+            <DetalisFormatted
+              title="Document Type"
+              detail={viewRow.documentType || "-"}
             />
             <DetalisFormatted
               title="Client Invoice Name"
@@ -862,6 +926,28 @@ const AltRevenues = ({
             onSubmit={handleSubmit(saveAlternateRevenue)}
             className="grid grid-cols-1 gap-4 md:grid-cols-2"
           >
+            <div className="md:col-span-2">
+              <Controller
+                name="documentType"
+                control={control}
+                rules={{ required: "Select a document type" }}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    select
+                    label="Document Type"
+                    size="small"
+                    fullWidth
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  >
+                    <MenuItem value="">Select Document Type</MenuItem>
+                    <MenuItem value="Invoice">Invoice</MenuItem>
+                    <MenuItem value="Credit Note">Credit Note</MenuItem>
+                  </TextField>
+                )}
+              />
+            </div>
             <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-2">
               <Controller
                 name="selectedClient"

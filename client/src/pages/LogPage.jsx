@@ -99,7 +99,6 @@ const formatIsoDateValue = (value) => {
 };
 import DetalisFormatted from "../components/DetalisFormatted";
 import MuiModal from "../components/MuiModal";
-import PageFrame from "../components/Pages/PageFrame";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
 import dayjs from "dayjs";
 
@@ -254,8 +253,8 @@ const LogPage = ({
     {
       headerName: "Sr No",
       field: "srNo",
-      width: 100,
-      sort: "desc",
+      width: 90,
+      sortable: false,
     },
     {
       headerName: "User",
@@ -270,12 +269,13 @@ const LogPage = ({
     {
       headerName: "Path",
       field: "path",
-      flex: 1,
+      flex: 2,
+      minWidth: 180,
     },
     {
       headerName: "Date",
       field: "createdAtExport",
-      flex: 1,
+      width: 200,
       valueFormatter: (params) => {
         if (!params.value) return "-";
         return params.value;
@@ -296,10 +296,11 @@ const LogPage = ({
     {
       headerName: "Actions",
       field: "actions",
-      flex: 1,
+      width: 110,
       align: "center",
       headerAlign: "center",
       pinned: "right",
+      lockPinned: true,
       suppressCsvExport: true,
       cellRenderer: (params) => (
         <div className="flex h-full min-h-[36px] items-center justify-center">
@@ -717,13 +718,20 @@ const LogPage = ({
 
   return (
     <div className="p-4">
-      <PageFrame>
         <YearWiseTable
+          containerClassName="meeting-reports-table book-meetings-table profile-hr-attendance-table"
+          useMeetingTableCard={false}
+          compactToolbar
+          titleDivider
+          searchAlignment="left"
+          clientPagination
+          paginationPageSize={25}
+          gridHeight={480}
+          exportButtonVariant="light"
           loading={isLoading}
           data={tableDataWithDetails || []}
           columns={columns}
           dateColumn="createdAt"
-          tableHeight={400}
           tableTitle={tableTitle}
           exportData={true}
           exportAllColumns
@@ -759,7 +767,6 @@ const LogPage = ({
               )}
           </div>
         </MuiModal>
-      </PageFrame>
     </div>
   );
 };

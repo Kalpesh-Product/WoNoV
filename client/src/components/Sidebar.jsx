@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { startTransition, useEffect, useState } from "react";
 import {
   FaAngleDown,
   FaChevronUp,
@@ -38,6 +38,7 @@ import { FiLogOut } from "react-icons/fi";
 import useAuth from "../hooks/useAuth";
 import useLogout from "../hooks/useLogout";
 import { PERMISSIONS } from "../constants/permissions";
+import { LayoutGroup, motion } from "motion/react";
 
 const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
   const { isSidebarOpen, setIsSidebarOpen } = useSidebar();
@@ -45,6 +46,14 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [expandedModule, setExpandedModule] = useState(0);
+  const [expandedSections, setExpandedSections] = useState({
+    apps: true,
+    general: true,
+    upcoming: true,
+    account: true,
+  });
+  const [activeClickedItem, setActiveClickedItem] = useState(null);
+  const [pendingActivePath, setPendingActivePath] = useState(null);
   const [expandedMenuItems, setExpandedMenuItems] = useState(() =>
     location.pathname === "/app/dashboard/sales-dashboard" ||
     location.pathname.startsWith("/app/dashboard/sales-dashboard/") ||
@@ -65,6 +74,10 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
   useEffect(() => {
     setMobileOpen(drawerOpen);
   }, [drawerOpen]);
+
+  useEffect(() => {
+    setPendingActivePath(null);
+  }, [location.pathname]);
 
   const userPermissions = auth?.user?.permissions?.permissions || [];
   const canAccessSidebarItem = (permission) =>
@@ -383,7 +396,16 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
   const filteredModules = filterMenuTree(defaultModules);
 
   const handleMenuOpen = (item) => {
-    navigate(item.route, { flushSync: true });
+    const targetPath =
+      typeof item.route === "string" && item.route.startsWith("/")
+        ? item.route
+        : `/app/${item.route}`;
+    if (item.route && !String(item.route).includes("#")) {
+      setPendingActivePath(targetPath);
+    }
+    startTransition(() => {
+      navigate(item.route);
+    });
     if (onCloseDrawer) onCloseDrawer(); // 🔁 Close drawer on menu click
   };
 
@@ -396,9 +418,28 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
     setExpandedModule((prev) => (prev === index ? null : index));
   };
 
+  const toggleSection = (section) => {
+    setExpandedSections((current) => ({
+      ...current,
+      [section]: !current[section],
+    }));
+  };
+
+  const currentActivePath = pendingActivePath || location.pathname;
   const isActive = (path) =>
-    location.pathname === path || location.pathname.startsWith(`${path}/`);
-  const isAppsActive = (path) => location.pathname.startsWith(`/app/${path}`);
+    currentActivePath === path || currentActivePath.startsWith(`${path}/`);
+  const isModuleActive = (module) =>
+    module.hasModulePermission &&
+    isActive(module.route) &&
+    !hasActiveChild(module);
+  const isAppsActive = (path) => {
+    const itemPath = `/app/${path}`;
+    return isActive(itemPath);
+  };
+  const sidebarItemStateClass = (active) =>
+    active
+      ? "border-transparent text-white"
+      : "border-transparent text-gray-500";
 
   const toggleMenuItem = (menuKey) => {
     setExpandedMenuItems((currentItems) =>
@@ -408,12 +449,39 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
     );
   };
 
-  const renderNestedMenus = (items, parentKey = "", depth = 0) =>
+  const hasActiveChild = (item) =>
+    Boolean(
+      item.submenus?.some(
+        (child) =>
+          (child.route && isActive(child.route)) || hasActiveChild(child),
+      ),
+    );
+
+  const hasSameRouteChild = (item) =>
+    Boolean(
+      item.submenus?.some((child) => child.route === item.route),
+    );
+
+  const renderNestedMenus = (items, parentKey = "", depth = 0, parentRoute = "") =>
     items.map((item) => {
       const menuKey = parentKey ? `${parentKey}/${item.title}` : item.title;
       const hasChildren = Boolean(item.submenus?.length);
       const isExpanded = expandedMenuItems.includes(menuKey);
       const canNavigate = Boolean(item.route);
+      const isSameAsParent = Boolean(item.route) && item.route === parentRoute;
+      const isClickedHere = Boolean(
+        activeClickedItem &&
+          activeClickedItem.key === menuKey &&
+          isActive(activeClickedItem.path),
+      );
+      const isParentClicked =
+        isSameAsParent && activeClickedItem?.key === parentKey;
+      const isItemActive = isClickedHere
+        ? canNavigate && isActive(item.route)
+        : canNavigate &&
+          !isParentClicked &&
+          isActive(item.route) &&
+          (!hasChildren || !hasActiveChild(item));
 
       return (
         <div key={item.id || menuKey}>
@@ -422,21 +490,42 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
             aria-expanded={hasChildren ? isExpanded : undefined}
             className={`${
               hasChildren || canNavigate ? "cursor-pointer" : "cursor-default"
-            } py-2.5 text-gray-500 transition-all duration-100 hover:text-[#1E3D73]`}
-            onClick={() =>
-              canNavigate
-                ? handleMenuOpen(item)
-                : hasChildren
-                  ? toggleMenuItem(menuKey)
-                  : undefined
-            }
+            } relative mx-1 rounded-lg border py-2.5 transition-all duration-150 ${
+              isItemActive
+                ? "border-transparent text-white"
+                : "border-transparent text-gray-500"
+            }`}
+            style={{ position: "relative" }}
+            onClick={() => {
+              if (canNavigate) {
+                setActiveClickedItem({ key: menuKey, path: item.route });
+                handleMenuOpen(item);
+              } else if (hasChildren) {
+                toggleMenuItem(menuKey);
+              }
+            }}
           >
+            {isItemActive && (
+              <motion.span
+                layoutId="sidebarActivePill"
+                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  zIndex: 0,
+                  backgroundColor: "#1E3D73",
+                  borderRadius: "0.5rem",
+                }}
+              />
+            )}
             <div
-              className={`flex items-center ${
+              className={`relative z-10 flex items-center ${
                 isSidebarOpen ? "justify-start" : "justify-center"
               }`}
               style={
-                isSidebarOpen ? { paddingLeft: `${depth * 16}px` } : undefined
+                isSidebarOpen
+                  ? { paddingLeft: `${depth * 16}px`, position: "relative", zIndex: 1 }
+                  : { position: "relative", zIndex: 1 }
               }
             >
               <div className="flex w-8 items-center justify-center text-sm">
@@ -481,7 +570,12 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                 isExpanded ? "max-h-96" : "max-h-0"
               }`}
             >
-              {renderNestedMenus(item.submenus, menuKey, depth + 1)}
+              {renderNestedMenus(
+                item.submenus,
+                menuKey,
+                depth + 1,
+                item.route || "",
+              )}
             </div>
           )}
         </div>
@@ -489,6 +583,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
     });
 
   return (
+    <LayoutGroup>
     <div className={`flex flex-col px-2  bg-gray`}>
       <div
         className={`${
@@ -498,41 +593,56 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
         <div className="flex relative w-full">
           <div className="p-0 flex flex-col gap-2 w-full">
             <div
-              className={`rounded-md  ${
+              className={`rounded-b-md  ${
                 expandedModule === 0 ? "bg-gray-200" : "bg-white"
               }`}
             >
               {filteredModules.map((module, index) => (
                 <div key={index} className="">
                   <div
-                    className={`cursor-pointer text-gray-500  flex ${
+                    className={`relative cursor-pointer flex rounded-lg border pt-1 transition-all duration-150 ${
                       expandedModule === null && isSidebarOpen
                         ? "justify-between pr-2"
                         : expandedModule === 0 && isSidebarOpen
                           ? "justify-between text-[#1E3D73] pr-2"
                           : "justify-center pr-0"
                     } items-center   ${
+                      !isModuleActive(module) &&
                       expandedModule === 0 &&
-                      "bg-gray-200 rounded-t-md text-black"
-                    }  ${
-                      isActive(module.route)
-                        ? "text-primary border-r-4 transition-all duration-100 rounded-tl-md rounded-bl-md "
-                        : ""
-                    }`}
+                      "bg-gray-200 text-black"
+                    } ${sidebarItemStateClass(isModuleActive(module))}`}
                     onClick={() => {
                       if (module.hasModulePermission) {
-                        navigate(module.route, { flushSync: true });
+                        setPendingActivePath(module.route);
+                        startTransition(() => {
+                          navigate(module.route);
+                        });
                       } else if (module.submenus?.length) {
                         toggleModule(index);
                       }
                     }}
                   >
-                    <div className="flex justify-start items-center">
+                    {isModuleActive(module) && (
+                      <motion.span
+                        layoutId="sidebarActivePill"
+                        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          zIndex: 0,
+                          backgroundColor: "#1E3D73",
+                          borderRadius: "0.5rem",
+                        }}
+                      />
+                    )}
+                    <div className="relative z-10 flex justify-start items-center">
                       <div
                         className={`flex items-center justify-center text-sm h-9 w-9 ${
-                          expandedModule === 0
-                            ? "bg-primary text-white rounded-md"
-                            : ""
+                          isModuleActive(module)
+                            ? "text-white"
+                            : expandedModule === 0
+                              ? "bg-primary text-white rounded-md"
+                              : ""
                         }`}
                       >
                         {module.icon}
@@ -544,7 +654,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                     {isSidebarOpen && module.submenus && (
                       <span
                         onClick={() => module.submenus && toggleModule(index)}
-                        className={`transition-transform duration-300 ease-in-out ${
+                        className={`relative z-10 transition-transform duration-300 ease-in-out ${
                           expandedModule === index ? "rotate-180" : "rotate-0"
                         }`}
                       >
@@ -571,147 +681,217 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
             {/* menuitems */}
             {menuItems.length > 0 && (
               <div className="pt-2  flex flex-col gap-2 w-full">
-                <SeperatorUnderline title={"Apps"} />
-                {menuItems.map((item, index) => (
+                <SeperatorUnderline
+                  title="Apps"
+                  expanded={expandedSections.apps}
+                  onToggle={() => toggleSection("apps")}
+                />
+                <div
+                  className={`overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out ${
+                    expandedSections.apps
+                      ? "max-h-[1000px] opacity-100"
+                      : "max-h-0 opacity-0"
+                  }`}
+                >
+                  <div className="flex flex-col gap-2">
+                  {menuItems.map((item, index) => (
                   <div
                     key={index}
                     onClick={() => handleMenuOpen(item)}
-                    className={`cursor-pointer hover:text-primary transition-all duration-100 ${
-                      isAppsActive(item.route)
-                        ? "text-primary bg-gray-200 rounded-md"
-                        : "text-gray-500"
-                    } flex ${
+                    className={`relative cursor-pointer rounded-lg border px-1 transition-all duration-150 ${isAppsActive(item.route) ? "border-transparent text-white" : "border-transparent text-gray-500"} flex ${
                       isSidebarOpen ? "" : "justify-center"
                     } items-center py-0 `}
                   >
+                    {isAppsActive(item.route) && (
+                      <motion.span
+                        layoutId="sidebarActivePill"
+                        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                        style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#1E3D73", borderRadius: "0.5rem" }}
+                      />
+                    )}
                     <div
-                      className={`flex justify-center items-center w-9 h-9 ${
+                      className={`relative z-10 flex justify-center items-center w-9 h-9 ${
                         isAppsActive(item.route)
-                          ? "bg-primary text-white rounded-md"
+                          ? "text-white"
                           : ""
                       } text-sm`}
                     >
                       {item.icon}
                     </div>
                     {isSidebarOpen && (
-                      <span className="pl-5 text-sm">{item.name}</span>
+                      <span className="relative z-10 pl-5 text-sm">{item.name}</span>
                     )}
                   </div>
-                ))}
+                  ))}
+                  </div>
+                </div>
               </div>
             )}
             {/* general */}
             {generalItems.length > 0 && (
               <div className="pt-2  flex flex-col gap-2 w-full">
-                <SeperatorUnderline title={"General"} />
-                {generalItems.map((item, index) => (
+                <SeperatorUnderline
+                  title="General"
+                  expanded={expandedSections.general}
+                  onToggle={() => toggleSection("general")}
+                />
+                <div
+                  className={`overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out ${
+                    expandedSections.general
+                      ? "max-h-[600px] opacity-100"
+                      : "max-h-0 opacity-0"
+                  }`}
+                >
+                  <div className="flex flex-col gap-2">
+                  {generalItems.map((item, index) => (
                   <div
                     key={index}
                     onClick={() => handleMenuOpen(item)}
-                    className={`cursor-pointer hover:text-primary transition-all duration-100 ${
-                      isAppsActive(item.route)
-                        ? "text-primary bg-gray-200 rounded-md"
-                        : "text-gray-500"
-                    } flex ${
+                    className={`relative cursor-pointer rounded-lg border px-1 transition-all duration-150 ${isAppsActive(item.route) ? "border-transparent text-white" : "border-transparent text-gray-500"} flex ${
                       isSidebarOpen ? "" : "justify-center"
                     } items-center py-0 `}
                   >
+                    {isAppsActive(item.route) && (
+                      <motion.span
+                        layoutId="sidebarActivePill"
+                        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                        style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#1E3D73", borderRadius: "0.5rem" }}
+                      />
+                    )}
                     <div
-                      className={`flex justify-center items-center w-9 h-9 ${
+                      className={`relative z-10 flex justify-center items-center w-9 h-9 ${
                         isAppsActive(item.route)
-                          ? "bg-primary text-white rounded-md"
+                          ? "text-white"
                           : ""
                       } text-sm`}
                     >
                       {item.icon}
                     </div>
                     {isSidebarOpen && (
-                      <span className="pl-5 text-sm">{item.name}</span>
+                      <span className="relative z-10 pl-5 text-sm">{item.name}</span>
                     )}
                   </div>
-                ))}
+                  ))}
+                  </div>
+                </div>
               </div>
             )}
             {/* coming soon */}
             {upcomingItems.length > 0 && (
               <div className="pt-2  flex flex-col gap-2 w-full">
-                <SeperatorUnderline smallText title={"Coming-soon"} />
-                {upcomingItems.map((item, index) => (
+                <SeperatorUnderline
+                  smallText
+                  title="Coming-soon"
+                  expanded={expandedSections.upcoming}
+                  onToggle={() => toggleSection("upcoming")}
+                />
+                <div
+                  className={`overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out ${
+                    expandedSections.upcoming
+                      ? "max-h-[600px] opacity-100"
+                      : "max-h-0 opacity-0"
+                  }`}
+                >
+                  <div className="flex flex-col gap-2">
+                  {upcomingItems.map((item, index) => (
                   <div
                     key={index}
                     onClick={() => handleMenuOpen(item)}
-                    className={`cursor-pointer hover:text-primary transition-all duration-100 ${
-                      isAppsActive(item.route)
-                        ? "text-primary bg-gray-200 rounded-md"
-                        : "text-gray-500"
-                    } flex ${
+                    className={`relative cursor-pointer rounded-lg border px-1 transition-all duration-150 ${isAppsActive(item.route) ? "border-transparent text-white" : "border-transparent text-gray-500"} flex ${
                       isSidebarOpen ? "" : "justify-center"
                     } items-center py-0 `}
                   >
+                    {isAppsActive(item.route) && (
+                      <motion.span
+                        layoutId="sidebarActivePill"
+                        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                        style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#1E3D73", borderRadius: "0.5rem" }}
+                      />
+                    )}
                     <div
-                      className={`flex justify-center items-center w-9 h-9 ${
+                      className={`relative z-10 flex justify-center items-center w-9 h-9 ${
                         isAppsActive(item.route)
-                          ? "bg-primary text-white rounded-md"
+                          ? "text-white"
                           : ""
                       } text-sm`}
                     >
                       {item.icon}
                     </div>
                     {isSidebarOpen && (
-                      <span className="pl-5 text-sm">{item.name}</span>
+                      <span className="relative z-10 pl-5 text-sm">{item.name}</span>
                     )}
                   </div>
-                ))}
+                  ))}
+                  </div>
+                </div>
               </div>
             )}
             {/* account */}
             <div className="pt-2 flex flex-col gap-2 w-full">
-              <SeperatorUnderline title={"Account"} />
-              {accountItems.map((item, index) => (
+              <SeperatorUnderline
+                title="Account"
+                expanded={expandedSections.account}
+                onToggle={() => toggleSection("account")}
+              />
+              <div
+                className={`overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out ${
+                  expandedSections.account
+                    ? "max-h-[600px] opacity-100"
+                    : "max-h-0 opacity-0"
+                }`}
+              >
+                <div className="flex flex-col gap-2">
+                {accountItems.map((item, index) => (
                 <div
                   key={index}
                   onClick={() => handleMenuOpen(item)}
-                  className={`cursor-pointer hover:text-primary transition-all duration-100 ${
-                    isAppsActive(item.route)
-                      ? "text-primary bg-gray-200 rounded-md"
-                      : "text-gray-500"
-                  } flex ${
+                  className={`relative cursor-pointer rounded-lg border px-1 transition-all duration-150 ${isAppsActive(item.route) ? "border-transparent text-white" : "border-transparent text-gray-500"} flex ${
                     isSidebarOpen ? "" : "justify-center"
                   } items-center py-0`}
                 >
+                  {isAppsActive(item.route) && (
+                    <motion.span
+                      layoutId="sidebarActivePill"
+                      transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                      style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#1E3D73", borderRadius: "0.5rem" }}
+                    />
+                  )}
                   <div
-                    className={`flex justify-center items-center w-9 h-9 ${
+                    className={`relative z-10 flex justify-center items-center w-9 h-9 ${
                       isAppsActive(item.route)
-                        ? "bg-primary text-white rounded-md"
+                        ? "text-white"
                         : ""
                     } text-sm`}
                   >
                     {item.icon}
                   </div>
                   {isSidebarOpen && (
-                    <span className="pl-5 text-sm">{item.name}</span>
+                    <span className="relative z-10 pl-5 text-sm">{item.name}</span>
                   )}
                 </div>
-              ))}
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className={`flex items-center py-0 text-red-500 hover:text-red-600 transition-all duration-100 ${
-                  isSidebarOpen ? "" : "justify-center"
-                }`}
-              >
-                <span className="flex justify-center items-center w-9 h-9 text-sm">
-                  <FiLogOut />
-                </span>
-                {isSidebarOpen && (
-                  <span className="pl-5 text-sm">Sign Out</span>
-                )}
-              </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className={`flex items-center rounded-lg border border-transparent px-1 py-0 text-red-500 ${
+                    isSidebarOpen ? "" : "justify-center"
+                  }`}
+                >
+                  <span className="flex justify-center items-center w-9 h-9 text-sm">
+                    <FiLogOut />
+                  </span>
+                  {isSidebarOpen && (
+                    <span className="pl-5 text-sm">Sign Out</span>
+                  )}
+                </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
+    </LayoutGroup>
   );
 };
 

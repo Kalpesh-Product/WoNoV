@@ -7,8 +7,8 @@ import { TextField, MenuItem, Modal, Box, IconButton } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import PrimaryButton from "../../../../components/PrimaryButton";
 import usePageDepartment from "../../../../hooks/usePageDepartment";
-import { MdDelete } from "react-icons/md";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { MdDelete, MdOutlineDescription, MdOutlinePayments, MdReceiptLong } from "react-icons/md";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import humanDate from "../../../../utils/humanDateForamt";
 import { toast } from "sonner";
@@ -19,7 +19,7 @@ import dayjs from "dayjs";
 import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
 
 import html2pdf from "html2pdf.js";
-import PageFrame from "../../../../components/Pages/PageFrame";
+import { FormActions, FormLayout, FormSection } from "../../../../components/Forms/FormLayout";
 
 // Tailwind classes
 const cellClasses = "border border-black p-2 text-xs align-top";
@@ -35,6 +35,7 @@ const ReviewRequest = () => {
   const [openPreview, setOpenPreview] = useState(false);
   const department = usePageDepartment();
   const axios = useAxiosPrivate();
+  const queryClient = useQueryClient();
   const { control, watch, setValue, getValues, reset } = useForm({
     mode: "onChange",
     defaultValues: {
@@ -73,7 +74,7 @@ const ReviewRequest = () => {
       },
     });
   const reimbursedBudget = isDepartmentLoading
-    ? []
+    ? 0
     : departmentBudget.filter((item) => item.expanseType === "Reimbursement")
         .length;
 
@@ -87,7 +88,7 @@ const ReviewRequest = () => {
       setValue("fDate", new Date());
       setValue("fSrNo", `FIN-${voucherData.length + 1}`);
     }
-  }, [department?.name, reimbursedBudget, setValue, voucherDetails]);
+  }, [department?.name, reimbursedBudget, setValue, voucherDetails, voucherData.length]);
 
   const selectedLocation = watch("location");
   const selectedUnit = watch("unitId");
@@ -204,6 +205,16 @@ const ReviewRequest = () => {
     },
     onSuccess: (data) => {
       toast.success(data.message);
+      queryClient.setQueryData(["pendingApprovals"], (current) =>
+        Array.isArray(current)
+          ? current.filter((budget) => budget._id !== voucherDetails._id)
+          : current,
+      );
+      queryClient.invalidateQueries({ queryKey: ["pendingApprovals"] });
+      queryClient.invalidateQueries({ queryKey: ["allBudgets"] });
+      queryClient.invalidateQueries({ queryKey: ["voucherData"] });
+      queryClient.invalidateQueries({ queryKey: ["voucherHistory"] });
+      queryClient.invalidateQueries({ queryKey: ["departmentBudget"] });
       setOpenPreview(false);
       reset();
       navigate(
@@ -227,21 +238,47 @@ const ReviewRequest = () => {
     html2pdf().set(opt).from(formRef.current).save();
   };
 
+  const handleReset = () => {
+    reset({
+      srNo: department?.name
+        ? `${department.name.slice(0, 3).toUpperCase()}-${String(reimbursedBudget + 1).padStart(3, "0")}`
+        : "",
+      fSrNo: `FIN-${voucherData.length + 1}`,
+      fDate: new Date(),
+      budgetId: voucherDetails?._id || "",
+      modeOfPayment: "",
+      chequeNo: "",
+      chequeDate: null,
+      advanceAmount: 0,
+      expectedDateInvoice: null,
+      particularName: "",
+      particularAmount: "",
+      particulars: Array.isArray(voucherDetails?.particulars)
+        ? voucherDetails.particulars.map((item) => ({
+            particularName: item?.particularName || "",
+            particularAmount: Number(item?.particularAmount) || 0,
+          }))
+        : [],
+    });
+  };
+
   if (isVoucherPending || isDepartmentLoading || locationsLoading) {
     return <FinanceLoadingSkeleton variant="page" />;
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <PageFrame>
-        <div className="w-full space-y-4">
-          <div className="flex justify-between items-center">
-            <span className="text-title text-primary font-pbold mb-4 uppercase">
-              FINANCE AREA
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-4">
+      <FormLayout
+        title="Review Request"
+        icon={MdOutlineDescription}
+        className="!p-0"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setOpenPreview(true);
+        }}
+        actions={<FormActions onReset={handleReset} submitLabel="Preview" />}
+      >
+          <FormSection title="Finance Details" icon={MdOutlinePayments} fullWidth bodyClassName="!block !p-4">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <Controller
                 name="fSrNo"
@@ -293,8 +330,9 @@ const ReviewRequest = () => {
                 )}
               />
             </div>
-            <span className="text-subtitle font-pmedium">Add Particulars</span>
-            <div className="flex gap-2">
+          </FormSection>
+          <FormSection title="Particulars" icon={MdReceiptLong} fullWidth bodyClassName="!block !p-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
               <Controller
                 name="particularName"
                 control={control}
@@ -322,10 +360,10 @@ const ReviewRequest = () => {
                   />
                 )}
               />
-              <div className="flex flex-col justify-center items-center">
+              <div className="flex items-center">
                 <PrimaryButton
                   title="Add"
-                  externalStyles={"w-1/4"}
+                  type="button"
                   handleSubmit={() => {
                     const { particularName, particularAmount } = watch();
                     if (particularName && particularAmount) {
@@ -342,9 +380,7 @@ const ReviewRequest = () => {
             </div>
             {fields.length > 0 && (
               <div className="mt-4 border border-gray-300 rounded p-3 bg-gray-50">
-                <p className="text-sm font-semibold text-gray-800 mb-2">
-                  Added Particulars (UI Preview Only):
-                </p>
+                <p className="text-sm font-semibold text-gray-800 mb-2">Added Particulars</p>
                 <ul className="text-xs space-y-1">
                   {fields.map((item, index) => (
                     <li
@@ -383,14 +419,11 @@ const ReviewRequest = () => {
                   </span>
                 </div>
 
-                <p className="text-[10px] text-gray-500 mt-2 italic">
-                  * This list is for UI purposes only. The actual voucher
-                  remains unchanged.
-                </p>
               </div>
             )}
-          </div>
+          </FormSection>
 
+          <FormSection title="Payment Details" icon={MdOutlinePayments} fullWidth bodyClassName="!block !p-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {[
               {
@@ -558,18 +591,14 @@ const ReviewRequest = () => {
               )}
             />
           </div>
+          </FormSection>
+      </FormLayout>
 
-          <div className="place-items-center">
-            <PrimaryButton
-              title="Preview"
-              externalStyles={"w-1/4"}
-              handleSubmit={() => setOpenPreview(true)}
-            />
-          </div>
-        </div>
-      </PageFrame>
-
-      <Modal open={openPreview} onClose={() => setOpenPreview(false)}>
+      <Modal
+        open={openPreview}
+        onClose={() => setOpenPreview(false)}
+        slotProps={{ backdrop: { sx: { bgcolor: "rgba(23, 32, 51, 0.8)", backdropFilter: "blur(2px)" } } }}
+      >
         <Box className="absolute top-1/2 left-1/2 bg-white p-4 rounded shadow max-h-screen overflow-y-auto w-[77%] -translate-x-1/2 -translate-y-1/2">
           <div className="flex justify-between items-center mb-2">
             <span className="text-title text-primary font-pbold uppercase">

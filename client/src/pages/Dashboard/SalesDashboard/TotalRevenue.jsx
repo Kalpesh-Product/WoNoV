@@ -123,6 +123,10 @@ const TotalRevenue = () => {
   );
   const financeEntity = entityMatch?.[1] || null;
   const isDtcFinance = (financeEntity === "dtc" || financeEntity === "dempo");
+  const isSalesMixBagTotalRevenue =
+    /^\/app\/dashboard\/(?:sales-dashboard|finance-dashboard1?)(?:\/(?:mustaro|dempo|stc|dtc))?\/mix-bag\/revenue\/total-revenue\/?$/i.test(
+      location.pathname,
+    );
   const [selectedYear, setSelectedYear] = useState("2025-26");
 
   const { data: totalRevenue = [], isLoading: isTotalLoading } = useQuery({
@@ -504,6 +508,7 @@ const [revenueBasePath] = location.pathname.split("/total-revenue");
           chartOptions={options}
           tooltipBuilder={tooltipBuilder}
           showSmallLabels
+          totalHeaderChip={isSalesMixBagTotalRevenue}
           seriesColors={REVENUE_SERIES_COLORS}
           legendItems={[
             { label: "Co-Working", seriesName: "Co-Working" },
@@ -518,10 +523,59 @@ const [revenueBasePath] = location.pathname.split("/total-revenue");
               !isDtcFinance ||
               !["Virtual Office", "Workation", "Alternate"].includes(seriesName),
           )}
+          sectionBorderColor={
+            isSalesMixBagTotalRevenue ? "#e5ebf3" : undefined
+          }
+          sectionBodyBorderColor={
+            isSalesMixBagTotalRevenue ? "#e5ebf3" : undefined
+          }
+          headerStyle={
+            isSalesMixBagTotalRevenue
+              ? {
+                  boxSizing: "border-box",
+                  width: "calc(100% + 24px)",
+                  minHeight: "66px",
+                  marginLeft: "-12px",
+                  marginRight: "-12px",
+                  padding: "0 24px",
+                  border: 0,
+                  borderBottom: "1px solid #e5ebf3",
+                  borderRadius: 0,
+                  background: "#fff",
+                }
+              : undefined
+          }
+          bodyStyle={
+            isSalesMixBagTotalRevenue
+              ? { border: 0, borderTop: 0, borderRadius: 0 }
+              : undefined
+          }
+          containerStyle={
+            isSalesMixBagTotalRevenue
+              ? {
+                  boxSizing: "border-box",
+                  padding: "12px",
+                  border: "1px solid #e5e7eb",
+                  borderRadius: "16px",
+                  background: "#fff",
+                  boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+                }
+              : undefined
+          }
         />
       )}
 
       <WidgetTable
+        standardTableStyle={isSalesMixBagTotalRevenue}
+        searchAlignment={isSalesMixBagTotalRevenue ? "left" : undefined}
+        exportButtonVariant={isSalesMixBagTotalRevenue ? "light" : undefined}
+        rowHeight={isSalesMixBagTotalRevenue ? 46 : 50}
+        titleDivider={isSalesMixBagTotalRevenue}
+        titleClassName={isSalesMixBagTotalRevenue ? "!text-title" : ""}
+        centerDateControls={isSalesMixBagTotalRevenue}
+        tableContainerClassName={
+          isSalesMixBagTotalRevenue ? "total-revenue-breakup-table" : ""
+        }
         tableTitle={"Annual Monthly Revenue Breakup"}
         loading={isTotalLoading || isSimpleRevenue}
         dateColumn="date"
@@ -569,6 +623,7 @@ const [revenueBasePath] = location.pathname.split("/total-revenue");
         totalTitle="Total"
         summaryChipVariant="ticket"
         data={paidRevenueData}
+        dropdownColumns={["vertical"]}
         exportData
       />
     </div>
