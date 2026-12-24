@@ -430,7 +430,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
   };
   const sidebarItemStateClass = (active) =>
     active
-      ? "border-transparent text-white"
+      ? "border-transparent text-[#16346E]"
       : "border-transparent text-gray-500";
 
   const toggleMenuItem = (menuKey) => {
@@ -484,7 +484,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
               hasChildren || canNavigate ? "cursor-pointer" : "cursor-default"
             } relative mx-1 rounded-lg border py-2.5 transition-all duration-150 ${
               isItemActive
-                ? "border-transparent text-white"
+                ? "border-transparent text-[#16346E]"
                 : "border-transparent text-gray-500"
             }`}
             style={{ position: "relative" }}
@@ -505,8 +505,9 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                   position: "absolute",
                   inset: 0,
                   zIndex: 0,
-                  backgroundColor: "#1E3D73",
-                  borderRadius: "0.5rem",
+                  backgroundColor: "#EFF6FF",
+                  borderRadius: 0,
+                  boxSizing: "border-box",
                 }}
               />
             )}
@@ -596,7 +597,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                       expandedModule === null && isSidebarOpen
                         ? "justify-between pr-2"
                         : expandedModule === 0 && isSidebarOpen
-                          ? "justify-between text-[#1E3D73] pr-2"
+                          ? "justify-between text-[#16346E] pr-2"
                           : "justify-center pr-0"
                     } items-center   ${
                       !isModuleActive(module) &&
@@ -623,7 +624,8 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                           inset: 0,
                           zIndex: 0,
                           backgroundColor: "#1E3D73",
-                          borderRadius: "0.5rem",
+                          borderRadius: 8,
+                          boxSizing: "border-box",
                         }}
                       />
                     )}
@@ -631,7 +633,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                       <div
                         className={`flex items-center justify-center text-sm h-9 w-9 ${
                           isModuleActive(module)
-                            ? "text-white"
+                            ? "text-[#16346E]"
                             : expandedModule === 0
                               ? "bg-primary text-white rounded-md"
                               : ""
@@ -690,7 +692,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                   <div
                     key={index}
                     onClick={() => handleMenuOpen(item)}
-                    className={`relative cursor-pointer rounded-lg border px-1 transition-all duration-150 ${isAppsActive(item.route) ? "border-transparent text-white" : "border-transparent text-gray-500"} flex ${
+                    className={`relative cursor-pointer rounded-lg border px-1 transition-all duration-150 ${isAppsActive(item.route) ? "border-transparent text-[#16346E]" : "border-transparent text-gray-500"} flex ${
                       isSidebarOpen ? "" : "justify-center"
                     } items-center py-0 `}
                   >
@@ -698,13 +700,13 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                       <motion.span
                         layoutId="sidebarActivePill"
                         transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                        style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#1E3D73", borderRadius: "0.5rem" }}
+                        style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#EFF6FF", borderRadius: 0, boxSizing: "border-box" }}
                       />
                     )}
                     <div
                       className={`relative z-10 flex justify-center items-center w-9 h-9 ${
                         isAppsActive(item.route)
-                          ? "text-white"
+                          ? "text-[#16346E]"
                           : ""
                       } text-sm`}
                     >
@@ -739,7 +741,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                   <div
                     key={index}
                     onClick={() => handleMenuOpen(item)}
-                    className={`relative cursor-pointer rounded-lg border px-1 transition-all duration-150 ${isAppsActive(item.route) ? "border-transparent text-white" : "border-transparent text-gray-500"} flex ${
+                    className={`relative cursor-pointer rounded-lg border px-1 transition-all duration-150 ${isAppsActive(item.route) ? "border-transparent text-[#16346E]" : "border-transparent text-gray-500"} flex ${
                       isSidebarOpen ? "" : "justify-center"
                     } items-center py-0 `}
                   >
@@ -747,13 +749,13 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                       <motion.span
                         layoutId="sidebarActivePill"
                         transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                        style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#1E3D73", borderRadius: "0.5rem" }}
+                        style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#EFF6FF", borderRadius: 0, boxSizing: "border-box" }}
                       />
                     )}
                     <div
                       className={`relative z-10 flex justify-center items-center w-9 h-9 ${
                         isAppsActive(item.route)
-                          ? "text-white"
+                          ? "text-[#16346E]"
                           : ""
                       } text-sm`}
                     >
@@ -789,7 +791,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                   <div
                     key={index}
                     onClick={() => handleMenuOpen(item)}
-                    className={`relative cursor-pointer rounded-lg border px-1 transition-all duration-150 ${isAppsActive(item.route) ? "border-transparent text-white" : "border-transparent text-gray-500"} flex ${
+                    className={`relative cursor-pointer rounded-lg border px-1 transition-all duration-150 ${isAppsActive(item.route) ? "border-transparent text-[#16346E]" : "border-transparent text-gray-500"} flex ${
                       isSidebarOpen ? "" : "justify-center"
                     } items-center py-0 `}
                   >
@@ -797,13 +799,13 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                       <motion.span
                         layoutId="sidebarActivePill"
                         transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                        style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#1E3D73", borderRadius: "0.5rem" }}
+                        style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#EFF6FF", borderRadius: 0, boxSizing: "border-box" }}
                       />
                     )}
                     <div
                       className={`relative z-10 flex justify-center items-center w-9 h-9 ${
                         isAppsActive(item.route)
-                          ? "text-white"
+                          ? "text-[#16346E]"
                           : ""
                       } text-sm`}
                     >
@@ -837,7 +839,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                 <div
                   key={index}
                   onClick={() => handleMenuOpen(item)}
-                  className={`relative cursor-pointer rounded-lg border px-1 transition-all duration-150 ${isAppsActive(item.route) ? "border-transparent text-white" : "border-transparent text-gray-500"} flex ${
+                  className={`relative cursor-pointer rounded-lg border px-1 transition-all duration-150 ${isAppsActive(item.route) ? "border-transparent text-[#16346E]" : "border-transparent text-gray-500"} flex ${
                     isSidebarOpen ? "" : "justify-center"
                   } items-center py-0`}
                 >
@@ -845,7 +847,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                     <motion.span
                       layoutId="sidebarActivePill"
                       transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                      style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#1E3D73", borderRadius: "0.5rem" }}
+                      style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#EFF6FF", borderRadius: 0, boxSizing: "border-box" }}
                     />
                   )}
                   <div

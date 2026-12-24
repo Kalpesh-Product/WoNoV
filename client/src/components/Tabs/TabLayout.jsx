@@ -3,8 +3,26 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import useIsMobile from "../../hooks/useIsMobile"; // adjust the path
 import { motion } from "motion/react";
 
-const ACTIVE_COLOR = "#0A2472";
+const ACTIVE_COLOR = "#16346E";
+const TAB_BG = "#EFF6FF";
+const ACCENT_COLOR = "#16346E";
+const INACTIVE_TEXT = "#16346E";
 const EMPTY_PERMISSIONS = [];
+
+const BarsIcon = ({ size = 18 }) => (
+  <svg
+    aria-hidden="true"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    style={{ flex: "0 0 auto" }}
+  >
+    <rect x="2" y="12" width="4" height="8" rx="1" fill="currentColor" />
+    <rect x="10" y="8" width="4" height="12" rx="1" fill="currentColor" />
+    <rect x="18" y="3" width="4" height="17" rx="1" fill="currentColor" />
+  </svg>
+);
 import useAuth from "../../hooks/useAuth"; // 🆕 added
 
 const TabLayout = ({
@@ -16,7 +34,8 @@ const TabLayout = ({
   containerClassName = "p-4",
   contentClassName = "py-4",
   fitTabLabels = false,
-  tabTransition = { type: "spring", stiffness: 380, damping: 32 },
+  tabRadius = 12,
+  tabTransition = { type: "tween", duration: 0.5, ease: "easeInOut" },
   activeTabIndex,
   onTabChange,
   children,
@@ -26,6 +45,9 @@ const TabLayout = ({
   const isMobile = useIsMobile(768);
   const tabsBarRef = useRef(null);
   const tabLabelRefs = useRef([]);
+  const tabRefs = useRef([]);
+  const pendingTabChange = useRef(null);
+  const [highlight, setHighlight] = useState(null);
   const [useFitTabLabels, setUseFitTabLabels] = useState(false);
   const shouldFitTabLabels = fitTabLabels || useFitTabLabels;
   const isLocalTabs =
@@ -150,7 +172,7 @@ const TabLayout = ({
       const container = tabsBarRef.current;
       const tabCount = filteredTabs.length;
       if (!container || tabCount === 0) return;
-      const innerWidth = container.clientWidth - 8;
+      const innerWidth = container.clientWidth;
       if (innerWidth <= 0) return;
       const equalSlotWidth = innerWidth / tabCount;
       const needsFit = filteredTabs.some((_, index) => {
@@ -176,6 +198,67 @@ const TabLayout = ({
     return () => observer.disconnect();
   }, [filteredTabs, fitTabLabels, isMobile, showTabs]);
 
+  const getTabRect = (tab) => {
+    const container = tabsBarRef.current;
+    const inset = Math.max(0, Math.min(tabRadius, tab.offsetWidth / 2));
+    return {
+      x: tab.offsetLeft - (container?.clientLeft || 0) + inset,
+      y: tab.offsetTop - (container?.clientTop || 0),
+      width: Math.max(0, tab.offsetWidth - inset * 2),
+      height: tab.offsetHeight,
+    };
+  };
+
+  // Keep one highlight mounted and animate its measured position across tabs.
+  useLayoutEffect(() => {
+    if (!showTabs || activeTab < 0) {
+      setHighlight(null);
+      return undefined;
+    }
+    const measure = () => {
+      if (pendingTabChange.current) return;
+      const tab = tabRefs.current[activeTab];
+      if (!tab) return;
+      const next = getTabRect(tab);
+      setHighlight((current) =>
+        current && Object.keys(next).every((key) => current[key] === next[key])
+          ? current
+          : next,
+      );
+    };
+    measure();
+    const observer = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(measure)
+      : null;
+    tabRefs.current.forEach((tab) => tab && observer?.observe(tab));
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [activeTab, showTabs, filteredTabs, shouldFitTabLabels, isMobile]);
+
+  // Let the slide finish before navigation can unmount this layout or load content.
+  const selectTab = (index, commit) => {
+    const tab = tabRefs.current[index];
+    if (!tab || !highlight || (index === activeTab && !pendingTabChange.current)) {
+      commit();
+      return;
+    }
+    pendingTabChange.current = commit;
+    setHighlight(getTabRect(tab));
+  };
+
+  const finishTabChange = () => {
+    const commit = pendingTabChange.current;
+    pendingTabChange.current = null;
+    commit?.();
+  };
+
+  useEffect(() => {
+    pendingTabChange.current = null;
+  }, [location.pathname, activeTabIndex]);
+
   if (!isAuthorized && filteredTabs.length === 0) {
     return null; // Or show an "Unauthorized" message wrapper
   }
@@ -186,49 +269,60 @@ const TabLayout = ({
         <div
           ref={tabsBarRef}
           style={{
+            position: "relative",
             display: "flex",
             alignItems: "center",
-            gap: 0,
-            backgroundColor: "white",
-            borderRadius: 18,
-            border: "1px solid #edf0f5",
-            padding: "7px 4px",
-            boxShadow: "0 2px 8px rgba(16, 24, 40, 0.06)",
+            gap: 10,
+            backgroundColor: "transparent",
+            border: 0,
+            borderRadius: 0,
+            padding: 0,
             overflowX: isMobile ? "auto" : "hidden",
+            overflowY: "hidden",
             scrollbarWidth: "none",
           }}
         >
+          {highlight && (
+            <motion.span
+              aria-hidden="true"
+              initial={false}
+              animate={highlight}
+              transition={tabTransition}
+              onAnimationComplete={finishTabChange}
+              style={{
+                position: "absolute",
+                left: 0,
+                top: 0,
+                zIndex: 1,
+                backgroundColor: "transparent",
+                borderRadius: 0,
+                borderBottom: `3px solid ${ACCENT_COLOR}`,
+                boxSizing: "border-box",
+                pointerEvents: "none",
+              }}
+            />
+          )}
           {filteredTabs.map((tab, index) => {
             const isActive = index === activeTab;
             const tabContent = (
               <>
-                {isActive && (
-                  <motion.span
-                    layoutId={`tabLayoutActivePill-${normalizedBasePath}`}
-                    transition={tabTransition}
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      backgroundColor: ACTIVE_COLOR,
-                      borderRadius: 12,
-                    }}
-                  />
-                )}
+                <BarsIcon size={18} />
                 <span
                   ref={(node) => {
                     tabLabelRefs.current[index] = node;
                   }}
                   style={{
                     position: "relative",
-                    zIndex: 1,
+                    zIndex: 2,
                     fontFamily: "inherit",
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: 500,
                     textTransform: "none",
                     letterSpacing: "normal",
                     whiteSpace: "nowrap",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
+                    marginLeft: 10,
                   }}
                 >
                   {tab.label}
@@ -242,12 +336,14 @@ const TabLayout = ({
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              padding: "11px 18px",
-              minHeight: 44,
-              borderRadius: 16,
-              border: "1px solid transparent",
-              borderLeftWidth: 5,
-              borderLeftColor: isActive ? "transparent" : ACTIVE_COLOR,
+              padding: "10px 20px",
+              minHeight: 46,
+              gap: 2,
+              borderRadius: tabRadius,
+              border: "1px solid #E2EAF5",
+              backgroundColor: isActive ? TAB_BG : "#ffffff",
+              boxSizing: "border-box",
+              color: ACTIVE_COLOR,
               textDecoration: "none",
             };
 
@@ -257,17 +353,13 @@ const TabLayout = ({
 
             return (
               <NavLink
+                ref={(node) => { tabRefs.current[index] = node; }}
                 key={tab.path || index}
                 to={tabTo}
                 state={location.state}
                 end={!isLocalTabs}
                 aria-current={isLocalTabs && isActive ? "page" : undefined}
                 onClick={(event) => {
-                  if (isLocalTabs) {
-                    event.preventDefault();
-                    onTabChange(index);
-                    return;
-                  }
                   if (
                     event.defaultPrevented ||
                     event.button !== 0 ||
@@ -279,12 +371,21 @@ const TabLayout = ({
                     return;
                   }
                   event.preventDefault();
-                  startTransition(() => {
-                    navigate(tabTo, { state: location.state });
+                  selectTab(index, () => {
+                    if (isLocalTabs) {
+                      onTabChange(index);
+                    } else {
+                      startTransition(() => {
+                        navigate(tabTo, { state: location.state });
+                      });
+                    }
                   });
                 }}
-                className={`transition-colors duration-200 ${isActive ? "text-white hover:brightness-105" : "text-[#0A2472] hover:bg-[#f1f4fa] hover:text-black"}`}
-                style={tabStyle}
+                className="transition-colors duration-200 hover:bg-[#E2EDFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16346E]"
+                style={{
+                  ...tabStyle,
+                  color: isActive ? ACTIVE_COLOR : INACTIVE_TEXT,
+                }}
               >
                 {tabContent}
               </NavLink>

@@ -893,14 +893,38 @@ const fetchVirtualOfficeRevenueReportService = async ({
         : startDate.isValid() && endDate.isValid() && endDate.isAfter(startDate)
           ? endDate.diff(startDate, "month")
           : item.totalTerm;
-    const storedRevenue = Number(item.revenue);
-    const storedNoOfDesks = Number(item.noOfDesks);
-    const storedDeskRate = Number(item.deskRate);
+    const storedRevenue = item.revenue == null ? NaN : Number(item.revenue);
+    const storedNoOfDesks = item.noOfDesks == null ? NaN : Number(item.noOfDesks);
+    const storedDeskRate = item.deskRate == null ? NaN : Number(item.deskRate);
+
+    // Preserve the existing mapping for legacy imports and explicitly tagged uploads.
+    if (isHistoricalBilling || item.isBulkUpload === true) {
+      return {
+        ...item,
+        isHistoricalBilling,
+        isBulkUpload: true,
+        client: { _id: client._id, clientName: item.clientName || client.clientName, clientStatus: client.clientStatus },
+        channel: item.channel || "",
+        billingFrequency: client.billingFrequency ?? item.billingFrequency,
+        noOfDesks: Number.isFinite(Number(item.noOfDesks)) ? Number(item.noOfDesks) : 0,
+        deskRate: Number.isFinite(Number(item.deskRate)) ? Number(item.deskRate) : 0,
+        revenue: Number.isFinite(Number(item.revenue)) ? Number(item.revenue) : noOfDesks * currentRate,
+        totalTerm: item.totalTerm ?? 0,
+        rentDate: item.rentDate || client.rentDate,
+        annualIncrement: item.annualIncrement ?? null,
+        nextIncrementDate: item.nextIncrementDate || null,
+        invoiceUploadedBy: item.invoiceUploadedBy || null,
+        invoiceUploadedByName: item.invoiceUploadedBy?.employeeName ||
+          [item.invoiceUploadedBy?.firstName, item.invoiceUploadedBy?.middleName, item.invoiceUploadedBy?.lastName].filter(Boolean).join(" ") ||
+          item.invoiceUploadedBy?.name || null,
+      };
+    }
 
     return {
       ...item,
       isHistoricalBilling,
       client: {
+        ...client,
         _id: client._id,
         clientName: item.clientName || client.clientName,
         ...(useStoredRevenue
@@ -920,26 +944,27 @@ const fetchVirtualOfficeRevenueReportService = async ({
         useStoredRevenue
           ? Number.isFinite(storedNoOfDesks)
             ? storedNoOfDesks
-            : 0
-          : noOfDesks,
+            : client.totalDesks ?? (client.cabinDesks != null || client.openDesks != null ? noOfDesks : null)
+          : client.totalDesks ?? (client.cabinDesks != null || client.openDesks != null ? noOfDesks : null),
       deskRate:
         useStoredRevenue
           ? Number.isFinite(storedDeskRate)
             ? storedDeskRate
-            : 0
-          : currentRate,
+            : client.openDeskRate ?? client.cabinDeskRate ?? null
+          : client.openDeskRate != null || client.cabinDeskRate != null ? currentRate : item.deskRate ?? null,
       revenue:
         useStoredRevenue && Number.isFinite(storedRevenue)
           ? storedRevenue
-          : noOfDesks * currentRate,
-      totalTerm: useStoredRevenue ? item.totalTerm ?? 0 : totalTerm,
+          : client.openDeskRate != null || client.cabinDeskRate != null ? noOfDesks * currentRate : null,
+      securityDeposit: item.securityDeposit ?? client.securityDeposit ?? null,
+      totalTerm: useStoredRevenue ? item.totalTerm ?? totalTerm : totalTerm,
       rentDate: item.rentDate || client.rentDate,
       annualIncrement: useStoredRevenue
-        ? item.annualIncrement ?? null
+        ? item.annualIncrement ?? client.annualIncrement ?? null
         : client.annualIncrement ?? item.annualIncrement,
       nextIncrementDate:
         useStoredRevenue
-          ? item.nextIncrementDate || null
+          ? item.nextIncrementDate || client.nextIncrementDate || null
           : client.nextIncrementDate || item.nextIncrementDate,
       invoiceUploadedBy: item.invoiceUploadedBy || null,
       invoiceUploadedByName:

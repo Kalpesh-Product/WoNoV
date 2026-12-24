@@ -43,6 +43,11 @@ const virtualOfficeRevenueSchema = new mongoose.Schema(
       type: Number, // Assuming in months
       // required: true,
     },
+    noOfDesks: Number,
+    isBulkUpload: Boolean,
+    deskRate: Number,
+    securityDeposit: Number,
+    billingFrequency: String,
     dueTerm: {
       type: Date, // Assuming in months
       // required: true,

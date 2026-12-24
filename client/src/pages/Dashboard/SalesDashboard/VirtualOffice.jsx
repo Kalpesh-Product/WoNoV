@@ -74,7 +74,10 @@ const getReportingAmount = (row) => {
     : getNumericAmount(row?.receivedAmount);
 };
 
-const formatBillingNumber = (value) => {
+const isBulkInvoice = (row) => row?.isBulkUpload === true || row?.isHistoricalBilling === true;
+
+const formatBillingNumber = (value, preserveLegacyZero = false) => {
+  if (!preserveLegacyZero && (value === null || value === undefined || value === "")) return "";
   const numberValue = Number(String(value ?? "").replace(/,/g, ""));
   if (!Number.isFinite(numberValue)) return "";
 
@@ -313,24 +316,17 @@ const getUserDisplayName = (user) => {
                 "-"
               );
             })(),
-            ...(showInvoiceProjections &&
-            item.client &&
-            item.isHistoricalBilling !== true
+            ...(isBulkInvoice(item) && showInvoiceProjections && item.client && item.isHistoricalBilling !== true
               ? {
                   deskRate: getVirtualOfficeCurrentRate(item),
-                  revenue:
-                    (Number(
-                      item.client?.totalDesks ||
-                        item.noOfDesks ||
-                        Number(item.client?.cabinDesks || 0) +
-                          Number(item.client?.openDesks || 0),
-                    ) || 0) * getVirtualOfficeCurrentRate(item),
+                  revenue: (Number(item.client?.totalDesks || item.noOfDesks ||
+                    Number(item.client?.cabinDesks || 0) + Number(item.client?.openDesks || 0)) || 0) * getVirtualOfficeCurrentRate(item),
                 }
               : {}),
             securityDeposit:
               item.isHistoricalBilling === true
                 ? item.securityDeposit
-                : item.client?.securityDeposit ?? item.securityDeposit,
+                : item.securityDeposit ?? item.client?.securityDeposit,
             billingFrequency:
               item.isHistoricalBilling === true
                 ? item.billingFrequency
@@ -359,11 +355,11 @@ const getUserDisplayName = (user) => {
       client: row.client?._id || row.client,
       clientName: row.clientName || "",
       clientInvoiceName: row.clientInvoiceName || row.clientName || "",
-      revenue: formatBillingNumber(row.revenue),
-      receivedAmount: formatBillingNumber(row.receivedAmount),
+      revenue: formatBillingNumber(row.revenue, isBulkInvoice(row)),
+      receivedAmount: formatBillingNumber(row.receivedAmount, isBulkInvoice(row)),
       channel: row.channel || "",
       noOfDesks: row.noOfDesks ?? "",
-      deskRate: formatBillingNumber(row.deskRate),
+      deskRate: formatBillingNumber(row.deskRate, isBulkInvoice(row)),
       totalTerm: row.totalTerm ?? "",
       securityDeposit: row.securityDeposit ?? row.client?.securityDeposit ?? "",
       billingFrequency: row.billingFrequency || row.client?.billingFrequency || "Yearly",
@@ -408,11 +404,11 @@ const getUserDisplayName = (user) => {
         "service",
         "documentType",
       ].forEach((field) => {
-        if (values[field] !== undefined && values[field] !== null) {
+        if (values[field] !== undefined && values[field] !== null && (isBulkInvoice(editRow) || values[field] !== "")) {
           form.append(field, values[field]);
         }
       });
-      form.append("totalReceivedAmount", String(editTotalReceivedAmount));
+      if (editTotalReceivedAmount !== "") form.append("totalReceivedAmount", String(editTotalReceivedAmount));
       ["dueTerm", "rentDate", "pastDueDate", "nextIncrementDate"].forEach(
         (field) => {
           if (values[field]) form.append(field, dayjs(values[field]).toISOString());
@@ -549,18 +545,19 @@ const getUserDisplayName = (user) => {
         addRevenue -
           Math.min(addRevenue, addCycleReceivedAmount),
       );
-  const editRevenue = watch("revenue") || 0;
-  const editReceivedAmount = watch("receivedAmount") || 0;
+  const editRevenue = watch("revenue");
+  const editReceivedAmount = watch("receivedAmount");
   const editPreviousReceivedAmount = Math.max(
     0,
     getNumericAmount(editRow?.totalReceivedAmount) -
       getNumericAmount(editRow?.receivedAmount),
   );
-  const editTotalReceivedAmount = Math.min(
-    getNumericAmount(editRevenue),
-    editPreviousReceivedAmount + getNumericAmount(editReceivedAmount),
-  );
-  const editRemainingAmount = Math.max(
+  const editTotalReceivedAmount = isBulkInvoice(editRow)
+    ? Math.min(getNumericAmount(editRevenue), editPreviousReceivedAmount + getNumericAmount(editReceivedAmount))
+    : editReceivedAmount === "" || editReceivedAmount == null
+    ? editRow?.totalReceivedAmount ?? ""
+    : editPreviousReceivedAmount + getNumericAmount(editReceivedAmount);
+  const editRemainingAmount = !isBulkInvoice(editRow) && (editRevenue === "" || editRevenue == null) ? "" : Math.max(
     0,
     getNumericAmount(editRevenue) - editTotalReceivedAmount,
   );

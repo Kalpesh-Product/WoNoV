@@ -197,6 +197,7 @@ const updateVirtualOfficeRevenueInvoice = async (req, res, next) => {
     }
     const previousInvoiceId = existingRevenue?.invoice?.id;
     const allowedFields = [
+      "noOfDesks", "deskRate", "securityDeposit", "billingFrequency",
       "client", "location", "channel", "taxableAmount", "revenue", "receivedAmount", "totalReceivedAmount", "totalTerm",
      // "client", "location", "channel", "taxableAmount", "revenue", "totalTerm",
       "dueTerm", "rentDate", "rentStatus", "pastDueDate", "annualIncrement",
@@ -401,6 +402,7 @@ const bulkInsertVirtualOfficeRevenue = async (req, res, next) => {
         }
 
         revenues.push({
+          isBulkUpload: true,
           client: clientId,
           company,
           location: location?.trim(),
