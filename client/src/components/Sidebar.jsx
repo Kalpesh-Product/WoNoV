@@ -368,6 +368,14 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
           icon: <MdGavel />,
           permission: PERMISSIONS.SIDEBAR_LEGAL_DASHBOARD.value,
         },
+        {
+          id: 13,
+          title: "Legal Dashboard 2",
+          codeName: "Legal2",
+          route: "/app/dashboard/legal-dashboard2",
+          icon: <MdGavel />,
+          permission: PERMISSIONS.SIDEBAR_LEGAL_DASHBOARD2.value,
+        },
       ],
     },
   ];

@@ -5428,6 +5428,16 @@ SIDEBAR_LEGAL_DASHBOARD: {
   access: "page",
 },
 
+// Given person by person in Access. Keep the SIDEBAR_ prefix: every LEGAL_ key
+// is given to new Legal department admins automatically.
+SIDEBAR_LEGAL_DASHBOARD2: {
+  value: "sidebar_legal_dashboard2",
+  title: "LEGAL DASHBOARD 2",
+  type: "read",
+  access: "page",
+  route: "/app/dashboard/legal-dashboard2",
+},
+
 LEGAL_DEPARTMENT_EXPENSE: {
   value: "legal_department_expense_graph",
   title: "LEGAL DEPARTMENT EXPENSE",
