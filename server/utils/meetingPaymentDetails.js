@@ -1,3 +1,6 @@
+// Bulk-uploaded history covers April to August 2026.
+const BULK_UPLOAD_END = new Date(2026, 8, 1);
+
 const getMeetingPaymentDetails = (revenue, meeting = revenue?.meeting) => {
   if (!meeting || typeof meeting !== "object") return null;
   const normalizedStatus = String(meeting.paymentStatus ?? "").trim().toLowerCase();
@@ -5,8 +8,11 @@ const getMeetingPaymentDetails = (revenue, meeting = revenue?.meeting) => {
   const now = new Date();
   const historical = !Number.isNaN(date.getTime()) &&
     date < new Date(now.getFullYear(), now.getMonth(), 1);
+  const isBulkUpload = !Number.isNaN(date.getTime()) && date < BULK_UPLOAD_END;
   const uploader = revenue?.invoiceUploadedBy;
-  const paymentVerification = revenue?.paymentVerification || meeting.paymentVerification || "N/A";
+  const paymentVerification = isBulkUpload
+    ? revenue?.paymentVerification || meeting.paymentVerification || "N/A"
+    : meeting.paymentVerification ?? revenue?.paymentVerification ?? "N/A";
 
   const start = meeting.startTime ? new Date(meeting.startTime).getTime() : NaN;
   const end = meeting.endTime ? new Date(meeting.endTime).getTime() : NaN;
@@ -35,8 +41,12 @@ const getMeetingPaymentDetails = (revenue, meeting = revenue?.meeting) => {
     invoiceUploadedByName: typeof uploader === "string" ? uploader :
       uploader?.employeeName ||
       [uploader?.firstName, uploader?.middleName, uploader?.lastName].filter(Boolean).join(" ") || "N/A",
-    financeStatus: historical || revenue?.financeStatus === "Verified" ? "Verified" :
-      paymentVerification === "Completed" ? "Upload Invoice" : "Pending",
+    financeStatus: isBulkUpload
+      ? historical || revenue?.financeStatus === "Verified"
+        ? "Verified"
+        : paymentVerification === "Completed" ? "Upload Invoice" : "Pending"
+      : paymentVerification !== "Completed" ? "Pending" :
+        revenue?.financeStatus === "Verified" ? "Verified" : "Upload Invoice",
   };
 };
 

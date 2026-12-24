@@ -53,10 +53,35 @@ test("missing linked meeting does not fabricate day pass payment details", () =>
   assert.equal(getMeetingPaymentDetails(null, "meeting-id"), null);
 });
 
-test("historical revenue retains the finance status used by revenue reports", () => {
-  const details = getMeetingPaymentDetails({ date: "2000-01-01" }, { paymentStatus: "false" });
+test("bulk-upload history keeps the original finance status and verification source", () => {
+  const meeting = { paymentStatus: "false", paymentVerification: "Pending" };
+  const details = getMeetingPaymentDetails(
+    { date: "2026-04-15", financeStatus: "Verified", paymentVerification: "Completed" },
+    meeting,
+  );
   assert.equal(details.financeStatus, "Verified");
+  assert.equal(details.paymentVerification, "Completed");
   assert.equal(details.status, "Unpaid");
+  assert.equal(
+    getMeetingPaymentDetails({ date: "2026-08-31", financeStatus: "Pending" }, meeting).financeStatus,
+    "Verified",
+  );
+});
+
+test("non-bulk meeting finance status follows payment verification", () => {
+  const revenue = { date: "2026-12-05", financeStatus: "Verified" };
+  const meeting = { paymentStatus: "false", paymentVerification: "Verified" };
+  const details = getMeetingPaymentDetails(revenue, meeting);
+  assert.equal(details.financeStatus, "Pending");
+  assert.equal(details.status, "Unpaid");
+  assert.equal(
+    getMeetingPaymentDetails(revenue, { ...meeting, paymentVerification: "Completed" }).financeStatus,
+    "Verified",
+  );
+  assert.equal(
+    getMeetingPaymentDetails({ ...revenue, financeStatus: "Pending" }, { ...meeting, paymentVerification: "Completed" }).financeStatus,
+    "Upload Invoice",
+  );
 });
 
 

@@ -1217,9 +1217,15 @@ const DayPassInvoiceFields = ({ revenue }) => {
               permission={revenueKind === "day-pass"
                 ? PERMISSIONS.FINANCE_BILLING_DAY_PASS_PAID_UNPAID_GRAPH.value
                 : PERMISSIONS.FINANCE_BILLING_MEETING_PAID_UNPAID_GRAPH.value}
-              records={selectedRevenueData}
+              records={revenueKind === "meetings"
+                ? selectedRevenueData.map((item) => ({
+                    ...item,
+                    invoiceChartStatus: isFinancePaidRow(item) ? "paid" : "unpaid",
+                  }))
+                : selectedRevenueData}
               dateKey="date"
               amountKey="taxable"
+              statusKey={revenueKind === "meetings" ? "invoiceChartStatus" : "normalizedStatus"}
             />
           )}
           {/* <FyBarGraph

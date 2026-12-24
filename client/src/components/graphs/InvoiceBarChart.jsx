@@ -35,6 +35,8 @@ const InvoiceBarChart = ({
   rows = [],
   fiscalYear,
   title = "PAID VS UNPAID",
+  tooltipPaidLabel = "Paid",
+  tooltipUnpaidLabel = "Unpaid",
   adaptiveScale = false,
   onPreviousYear,
   onNextYear,
@@ -146,8 +148,8 @@ const InvoiceBarChart = ({
             <div style="padding: 8px; display: grid; gap: 6px;">
               <div style="display: flex; align-items: center; gap: 4px;"><span style="width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: #1E3D73;"></span><span>Total:</span><strong style="font-weight: 600;">INR ${inrFormat(paid + unpaid)}</strong></div>
               <hr style="width: 100%; margin: 0; border: 0; border-top: 1px solid #e5e7eb;" />
-              <div style="display: flex; align-items: center; gap: 4px;"><span style="width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: ${SERIES[1].color};"></span><span>Unpaid:</span><strong style="font-weight: 600;">INR ${inrFormat(unpaid)}</strong></div>
-              <div style="display: flex; align-items: center; gap: 4px;"><span style="width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: ${SERIES[0].color};"></span><span>Paid:</span><strong style="font-weight: 600;">INR ${inrFormat(paid)}</strong></div>
+              <div style="display: flex; align-items: center; gap: 4px;"><span style="width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: ${SERIES[1].color};"></span><span>${tooltipUnpaidLabel}:</span><strong style="font-weight: 600;">INR ${inrFormat(unpaid)}</strong></div>
+              <div style="display: flex; align-items: center; gap: 4px;"><span style="width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: ${SERIES[0].color};"></span><span>${tooltipPaidLabel}:</span><strong style="font-weight: 600;">INR ${inrFormat(paid)}</strong></div>
             </div>
           </div>
         `;
@@ -218,6 +220,8 @@ export const InvoiceStatusChart = ({
   dateKey,
   amountKey,
   statusKey = "normalizedStatus",
+  tooltipPaidLabel,
+  tooltipUnpaidLabel,
 }) => {
   const { hasPermission } = useUserPermissions();
   const [fyStart, setFYStart] = useState(currentFYStart);
@@ -253,6 +257,8 @@ export const InvoiceStatusChart = ({
     <InvoiceBarChart
       fiscalYear={`FY ${fyStart}-${String((fyStart + 1) % 100).padStart(2, "0")}`}
       rows={rows}
+      tooltipPaidLabel={tooltipPaidLabel}
+      tooltipUnpaidLabel={tooltipUnpaidLabel}
       adaptiveScale
       onPreviousYear={() => setFYStart((year) => year - 1)}
       onNextYear={() => setFYStart((year) => year + 1)}

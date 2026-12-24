@@ -418,14 +418,8 @@ const fetchMeetingRevenueReportService = async ({
     return date < currentMonthStart;
   };
 
-  //  const getFinanceStatus = (item) => {
-  //   if (
-  //     item.source === "day-pass" &&
-  //     item.paymentVerification === "Completed"
-  //   ) {
-  //     return "Upload Invoice";
-  //   }
-   const getFinanceStatus = (item) => {
+  // Bulk-uploaded history (April to August 2026) keeps its original status rules.
+  const getLegacyFinanceStatus = (item) => {
     const isInternalOverage = item.meeting?.meetingType === "Internal" &&
       (item.meeting.creditsExceeded ?? item.meeting.toPay) === true;
     if ((item.meetingIds?.length || isInternalOverage) && item.financeStatus !== "Verified") {
@@ -441,6 +435,30 @@ const fetchMeetingRevenueReportService = async ({
     ) {
       return "Upload Invoice";
     }
+    return "Pending";
+  };
+
+  const getFinanceStatus = (item) => {
+    if (isHistoricalBulkUpload(item.date)) {
+      return getLegacyFinanceStatus(item);
+    }
+
+    const hasLinkedMeeting = Boolean(item.meeting || item.meetingIds?.length);
+
+    if (hasLinkedMeeting) {
+      const verificationStatus = item.meetingIds?.length
+        ? item.paymentVerification ?? item.meeting?.paymentVerification
+        : item.meeting?.paymentVerification ?? item.paymentVerification;
+
+      if (verificationStatus !== "Completed") return "Pending";
+      return item.financeStatus === "Verified" ? "Verified" : "Upload Invoice";
+    }
+
+    // Standalone records, including legacy bulk uploads, retain their historical status.
+    if (isHistoricalRevenue(item.date) || item.financeStatus === "Verified") {
+      return "Verified";
+    }
+    if (item.paymentVerification === "Completed") return "Upload Invoice";
     return "Pending";
   };
 
