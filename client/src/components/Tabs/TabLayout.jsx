@@ -9,20 +9,6 @@ const ACCENT_COLOR = "#16346E";
 const INACTIVE_TEXT = "#16346E";
 const EMPTY_PERMISSIONS = [];
 
-const BarsIcon = ({ size = 18 }) => (
-  <svg
-    aria-hidden="true"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    style={{ flex: "0 0 auto" }}
-  >
-    <rect x="2" y="12" width="4" height="8" rx="1" fill="currentColor" />
-    <rect x="10" y="8" width="4" height="12" rx="1" fill="currentColor" />
-    <rect x="18" y="3" width="4" height="17" rx="1" fill="currentColor" />
-  </svg>
-);
 import useAuth from "../../hooks/useAuth"; // 🆕 added
 
 const TabLayout = ({
@@ -46,7 +32,6 @@ const TabLayout = ({
   const tabsBarRef = useRef(null);
   const tabLabelRefs = useRef([]);
   const tabRefs = useRef([]);
-  const pendingTabChange = useRef(null);
   const [highlight, setHighlight] = useState(null);
   const [useFitTabLabels, setUseFitTabLabels] = useState(false);
   const shouldFitTabLabels = fitTabLabels || useFitTabLabels;
@@ -200,12 +185,14 @@ const TabLayout = ({
 
   const getTabRect = (tab) => {
     const container = tabsBarRef.current;
-    const inset = Math.max(0, Math.min(tabRadius, tab.offsetWidth / 2));
     return {
-      x: tab.offsetLeft - (container?.clientLeft || 0) + inset,
+      x: tab.offsetLeft - (container?.clientLeft || 0),
       y: tab.offsetTop - (container?.clientTop || 0),
-      width: Math.max(0, tab.offsetWidth - inset * 2),
+      width: tab.offsetWidth,
       height: tab.offsetHeight,
+      borderBottomLeftRadius: tab === tabRefs.current[0] ? tabRadius : 0,
+      borderBottomRightRadius:
+        tab === tabRefs.current[filteredTabs.length - 1] ? tabRadius : 0,
     };
   };
 
@@ -216,9 +203,18 @@ const TabLayout = ({
       return undefined;
     }
     const measure = () => {
-      if (pendingTabChange.current) return;
       const tab = tabRefs.current[activeTab];
       if (!tab) return;
+      const container = tabsBarRef.current;
+      if (container) {
+        const tabLeft = tab.offsetLeft - container.clientLeft;
+        const tabRight = tabLeft + tab.offsetWidth;
+        if (tabLeft < container.scrollLeft) {
+          container.scrollLeft = tabLeft;
+        } else if (tabRight > container.scrollLeft + container.clientWidth) {
+          container.scrollLeft = tabRight - container.clientWidth;
+        }
+      }
       const next = getTabRect(tab);
       setHighlight((current) =>
         current && Object.keys(next).every((key) => current[key] === next[key])
@@ -238,33 +234,19 @@ const TabLayout = ({
     };
   }, [activeTab, showTabs, filteredTabs, shouldFitTabLabels, isMobile]);
 
-  // Let the slide finish before navigation can unmount this layout or load content.
+  // Update content immediately while the highlight slides to the selected tab.
   const selectTab = (index, commit) => {
     const tab = tabRefs.current[index];
-    if (!tab || !highlight || (index === activeTab && !pendingTabChange.current)) {
-      commit();
-      return;
-    }
-    pendingTabChange.current = commit;
-    setHighlight(getTabRect(tab));
+    if (tab) setHighlight(getTabRect(tab));
+    commit();
   };
-
-  const finishTabChange = () => {
-    const commit = pendingTabChange.current;
-    pendingTabChange.current = null;
-    commit?.();
-  };
-
-  useEffect(() => {
-    pendingTabChange.current = null;
-  }, [location.pathname, activeTabIndex]);
 
   if (!isAuthorized && filteredTabs.length === 0) {
     return null; // Or show an "Unauthorized" message wrapper
   }
 
   return (
-    <div className={containerClassName}>
+    <div className={`min-w-0 max-w-full ${containerClassName}`}>
       {showTabs && filteredTabs.length > 0 && (
         <div
           ref={tabsBarRef}
@@ -272,12 +254,14 @@ const TabLayout = ({
             position: "relative",
             display: "flex",
             alignItems: "center",
-            gap: 10,
+            gap: 0,
             backgroundColor: "transparent",
             border: 0,
             borderRadius: 0,
             padding: 0,
-            overflowX: isMobile ? "auto" : "hidden",
+            maxWidth: "100%",
+            minWidth: 0,
+            overflowX: "auto",
             overflowY: "hidden",
             scrollbarWidth: "none",
           }}
@@ -288,14 +272,14 @@ const TabLayout = ({
               initial={false}
               animate={highlight}
               transition={tabTransition}
-              onAnimationComplete={finishTabChange}
               style={{
                 position: "absolute",
                 left: 0,
                 top: 0,
                 zIndex: 1,
                 backgroundColor: "transparent",
-                borderRadius: 0,
+                borderTopLeftRadius: 0,
+                borderTopRightRadius: 0,
                 borderBottom: `3px solid ${ACCENT_COLOR}`,
                 boxSizing: "border-box",
                 pointerEvents: "none",
@@ -306,7 +290,6 @@ const TabLayout = ({
             const isActive = index === activeTab;
             const tabContent = (
               <>
-                <BarsIcon size={18} />
                 <span
                   ref={(node) => {
                     tabLabelRefs.current[index] = node;
@@ -322,7 +305,6 @@ const TabLayout = ({
                     whiteSpace: "nowrap",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
-                    marginLeft: 10,
                   }}
                 >
                   {tab.label}
@@ -332,15 +314,19 @@ const TabLayout = ({
             const tabStyle = {
               position: "relative",
               flex: isMobile ? "0 0 auto" : shouldFitTabLabels ? "1 1 auto" : "1 1 0",
-              minWidth: isMobile ? "max-content" : 0,
+              minWidth: isMobile || shouldFitTabLabels ? "max-content" : 0,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               padding: "10px 20px",
               minHeight: 46,
               gap: 2,
-              borderRadius: tabRadius,
+              borderTopLeftRadius: index === 0 ? tabRadius : 0,
+              borderBottomLeftRadius: index === 0 ? tabRadius : 0,
+              borderTopRightRadius: index === filteredTabs.length - 1 ? tabRadius : 0,
+              borderBottomRightRadius: index === filteredTabs.length - 1 ? tabRadius : 0,
               border: "1px solid #E2EAF5",
+              borderLeftWidth: index === 0 ? 1 : 0,
               backgroundColor: isActive ? TAB_BG : "#ffffff",
               boxSizing: "border-box",
               color: ACTIVE_COLOR,

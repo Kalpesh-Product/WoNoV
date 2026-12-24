@@ -40,6 +40,16 @@ import useLogout from "../hooks/useLogout";
 import { PERMISSIONS } from "../constants/permissions";
 import { LayoutGroup, motion } from "motion/react";
 
+const activeSidebarBoxStyle = {
+  position: "absolute",
+  inset: 0,
+  zIndex: 0,
+  backgroundColor: "#EFF6FF",
+  borderRadius: 8,
+  boxSizing: "border-box",
+  pointerEvents: "none",
+};
+
 const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
   const { isSidebarOpen, setIsSidebarOpen } = useSidebar();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -501,14 +511,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
               <motion.span
                 layoutId="sidebarActivePill"
                 transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  zIndex: 0,
-                  backgroundColor: "#EFF6FF",
-                  borderRadius: 0,
-                  boxSizing: "border-box",
-                }}
+                style={activeSidebarBoxStyle}
               />
             )}
             <div
@@ -619,21 +622,14 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                       <motion.span
                         layoutId="sidebarActivePill"
                         transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                        style={{
-                          position: "absolute",
-                          inset: 0,
-                          zIndex: 0,
-                          backgroundColor: "#1E3D73",
-                          borderRadius: 8,
-                          boxSizing: "border-box",
-                        }}
+                        style={activeSidebarBoxStyle}
                       />
                     )}
                     <div className="relative z-10 flex justify-start items-center">
                       <div
                         className={`flex items-center justify-center text-sm h-9 w-9 ${
                           isModuleActive(module)
-                            ? "text-[#16346E]"
+                            ? "bg-primary text-white rounded-md"
                             : expandedModule === 0
                               ? "bg-primary text-white rounded-md"
                               : ""
@@ -700,7 +696,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                       <motion.span
                         layoutId="sidebarActivePill"
                         transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                        style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#EFF6FF", borderRadius: 0, boxSizing: "border-box" }}
+                        style={activeSidebarBoxStyle}
                       />
                     )}
                     <div
@@ -749,7 +745,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                       <motion.span
                         layoutId="sidebarActivePill"
                         transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                        style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#EFF6FF", borderRadius: 0, boxSizing: "border-box" }}
+                        style={activeSidebarBoxStyle}
                       />
                     )}
                     <div
@@ -799,7 +795,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                       <motion.span
                         layoutId="sidebarActivePill"
                         transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                        style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#EFF6FF", borderRadius: 0, boxSizing: "border-box" }}
+                        style={activeSidebarBoxStyle}
                       />
                     )}
                     <div
@@ -847,13 +843,13 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
                     <motion.span
                       layoutId="sidebarActivePill"
                       transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                      style={{ position: "absolute", inset: 0, zIndex: 0, backgroundColor: "#EFF6FF", borderRadius: 0, boxSizing: "border-box" }}
+                      style={activeSidebarBoxStyle}
                     />
                   )}
                   <div
                     className={`relative z-10 flex justify-center items-center w-9 h-9 ${
                       isAppsActive(item.route)
-                        ? "text-white"
+                        ? "text-[#16346E]"
                         : ""
                     } text-sm`}
                   >

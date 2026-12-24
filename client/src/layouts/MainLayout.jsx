@@ -133,7 +133,7 @@ const MainLayout = () => {
         />
       </header>
 
-      <div className="flex w-full flex-grow">
+      <div className="flex w-full min-w-0 flex-grow">
         {isMobile ? (
           <Drawer
             anchor="left"
@@ -151,13 +151,13 @@ const MainLayout = () => {
             </div>
           </Drawer>
         ) : (
-          <aside className="bg-white">
+          <aside className="shrink-0 bg-white">
             <Sidebar />
           </aside>
         )}
 
-        <div className="w-full">
-          <main className="w-full bg-[#F7F8FA] p-3 flex flex-col gap-2">
+        <div className="min-w-0 flex-1">
+          <main className="w-full min-w-0 bg-[#F7F8FA] p-3 flex flex-col gap-2">
             <div
               aria-hidden={isInvestorDashboard || undefined}
               className={`grid overflow-hidden rounded-t-md bg-white transition-[grid-template-rows,opacity] duration-200 ease-out ${
@@ -174,19 +174,11 @@ const MainLayout = () => {
             </div>
             <div
               id="scrollable-content"
-              className="bg-white h-[80vh] overflow-y-auto flex flex-col justify-between"
+              className="min-w-0 max-w-full bg-white h-[80vh] overflow-auto flex flex-col justify-between"
             >
               <ScrollToTop preserveWithinPath="/app/profile/HR" />
               {permissionChecked ? (
-                <div
-                  key={
-                    location.pathname === "/app/profile/HR" ||
-                    location.pathname.startsWith("/app/profile/HR/")
-                      ? "/app/profile/HR"
-                      : location.pathname
-                  }
-                  className="route-transition"
-                >
+                <div className="min-w-0 max-w-full">
                   <Outlet />
                 </div>
               ) : null}
