@@ -443,6 +443,16 @@ const fetchMeetingRevenueReportService = async ({
       return getLegacyFinanceStatus(item);
     }
 
+    // Non-bulk day pass follows the meeting rule: payment verification must
+    // complete before the invoice step or finance verification.
+    if (item.source === "day-pass") {
+      const verificationStatus =
+        item.paymentVerification ?? item.meeting?.paymentVerification;
+
+      if (verificationStatus !== "Completed") return "Pending";
+      return item.financeStatus === "Verified" ? "Verified" : "Upload Invoice";
+    }
+
     const hasLinkedMeeting = Boolean(item.meeting || item.meetingIds?.length);
 
     if (hasLinkedMeeting) {

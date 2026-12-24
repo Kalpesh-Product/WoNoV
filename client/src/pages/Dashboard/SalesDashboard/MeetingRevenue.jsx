@@ -415,7 +415,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
     `INR ${Number(value || 0).toLocaleString("en-IN")}`;
 
   return (
-    <>
+    <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-2">
       <DisabledInvoiceField
         label="First Name"
         value={visitor.firstName}
@@ -469,23 +469,6 @@ const DayPassInvoiceFields = ({ revenue }) => {
         value={visitor.registeredClientCompany}
       />
 
-      <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-3">
-        <DisabledInvoiceField
-          label="State"
-          value={visitor.state}
-        />
-
-        <DisabledInvoiceField
-          label="City"
-          value={visitor.city}
-        />
-
-        <DisabledInvoiceField
-          label="Sector"
-          value={visitor.sector}
-        />
-      </div>
-
       <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-2">
         <DisabledInvoiceField
           label="GST Number"
@@ -495,23 +478,6 @@ const DayPassInvoiceFields = ({ revenue }) => {
         <DisabledInvoiceField
           label="GST File"
           value={getFileLink(visitor.gstFile)}
-        />
-      </div>
-
-      <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-3">
-        <DisabledInvoiceField
-          label="ID Type"
-          value={visitor.idType}
-        />
-
-        <DisabledInvoiceField
-          label="ID Number"
-          value={visitor.idNumber}
-        />
-
-        <DisabledInvoiceField
-          label="ID File"
-          value={getFileLink(visitor.otherFile)}
         />
       </div>
 
@@ -539,6 +505,56 @@ const DayPassInvoiceFields = ({ revenue }) => {
         />
       </div>
 
+      <DisabledInvoiceField
+        label="Discount"
+        value={amountValue(revenue.discount)}
+      />
+
+      <DisabledInvoiceField
+        label="Mode"
+        value={
+          revenue.paymentMode ||
+          revenue.remarks
+        }
+      />
+
+      <DisabledInvoiceField label="Date of Visit" value={dateValue(revenue.date)} />
+      <DisabledInvoiceField label="Invoice Upload Date" value={dateValue(new Date())} />
+
+      <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <DisabledInvoiceField
+          label="State"
+          value={visitor.state}
+        />
+
+        <DisabledInvoiceField
+          label="City"
+          value={visitor.city}
+        />
+
+        <DisabledInvoiceField
+          label="Sector"
+          value={visitor.sector}
+        />
+      </div>
+
+      <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <DisabledInvoiceField
+          label="ID Type"
+          value={visitor.idType}
+        />
+
+        <DisabledInvoiceField
+          label="ID Number"
+          value={visitor.idNumber}
+        />
+
+        <DisabledInvoiceField
+          label="ID File"
+          value={getFileLink(visitor.otherFile)}
+        />
+      </div>
+
       <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-3">
         <DisabledInvoiceField
           label="Taxable Amount"
@@ -556,19 +572,6 @@ const DayPassInvoiceFields = ({ revenue }) => {
         />
       </div>
 
-      <DisabledInvoiceField
-        label="Discount"
-        value={amountValue(revenue.discount)}
-      />
-
-      <DisabledInvoiceField
-        label="Mode"
-        value={
-          revenue.paymentMode ||
-          revenue.remarks
-        }
-      />
-
       <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-3">
         <DisabledInvoiceField
           label="Admin Status"
@@ -585,7 +588,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
           value={revenue.paymentProofLink}
         />
       </div>
-    </>
+    </div>
   );
 };
 
@@ -1217,15 +1220,17 @@ const DayPassInvoiceFields = ({ revenue }) => {
               permission={revenueKind === "day-pass"
                 ? PERMISSIONS.FINANCE_BILLING_DAY_PASS_PAID_UNPAID_GRAPH.value
                 : PERMISSIONS.FINANCE_BILLING_MEETING_PAID_UNPAID_GRAPH.value}
-              records={revenueKind === "meetings"
-                ? selectedRevenueData.map((item) => ({
+              records={["meetings", "day-pass"].includes(revenueKind)
+                ? (revenueKind === "day-pass" ? visibleRevenueData : selectedRevenueData).map((item) => ({
                     ...item,
                     invoiceChartStatus: isFinancePaidRow(item) ? "paid" : "unpaid",
                   }))
                 : selectedRevenueData}
               dateKey="date"
               amountKey="taxable"
-              statusKey={revenueKind === "meetings" ? "invoiceChartStatus" : "normalizedStatus"}
+              statusKey={["meetings", "day-pass"].includes(revenueKind)
+                ? "invoiceChartStatus"
+                : "normalizedStatus"}
             />
           )}
           {/* <FyBarGraph
@@ -1738,6 +1743,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
                         select
                         size="small"
                         fullWidth
+                        className="md:col-span-2"
                         label="Document Type"
                         value={documentType}
                         onChange={(event) => setDocumentType(event.target.value)}
@@ -1750,23 +1756,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
                       </TextField>
                       <DayPassInvoiceFields revenue={editingRevenue} />
 
-                      <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <TextField
-                          size="small"
-                          fullWidth
-                          label="Date of Visit"
-                          value={formatDateValue(editingRevenue.date)}
-                          disabled
-                        />
 
-                        <TextField
-                          size="small"
-                          fullWidth
-                          label="Invoice Upload Date"
-                          value={formatDateValue(new Date())}
-                          disabled
-                        />
-                      </div>
 
                       <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-2">
                         <UploadFileInput
@@ -1919,6 +1909,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
                     label="Admin Status"
                     value={editingRevenue.status || "-"}
                     disabled
+                    className="md:col-span-2"
                   />
 
                   <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-2">

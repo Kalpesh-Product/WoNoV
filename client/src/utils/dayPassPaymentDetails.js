@@ -1,3 +1,6 @@
+// Bulk-uploaded history covers April to August 2026.
+const BULK_UPLOAD_END = new Date(2026, 8, 1);
+
 // Adapt a saved visitor visit to the same payment fields used by revenue views.
 export const getDayPassPaymentDetails = (visit = {}) => {
   const deskAmount = Number(visit.amount || 0);
@@ -7,6 +10,7 @@ export const getDayPassPaymentDetails = (visit = {}) => {
   const date = visit.dateOfVisit ? new Date(visit.dateOfVisit) : null;
   const now = new Date();
   const isHistorical = date && date < new Date(now.getFullYear(), now.getMonth(), 1);
+  const isBulkUpload = date && date < BULK_UPLOAD_END;
 
   return {
     deskAmount,
@@ -24,8 +28,11 @@ export const getDayPassPaymentDetails = (visit = {}) => {
       uploader?.employeeName ||
       [uploader?.firstName, uploader?.middleName, uploader?.lastName].filter(Boolean).join(" ") ||
       uploader?.name || "N/A",
-    financeStatus: isHistorical || visit.financeStatus === "Verified"
-      ? "Verified"
-      : visit.paymentVerification === "Completed" ? "Upload Invoice" : "Pending",
+    financeStatus: isBulkUpload
+      ? isHistorical || visit.financeStatus === "Verified"
+        ? "Verified"
+        : visit.paymentVerification === "Completed" ? "Upload Invoice" : "Pending"
+      : visit.paymentVerification !== "Completed" ? "Pending"
+        : visit.financeStatus === "Verified" ? "Verified" : "Upload Invoice",
   };
 };
