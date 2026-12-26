@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 
 const coworkingClientRevenue = new mongoose.Schema(
   {
+    // Explicit allocation for historical invoices without a client link.
+    billingEntity: { type: String, enum: ["mustaro", "dempo"] },
     clients: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "CoworkingClient",

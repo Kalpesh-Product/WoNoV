@@ -21,6 +21,8 @@ import { inrFormat } from "../../../../utils/currencyFormat";
 import humanDate from "../../../../utils/humanDateForamt";
 import getUserName from "../../../../utils/getUserName";
 import { queryClient } from "../../../../main";
+import { useLocation } from "react-router-dom";
+import { filterBillingRows, getFinanceEntity } from "../../../../utils/billingBuildingFilter.js";
 
 const TECH_DEPARTMENT_ID = "6798ba9de469e809084e2494";
 const EMPTY_BUDGET_HISTORY = [];
@@ -61,6 +63,8 @@ const BudgetHistory = () => {
   const axios = useAxiosPrivate();
   const { auth } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const entity = getFinanceEntity(pathname);
   const [viewDetails, setViewDetails] = useState(null);
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [selectedMonthRows, setSelectedMonthRows] = useState([]);
@@ -72,12 +76,13 @@ const BudgetHistory = () => {
     "/app/dashboard/finance-dashboard/billing/budget-request/pending-approvals-budget";
 
   const { data: budgetHistory = EMPTY_BUDGET_HISTORY, isPending: isBudgetLoading } = useQuery({
-    queryKey: ["budgetHistory"],
+    queryKey: ["budgetHistory", entity],
     queryFn: async () => {
       try {
         const response = await axios.get("/api/budget/company-budget");
         const budgets = response.data.allBudgets;
-        return Array.isArray(budgets) ? budgets : [];
+        const rows = Array.isArray(budgets) ? budgets : [];
+        return entity ? filterBillingRows(rows, entity) : rows;
       } catch (error) {
         console.error("Error fetching budget history:", error);
         return [];

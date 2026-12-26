@@ -15,6 +15,7 @@ import {
 } from "react-icons/md";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
+import useBillingBuildingFilter from "../../../hooks/useBillingBuildingFilter";
 import { Controller, useForm } from "react-hook-form";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { useMutation } from "@tanstack/react-query";
@@ -371,6 +372,7 @@ const getUnpaidInvoiceRowsForMonth = (
   // const CoWorking = ({ showChart = true }) => {
 const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSegment = "all" }) => {
   const location = useLocation();
+  const selectBillingRows = useBillingBuildingFilter();
   const isSalesMixBagRevenue = location.pathname.includes("/mix-bag/revenue/");
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState("all");
   const { hasPermission } = useUserPermissions();
@@ -400,6 +402,7 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
 
   const { data: coworkingClients = [] } = useQuery({
     queryKey: ["coworkingInvoiceClients"],
+    select: selectBillingRows,
     queryFn: async () => {
       const response = await axios.get("/api/sales/co-working-clients");
       return Array.isArray(response.data) ? response.data : [];
@@ -614,6 +617,7 @@ const CoWorking = ({ showChart = true, showInvoiceProjections = false, clientSeg
     //     const response = await axios.get(`/api/sales/fetch-coworking-revenues`);
     //queryKey: ["coWorkingData", { useClientDetails: showInvoiceProjections }],
      queryKey: ["coWorkingData"],
+    select: selectBillingRows,
     queryFn: async () => {
       try {
         const response = await axios.get(`/api/sales/fetch-coworking-revenues`, {

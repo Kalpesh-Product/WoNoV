@@ -61,6 +61,7 @@ import useAuth from "../../../hooks/useAuth";
 import usePageDepartment from "../../../hooks/usePageDepartment";
 import StatusChip from "../../../components/StatusChip";
 import DetalisFormatted from "../../../components/DetalisFormatted";
+import { filterBillingRows, getFinanceEntity } from "../../../utils/billingBuildingFilter.js";
 
 export function useFinanceNavigate() {
   const navigate = useRouterNavigate();
@@ -70,10 +71,10 @@ export function useFinanceNavigate() {
       const entityMatch = pathname.match(
         /^\/app\/dashboard\/finance-dashboard1?\/(mustaro|dempo|stc|dtc)(?=\/|$)/,
       );
-      const entity = entityMatch?.[1] || "mustaro";
+      const entity = entityMatch?.[1] || null;
 
       const ensureEntity = (value) => {
-        if (typeof value !== "string") return value;
+        if (!entity || typeof value !== "string") return value;
         // Only inject entity for the new finance-dashboard route structure.
         const match = value.match(/^(\/app\/dashboard\/finance-dashboard)(\/.*|$)/);
         if (!match) return value;
@@ -1856,6 +1857,7 @@ const FinanceDashboard1 = () => {
 
   const location = useLocation();
   const navigate = useFinanceNavigate();
+  const financeEntity = getFinanceEntity(location.pathname);
   const currentFiscalYearLabel = useMemo(() => {
     const today = dayjs();
     const startYear = today.month() >= 3 ? today.year() : today.year() - 1;
@@ -2142,12 +2144,13 @@ const FinanceDashboard1 = () => {
     });
 
   const { data: budgetData = [], isLoading: isBudgetDataLoading } = useQuery({
-    queryKey: ["budgetData", "finance-dashboard1"],
+    queryKey: ["budgetData", "finance-dashboard1", financeEntity],
     queryFn: async () => {
       const res = await axios.get("/api/budget/company-budget", {
         params: { view: "dashboard" },
       });
-      return res.data?.allBudgets;
+      const budgets = res.data?.allBudgets || [];
+      return financeEntity ? filterBillingRows(budgets, financeEntity) : budgets;
     },
     staleTime: 5 * 60 * 1000,
     refetchOnMount: false,

@@ -229,6 +229,7 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
           id: 12,
           title: "Finance Dashboard",
           codeName: "Finance1",
+          menuKey: "Finance1",
           route: "/app/dashboard/finance-dashboard1",
           icon: <PiHandCoinsFill />,
           permission: PERMISSIONS.SIDEBAR_FINANCE_DASHBOARD1.value,
@@ -237,7 +238,8 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
           id: 4,
           title: "Finance Dashboard",
           codeName: "Finance",
-          route: "/app/dashboard/finance-dashboard/mustaro",
+          menuKey: "Finance",
+          route: "/app/dashboard/finance-dashboard",
           icon: <TbCashRegister />,
           permission: PERMISSIONS.SIDEBAR_FINANCE_DASHBOARD.value,
           submenus: [
@@ -474,7 +476,8 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
 
   const renderNestedMenus = (items, parentKey = "", depth = 0, parentRoute = "") =>
     items.map((item) => {
-      const menuKey = parentKey ? `${parentKey}/${item.title}` : item.title;
+      const itemKey = item.menuKey || item.title;
+      const menuKey = parentKey ? `${parentKey}/${itemKey}` : itemKey;
       const hasChildren = Boolean(item.submenus?.length);
       const isExpanded = expandedMenuItems.includes(menuKey);
       const canNavigate = Boolean(item.route);

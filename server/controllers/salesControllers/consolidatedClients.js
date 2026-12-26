@@ -21,6 +21,10 @@ const getConsolidatedClients = async (req, res, next) => {
       .exec();
 
     const virtualOfficeClients = await VirtualOfficeClient.find({ company })
+      .populate([
+        { path: "building", select: "buildingName" },
+        { path: "unit", select: "building", populate: { path: "building", select: "buildingName" } },
+      ])
       .lean()
       .exec();
     const meetingClients = await Visitor.find({ visitorFlag: "Client" })

@@ -210,7 +210,11 @@ const fetchBudgetVoucherService = async ({
     ? [
         { path: "department", select: "name" },
         { path: "vendor", select: "name companyName status departmentId" },
-        { path: "unit", select: "unitNo" },
+        {
+          path: "unit",
+          select: "unitNo building",
+          populate: { path: "building", select: "buildingName" },
+        },
         ...(includeDeleted
           ? [
               {

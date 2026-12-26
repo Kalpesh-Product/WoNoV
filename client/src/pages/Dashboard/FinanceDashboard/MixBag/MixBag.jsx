@@ -13,6 +13,8 @@ import { PERMISSIONS } from "../../../../constants/permissions";
 import Card from "../../../../components/Card";
 import WidgetSection from "../../../../components/WidgetSection";
 import useAuth from "../../../../hooks/useAuth";
+import { useLocation } from "react-router-dom";
+import { getFinanceEntity } from "../../../../utils/billingBuildingFilter";
 
 const routes = [
   {
@@ -50,6 +52,7 @@ const routes = [
   },
   {
     title: "Directors & Company KYC",
+    overallOnly: true,
     description: "Access director and company KYC records.",
     action: "View KYC",
     icon: <FaUserGroup />,
@@ -58,6 +61,7 @@ const routes = [
   },
   {
     title: "Compliance Documents",
+    overallOnly: true,
     description: "Organize and access compliance documents.",
     action: "View Documents",
     icon: <FaFileLines />,
@@ -66,6 +70,7 @@ const routes = [
   },
   {
     title: "Landlord Agreements",
+    overallOnly: true,
     description: "Review and manage landlord agreements.",
     action: "View Agreements",
     icon: <FaHouse />,
@@ -74,6 +79,7 @@ const routes = [
   },
   {
     title: "Client Agreements",
+    overallOnly: true,
     description: "Review and manage client agreements.",
     action: "View Agreements",
     icon: <FaBuilding />,
@@ -83,10 +89,14 @@ const routes = [
 ];
 
 const MixBag = () => {
+  const { pathname } = useLocation();
+  const entity = getFinanceEntity(pathname);
   const { auth } = useAuth();
   const userPermissions = auth?.user?.permissions?.permissions || [];
   const allowedRoutes = routes.filter(
-    (route) => !route.permission || userPermissions.includes(route.permission)
+    (route) =>
+      (!entity || !route.overallOnly) &&
+      (!route.permission || userPermissions.includes(route.permission))
   );
 
   return (
@@ -94,7 +104,7 @@ const MixBag = () => {
       <div className="min-h-[50vh] uppercase">
         <WidgetSection
           key={allowedRoutes.length}
-          layout={3}
+          layout={entity ? 4 : 3}
           gridGap="gap-3 min-[1800px]:gap-4"
           padding
         >

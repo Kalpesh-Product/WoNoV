@@ -1,6 +1,7 @@
 import MeetingCreditPaymentDetails from "./MeetingCreditPaymentDetails";
 import { useFinanceNavigate as useNavigate } from "../FinanceDashboard/financeDashboard1";
 import { useLocation } from "react-router-dom";
+import useBillingBuildingFilter from "../../../hooks/useBillingBuildingFilter";
 import MeetingPaymentDetails from "../../../components/MeetingPaymentDetails";
 import DayPassPaymentDetails from "../../../components/DayPassPaymentDetails";
 import { useMemo, useState } from "react";
@@ -610,6 +611,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
+  const selectBillingRows = useBillingBuildingFilter();
   const isSalesMixBagRevenue = location.pathname.includes("/mix-bag/revenue/");
   const [selectedFY, setSelectedFY] = useState(getCurrentFinancialYearLabel());
   const [selectedRevenue, setSelectedRevenue] = useState(null);
@@ -628,6 +630,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
     error,
   } = useQuery({
     queryKey: ["meetings-revenue"],
+    select: selectBillingRows,
     queryFn: async () => {
       const response = await axios.get("/api/sales/get-meeting-revenue");
       return Array.isArray(response.data) ? response.data : [];

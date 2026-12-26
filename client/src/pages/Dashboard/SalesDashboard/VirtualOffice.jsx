@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
+import useBillingBuildingFilter from "../../../hooks/useBillingBuildingFilter";
 import { Controller, useForm } from "react-hook-form";
 import { inrFormat } from "../../../utils/currencyFormat";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
@@ -226,6 +227,7 @@ const getUserDisplayName = (user) => {
     useTaxableAmountForGraph = false,
   }) => {
   const location = useLocation();
+  const selectBillingRows = useBillingBuildingFilter();
   const isSalesMixBagRevenue = location.pathname.includes("/mix-bag/revenue/");
   const axios = useAxiosPrivate();
   const [viewRow, setViewRow] = useState(null);
@@ -250,6 +252,7 @@ const getUserDisplayName = (user) => {
     isLoading: isLoadingVirtualOfficeRevenue = false,
   } = useQuery({
     queryKey: ["virtualOfficeRevenue", { useClientDetails: true }],
+    select: selectBillingRows,
    // queryKey: ["virtualOfficeRevenue"],
     // queryKey: [
     //   "virtualOfficeRevenue",
@@ -275,6 +278,7 @@ const getUserDisplayName = (user) => {
 
   const { data: virtualOfficeClients = [] } = useQuery({
     queryKey: ["virtualOfficeClientOptions"],
+    select: selectBillingRows,
     queryFn: async () => {
       try {
         const response = await axios.get("/api/sales/consolidated-clients");

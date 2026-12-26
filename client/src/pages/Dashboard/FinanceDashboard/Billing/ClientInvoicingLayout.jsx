@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 
 const ClientInvoicingLayout = () => {
   const location = useLocation();
+  const isDempo = /\/finance-dashboard1?\/(dempo|dtc)(?:\/|$)/i.test(location.pathname);
   const basePath = location.pathname.includes("/finance-dashboard1/")
     ? "/app/dashboard/finance-dashboard1/billing/client-invoicing"
     : "/app/dashboard/finance-dashboard/billing/client-invoicing";
@@ -49,7 +50,11 @@ const ClientInvoicingLayout = () => {
       path: "compensation",
       permission: PERMISSIONS.FINANCE_BILLING_CENTRAL_MANAGEMENT_INVOICING.value,
     }] : []),
-  ];
+  ].filter((tab) => !isDempo || ![
+    "virtual-office-revenue-invoicing",
+    "workation-revenue-invoicing",
+    "alternate-revenue-invoicing",
+  ].includes(tab.path));
 
   return (
     <TabLayout

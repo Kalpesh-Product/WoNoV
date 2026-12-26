@@ -1275,11 +1275,8 @@ export const routes = createBrowserRouter([
                     element: <FinanceLayout />,
                     children: [
                       {
-                        index: true,
-                        element: <Navigate to="mustaro" replace />,
-                      },
-                      {
-                        path: ":entity",
+                        // No entity means the original overall finance view.
+                        path: ":entity?",
                         element: <Outlet />,
                         children: [
                           {

@@ -129,7 +129,11 @@ const getIncomeAndExpanse = async (req, res, next) => {
         .lean()
         .exec(),
 
-      Unit.find({ company }).select("sqft").lean().exec(),
+      Unit.find({ company })
+        .select("sqft building")
+        .populate({ path: "building", select: "buildingName" })
+        .lean()
+        .exec(),
     ]);
 
     const response = [

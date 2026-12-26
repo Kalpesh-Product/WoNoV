@@ -2,7 +2,10 @@ const { getMeetingPaymentDetails, getBatchInvoiceDate } = require("../../utils/m
 const centralManagementParticulars = require("../../utils/centralManagementParticulars");
 const AlternateRevenue = require("../../models/sales/AlternateRevenue");
 const CoworkingRevenue = require("../../models/sales/CoworkingRevenue");
+const CoworkingClient = require("../../models/sales/CoworkingClient");
 const MeetingRevenue = require("../../models/sales/MeetingRevenue");
+const Meeting = require("../../models/meetings/Meetings");
+const Room = require("../../models/meetings/Rooms");
 const VirtualOfficeRevenue = require("../../models/sales/VirtualOfficeRevenue");
 const WorkationRevenue = require("../../models/sales/WorkationRevenue");
 const ExternalVisits = require("../../models/visitor/ExternalVisits");
@@ -56,6 +59,37 @@ const isBeforeCurrentMonth = (value) => {
 // edits do not change already-paid history.
 const isPaidRentStatus = (value) => getPaymentStatusLabel(value) === "Paid";
 
+// Historical imports may have a name but no surviving client reference.
+// Resolve only building metadata; never replace their saved billing amounts.
+const createCoworkingBuildingResolver = (clients) => {
+  const normalize = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const terms = (value) => String(value || "").toLowerCase()
+    .replace(/\bco[\s-]*working\b/g, " ")
+    .match(/[a-z0-9]+/g)?.filter((word) =>
+      !["private", "pvt", "limited", "ltd", "llp", "reg", "com"].includes(word),
+    ) || [];
+  const candidates = clients.map((client) => {
+    const names = [client.clientName, client.clientInvoiceName, client.brandName].filter(Boolean);
+    return {
+      names: names.map(normalize),
+      terms: new Set(names.flatMap(terms)),
+      building: client.unit?.building?.buildingName || client.building?.buildingName || null,
+    };
+  });
+  return (row) => {
+    const names = [row.clientName, row.clientInvoiceName].filter(Boolean);
+    const exact = candidates.filter((client) => names.some((name) => client.names.includes(normalize(name))));
+    if (exact.length) return exact.length === 1 ? exact[0].building : null;
+    // Require all meaningful words and a unique client, e.g. Housing (Locon)
+    // matches the saved Housing.com brand and LOCON legal name together.
+    const matches = candidates.filter((client) => names.some((name) => {
+      const words = terms(name);
+      return new Set(words).size >= 2 && words.every((word) => client.terms.has(word));
+    }));
+    return matches.length === 1 ? matches[0].building : null;
+  };
+};
+
 const fetchCoworkingRevenueService = async ({
   dateFilter,
   query,
@@ -78,7 +112,11 @@ const fetchCoworkingRevenueService = async ({
       .populate({
         path: "clients",
         select:
-          "clientName bookingType billingFrequency clientType cabinDesks openDesks ratePerCabinDesk ratePerOpenDesk annualIncrement nextIncrement startDate endDate lockinPeriod rentDate",
+          "clientName bookingType billingFrequency clientType cabinDesks openDesks ratePerCabinDesk ratePerOpenDesk annualIncrement nextIncrement startDate endDate lockinPeriod rentDate building unit",
+        populate: [
+          { path: "building", select: "buildingName" },
+          { path: "unit", select: "building", populate: { path: "building", select: "buildingName" } },
+        ],
       })
       .populate({
         path: "invoiceUploadedBy",
@@ -86,6 +124,19 @@ const fetchCoworkingRevenueService = async ({
       })
       .lean()
       .exec();
+
+    const needsBuildingLookup = revenues.some((item) =>
+      !item.clients?.unit?.building?.buildingName && !item.clients?.building?.buildingName,
+    );
+    const buildingClients = needsBuildingLookup
+      ? await CoworkingClient.find({ company })
+          .select("clientName clientInvoiceName brandName building unit")
+          .populate({ path: "building", select: "buildingName" })
+          .populate({ path: "unit", select: "building", populate: { path: "building", select: "buildingName" } })
+          .lean()
+          .exec()
+      : [];
+    const resolveBuilding = createCoworkingBuildingResolver(buildingClients);
 
     const MONTHS_SHORT = [
       "Jan",
@@ -242,6 +293,8 @@ const fetchCoworkingRevenueService = async ({
       monthData.clients.push({
         _id: item._id,
         clients: item.clients?._id || item.clients,
+        billingEntity: item.billingEntity,
+        buildingName: item.clients?.unit?.building?.buildingName || item.clients?.building?.buildingName || resolveBuilding(item),
         documentType: item.documentType || null,
         service: item.service,
         clientName: clientBillingValues.clientName ?? item.clientName,
@@ -650,8 +703,48 @@ const fetchMeetingRevenueReportService = async ({
       financeStatus: visit.financeStatus,
       remarks: visit.paymentMode || "-",
       source: "day-pass",
+      // Missing building data defaults to Sunteck/Mustaro; explicit Dempo
+      // unit data remains with Dempo for entity totals.
+      billingEntity: /dempo/i.test(visit.unit?.building?.buildingName || "")
+        ? "dempo"
+        : "mustaro",
     };
   });
+  // Keep batch IDs intact and allocate a payment only when every booking
+  // resolves to the same building. A room name must also be unambiguous.
+  const batchIds = meetingRevenues.flatMap((row) => row.meetingIds || []);
+  const roomNames = [...new Set(meetingRevenues
+    .filter((row) => !row.meeting?.bookedRoom?.location?.building && !row.meetingIds?.length)
+    .map((row) => row.meetingRoomName?.trim()).filter(Boolean))];
+  const location = {
+    path: "location", select: "building",
+    populate: { path: "building", select: "buildingName" },
+  };
+  const [bookings, rooms] = await Promise.all([
+    batchIds.length ? Meeting.find({ company, _id: { $in: batchIds } })
+      .select("bookedRoom")
+      .populate({ path: "bookedRoom", select: "location", populate: location })
+      .lean() : [],
+    roomNames.length ? Room.find({ company, name: { $in: roomNames } })
+      .select("name location").populate(location).lean() : [],
+  ]);
+  const bookingBuildings = new Map(bookings.map((booking) => [
+    String(booking._id), booking.bookedRoom?.location?.building?.buildingName,
+  ]));
+  const roomBuildings = new Map();
+  for (const room of rooms) {
+    const building = room.location?.building?.buildingName;
+    roomBuildings.set(room.name, roomBuildings.has(room.name) &&
+      roomBuildings.get(room.name) !== building ? null : building);
+  }
+  const meetingBuilding = (row) => {
+    if (row.meetingIds?.length) {
+      const buildings = new Set(row.meetingIds.map((id) => bookingBuildings.get(String(id))));
+      return buildings.size === 1 ? [...buildings][0] : null;
+    }
+    return row.meeting?.bookedRoom?.location?.building?.buildingName ||
+      roomBuildings.get(row.meetingRoomName?.trim());
+  };
   const revenues = [...meetingRevenues, ...dayPassRevenues].sort(
     (a, b) => new Date(b.date || 0) - new Date(a.date || 0),
   );
@@ -695,12 +788,15 @@ const fetchMeetingRevenueReportService = async ({
 
     monthData.revenue.push({
       id: item._id,
-      source: item.source || "meeting-revenue",
+      source:
+        item.source ||
+        (/day[\s-]*pass/i.test(item.particulars || "") ? "day-pass" : "meeting-revenue"),
+      billingEntity: item.billingEntity,
       visitorDetails: item.visitorDetails || null,
       clientName: item.client,
       meetingIds: item.meetingIds || [],
       meetingType:
-        item.source === "day-pass"
+        (item.source === "day-pass" || /day[\s-]*pass/i.test(item.particulars || ""))
           ? item.meetingType
           : item.meeting
             ? "Meeting Room Booking"
@@ -778,9 +874,18 @@ const fetchMeetingRevenueReportService = async ({
           : item.meeting?.bookedRoom?.location,
       building:
         item.source === "day-pass"
-          ? item.building
-          : item.meeting?.bookedRoom?.location?.building?.buildingName ||
-            "N/A",
+          ? item.building ||
+            (item.billingEntity === "mustaro"
+              ? "Sunteck Kanaka"
+              : item.billingEntity === "dempo"
+                ? "Dempo Trade Centre"
+                : "N/A")
+          : meetingBuilding(item) ||
+            (item.billingEntity === "mustaro"
+              ? "Sunteck Kanaka"
+              : item.billingEntity === "dempo"
+                ? "Dempo Trade Centre"
+                : "N/A"),
       // financeStatus: isHistoricalRevenue(item.date)
       //   ? "Verified"
       //   : item.financeStatus === "Verified"
@@ -841,7 +946,11 @@ const fetchVirtualOfficeRevenueReportService = async ({
       {
         path: "client",
         select:
-          "clientName bookingType cabinDesks openDesks totalDesks cabinDeskRate openDeskRate annualIncrement termStartDate termEnd totalTerm rentDate nextIncrementDate securityDeposit billingFrequency clientStatus",
+          "clientName bookingType cabinDesks openDesks totalDesks cabinDeskRate openDeskRate annualIncrement termStartDate termEnd totalTerm rentDate nextIncrementDate securityDeposit billingFrequency clientStatus building unit",
+        populate: [
+          { path: "building", select: "buildingName" },
+          { path: "unit", select: "building", populate: { path: "building", select: "buildingName" } },
+        ],
       },
       {
         path: "invoiceUploadedBy",
@@ -903,7 +1012,7 @@ const fetchVirtualOfficeRevenueReportService = async ({
         ...item,
         isHistoricalBilling,
         isBulkUpload: true,
-        client: { _id: client._id, clientName: item.clientName || client.clientName, clientStatus: client.clientStatus },
+        client: { _id: client._id, clientName: item.clientName || client.clientName, clientStatus: client.clientStatus, building: client.building, unit: client.unit },
         channel: item.channel || "",
         billingFrequency: client.billingFrequency ?? item.billingFrequency,
         noOfDesks: Number.isFinite(Number(item.noOfDesks)) ? Number(item.noOfDesks) : 0,

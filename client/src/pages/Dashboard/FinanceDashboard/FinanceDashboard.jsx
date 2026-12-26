@@ -29,6 +29,12 @@ import usePageDepartment from "../../../hooks/usePageDepartment";
 import StatusChip from "../../../components/StatusChip";
 import FinanceLoadingSkeleton from "./FinanceLoadingSkeleton";
 import { isDayPassRevenue } from "../../../utils/dayPassRevenue";
+import { useLocation } from "react-router-dom";
+import {
+  filterBillingRows,
+  filterFinanceRevenue,
+  getFinanceEntity,
+} from "../../../utils/billingBuildingFilter";
 
 const getGraphNormalizedPaymentStatus = (value) => {
   if (typeof value === "string") return value.trim().toLowerCase();
@@ -65,6 +71,9 @@ const getGraphVirtualOfficeReportingAmount = (item) =>
       );
 
 const FinanceDashboard = () => {
+  const { pathname } = useLocation();
+  const entity = getFinanceEntity(pathname);
+  const showDashboardCharts = !entity;
   const dispatch = useDispatch();
   const department = usePageDepartment();
 
@@ -118,13 +127,16 @@ const FinanceDashboard = () => {
     {
       route: "/app/dashboard/finance-dashboard/settings",
       title: "Settings",
+      overallOnly: true,
       icon: <MdOutlineMiscellaneousServices />,
       permission: PERMISSIONS.FINANCE_SETTINGS.value,
     },
   ];
 
   const allowedCards = cardsConfig.filter(
-    (card) => !card.permission || userPermissions.includes(card.permission),
+    (card) =>
+      (!entity || !card.overallOnly) &&
+      (!card.permission || userPermissions.includes(card.permission)),
   );
   //------------------------PAGE ACCESS CARD END-------------------//
 
@@ -192,7 +204,8 @@ const FinanceDashboard = () => {
     });
 
   const { data: budgetData = [], isLoading: isBudgetDataLoading } = useQuery({
-    queryKey: ["budgetData", "finance-dashboard"],
+    queryKey: ["budgetData", "finance-dashboard", entity],
+    select: (rows) => filterBillingRows(rows || [], entity),
     queryFn: async () => {
       const res = await axios.get("/api/budget/company-budget", {
         params: { view: "dashboard" },
@@ -208,6 +221,7 @@ const FinanceDashboard = () => {
   const { data: simpleRevenue = {}, isLoading: isSimpleRevenueLoading } =
     useQuery({
       queryKey: ["finance-dashboard-simpleRevenue"],
+      select: (revenue) => filterFinanceRevenue(revenue || {}, entity),
       queryFn: async () => {
         try {
           const response = await axios.get(
@@ -262,11 +276,9 @@ const FinanceDashboard = () => {
 
   const testExpense = Array.isArray(budgetData) ? budgetData : [];
 
-  const testIncome = revenueExpenseData.filter((item) => item.income);
-
-  const testUnits = revenueExpenseData
+  const testUnits = filterBillingRows(revenueExpenseData
     .filter((item) => item.units)
-    .flatMap((item) => item.units);
+    .flatMap((item) => item.units), entity);
 
   const totalSqft = testUnits.reduce((sum, item) => (item.sqft || 0) + sum, 0);
   const managerByDepartmentName = useMemo(() => {
@@ -1079,12 +1091,6 @@ const FinanceDashboard = () => {
 
   //-----------------------------------------------------Pie Monthly Payout------------------------------------------------------//
   //-----------------------------------------------------Pie Monthly Collections------------------------------------------------------//
-  // 1. Safe data access from the array structure
-  const incomeEntry = Array.isArray(revenueExpenseData)
-    ? revenueExpenseData.find((entry) => entry.income)
-    : null;
-
-  const income = incomeEntry?.income;
   const currentCollectionsMonth = dayjs().subtract(1, "month").format("MMM-YY");
 
   const getNormalizedPaymentStatus = (value) => {
@@ -1447,7 +1453,8 @@ const FinanceDashboard = () => {
 
   const allowedPieCharts = pieChartConfigs.filter(
     (widget) =>
-      !widget.permission || userPermissions.includes(widget.permission),
+      showDashboardCharts &&
+      (!widget.permission || userPermissions.includes(widget.permission)),
   );
   //------------------------PAGE ACCESS PIE END-------------------//
 
@@ -1483,7 +1490,8 @@ const FinanceDashboard = () => {
 
   const allowedDonutCharts = donutChartConfigs.filter(
     (widget) =>
-      !widget.permission || userPermissions.includes(widget.permission),
+      showDashboardCharts &&
+      (!widget.permission || userPermissions.includes(widget.permission)),
   );
   //------------------------PAGE ACCESS DONUT END-------------------//
 
@@ -1631,7 +1639,7 @@ const FinanceDashboard = () => {
   ];
 
   const allowedDueTasks = dueTasksConfigs.filter(
-    (widget) => !widget.key || userPermissions.includes(widget.key),
+    (widget) => showDashboardCharts && (!widget.key || userPermissions.includes(widget.key)),
   );
 
   const financeTicketChartConfigs = [
@@ -1660,7 +1668,7 @@ const FinanceDashboard = () => {
   ];
 
   const allowedFinanceTicketCharts = financeTicketChartConfigs.filter(
-    (widget) => !widget.key || userPermissions.includes(widget.key),
+    (widget) => showDashboardCharts && (!widget.key || userPermissions.includes(widget.key)),
   );
 
   //------------------------PAGE ACCESS FINANCE DATA CARD END-------------------//

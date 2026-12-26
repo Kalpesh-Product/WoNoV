@@ -19,6 +19,15 @@ const meetingClientRevenueSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    source: {
+      type: String,
+      enum: ["meeting-revenue", "day-pass"],
+      default: "meeting-revenue",
+    },
+    billingEntity: {
+      type: String,
+      enum: ["mustaro", "dempo"],
+    },
     unitsOrHours: {
       type: String,
       // required: true,

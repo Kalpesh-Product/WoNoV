@@ -746,6 +746,9 @@ const ExternalClients = ({
       width: 80,
       minWidth: 80,
     },
+    ...(filterToDayPass
+      ? [{ field: "clientName", headerName: "Client" }]
+      : []),
     // { field: "firstName", headerName: "First Name" },
     // { field: "lastName", headerName: "Last Name" },
     { field: "name", headerName: "Name" },
@@ -1292,6 +1295,11 @@ const ExternalClients = ({
                   firstName: item.firstName,
                   lastName: item.lastName,
                   name: `${item.firstName} ${item.lastName}`,
+                  clientName:
+                    item?.registeredClientCompany ||
+                    item?.visitorCompany ||
+                    item?.brandName ||
+                    "N/A",
                   address: item.address,
                   phoneNumber: item.phoneNumber,
                   visitCount: item.visitCounts?.client ?? 0,
