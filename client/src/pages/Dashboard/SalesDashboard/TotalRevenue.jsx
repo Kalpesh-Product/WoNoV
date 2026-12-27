@@ -12,6 +12,7 @@ import MonthWiseAgTable from "../../../components/Tables/MonthWiseAgTable";
 import WidgetTable from "../../../components/Tables/WidgetTable";
 import YearlyGraph from "../../../components/graphs/YearlyGraph";
 import FyBarGraphPercentage from "../../../components/graphs/FyBarGraphPercentage";
+import { filterFinanceRevenue, getFinanceEntity } from "../../../utils/billingBuildingFilter";
 
 const VERTICAL_ROUTE_MAP = {
   Meeting: "meetings",
@@ -122,6 +123,7 @@ const TotalRevenue = () => {
     /\/finance-dashboard1?\/(mustaro|dempo|stc|dtc)(?=\/|$)/,
   );
   const financeEntity = entityMatch?.[1] || null;
+  const entity = getFinanceEntity(location.pathname);
   const isDtcFinance = (financeEntity === "dtc" || financeEntity === "dempo");
   const isSalesMixBagTotalRevenue =
     /^\/app\/dashboard\/(?:sales-dashboard|finance-dashboard1?)(?:\/(?:mustaro|dempo|stc|dtc))?\/mix-bag\/revenue\/total-revenue\/?$/i.test(
@@ -204,7 +206,8 @@ const [revenueBasePath] = location.pathname.split("/total-revenue");
   };
 
   const { data: simpleRevenue = [], isLoading: isSimpleRevenue } = useQuery({
-    queryKey: ["completeRevenue"],
+    queryKey: ["completeRevenue", entity || "overall"],
+    select: (revenue) => filterFinanceRevenue(revenue || {}, entity),
     queryFn: async () => {
       try {
         const response = await axios.get(

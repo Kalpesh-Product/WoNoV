@@ -1,4 +1,5 @@
 import { useFinanceNavigate } from "../Dashboard/FinanceDashboard/financeDashboard1";
+import { useLocation } from "react-router-dom";
 import MeetingFinanceStatusChip from "./MeetingFinanceStatusChip";
 import MeetingPaymentChip from "./MeetingPaymentChip";
 import DetalisFormatted from "../../components/DetalisFormatted";
@@ -48,6 +49,8 @@ import {
 } from "../../constants/pagination";
 import { IoMdClose } from "react-icons/io";
 import { MdOutlineEventNote } from "react-icons/md";
+import useBillingBuildingFilter from "../../hooks/useBillingBuildingFilter";
+import { getFinanceEntity } from "../../utils/billingBuildingFilter";
 import SummaryCards, { BOOKING_SUMMARY_ICONS } from "../../components/SummaryCards";
 
 const defaultChecklist = [
@@ -89,6 +92,15 @@ const ManageMeetings = ({ financeView = false }) => {
   const [selectedMeetingId, setSelectedMeetingId] = useState(null);
   const [checklists, setChecklists] = useState({});
   const department = usePageDepartment();
+  const { pathname } = useLocation();
+  const financeEntity = getFinanceEntity(pathname);
+  const selectBillingRows = useBillingBuildingFilter();
+  const financeBuildingName =
+    financeEntity === "dempo" || financeEntity === "dtc"
+      ? "Dempo Trade Centre"
+      : financeEntity
+        ? "Sunteck Kanaka"
+        : undefined;
   const isFinance = department?.name === "Finance";
   const isTechDepartment = auth?.user?.departments?.some(
     (dept) => dept._id === "6798ba9de469e809084e2494",
@@ -439,6 +451,7 @@ const ManageMeetings = ({ financeView = false }) => {
           pagination.limit,
           debouncedMeetingSearch,
           activeStatusTab,
+          financeEntity || "overall",
         ]
       : [
           "meetings",
@@ -449,6 +462,7 @@ const ManageMeetings = ({ financeView = false }) => {
           pagination.limit,
           debouncedMeetingSearch,
           activeStatusTab,
+          financeEntity || "overall",
         ],
     placeholderData: keepPreviousData,
     queryFn: async () => {
@@ -463,28 +477,38 @@ const ManageMeetings = ({ financeView = false }) => {
           limit: pagination.limit,
           search: debouncedMeetingSearch || undefined,
           searchContext: "internal-table",
+          ...(financeEntity && { buildingName: financeBuildingName }),
         },
       });
+      const rawMeetings = Array.isArray(response.data)
+        ? response.data
+        : response.data.data || [];
+      const filteredRows = selectBillingRows(rawMeetings);
       const responsePagination = response.data.pagination || response.data;
 
       setPagination((current) => ({
         page: Number(responsePagination.page) || current.page,
         limit: Number(responsePagination.limit) || current.limit,
-        total: Number(responsePagination.total) || 0,
+        total: Number(responsePagination.total) || filteredRows.length,
       }));
 
-      return Array.isArray(response.data)
-        ? response.data
-        : response.data.data || [];
+      return filteredRows;
     },
   });
   const { data: allInternalMeetings = [], isLoading: isSummaryLoading } = useQuery({
-    queryKey: ["meetings", "internal-meeting-summary", meetingFilters.startDate, meetingFilters.endDate],
+    queryKey: ["meetings", "internal-meeting-summary", meetingFilters.startDate, meetingFilters.endDate, financeEntity || "overall"],
     queryFn: async () => {
       const response = await axios.get("/api/meetings/get-meetings", {
-        params: { startDate: meetingFilters.startDate, endDate: meetingFilters.endDate, type: "internal", calendar: true },
+        params: {
+          startDate: meetingFilters.startDate,
+          endDate: meetingFilters.endDate,
+          type: "internal",
+          calendar: true,
+          ...(financeEntity && { buildingName: financeBuildingName }),
+        },
       });
-      return Array.isArray(response.data) ? response.data : response.data?.data || [];
+      const rows = Array.isArray(response.data) ? response.data : response.data?.data || [];
+      return selectBillingRows(rows);
     },
   });
   const summaryCounts = useMemo(() => {

@@ -33,12 +33,14 @@ import {
   PAGE_SIZE_OPTIONS,
 } from "../../constants/pagination";
 
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import SummaryCards from "../../components/SummaryCards";
 import { GroupsOutlined, LoginOutlined, LogoutOutlined, MeetingRoomOutlined, WbSunnyOutlined } from "@mui/icons-material";
 import { FormSection } from "../../components/Forms/FormLayout";
 import { MdOutlinePerson, MdOutlineBusinessCenter, MdOutlineEventNote, MdOutlinePayments, MdOutlineReplay, MdOutlineVerifiedUser } from "react-icons/md";
 import { IoMdClose } from "react-icons/io";
+import useBillingBuildingFilter from "../../hooks/useBillingBuildingFilter";
+import { getFinanceEntity } from "../../utils/billingBuildingFilter";
 
 const VISIT_STATUS_TABS = [
   { label: "All", value: "all" },
@@ -90,6 +92,7 @@ const ExternalClients = ({
 }) => {
   const axios = useAxiosPrivate();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
   const redirectedVisitDate = searchParams.get("lastVisitedAt");
   const { auth } = useAuth();
@@ -130,6 +133,10 @@ const ExternalClients = ({
   const [selectedVisitor, setSelectedVisitor] = useState([]);
   const [activeVisitStatus, setActiveVisitStatus] = useState("all");
   const isFinanceDayPass = financeView && filterToDayPass;
+  const financeEntity = financeView ? getFinanceEntity(pathname) : null;
+  const selectBillingRows = useBillingBuildingFilter();
+  const financeBuildingName =
+    financeEntity === "dempo" ? "Dempo Trade Centre" : "Sunteck Kanaka";
   const [isEditing, setIsEditing] = useState(false);
   const [openPaymentModal, setOpenPaymentModal] = useState(false);
   const [paymentVisitor, setPaymentVisitor] = useState(null);
@@ -228,7 +235,7 @@ const ExternalClients = ({
       clientFilters.startDate,
       clientFilters.endDate,
       ...(financeView
-        ? [pagination.page, pagination.limit, debouncedVisitorSearch, isFinanceDayPass ? activeVisitStatus : "all"]
+        ? [pagination.page, pagination.limit, debouncedVisitorSearch, isFinanceDayPass ? activeVisitStatus : "all", financeEntity]
         : []),
     ],
     queryFn: async () => {
@@ -245,6 +252,7 @@ const ExternalClients = ({
               limit: pagination.limit,
               search: debouncedVisitorSearch || undefined,
               searchContext: "finance-day-pass",
+              ...(financeEntity && { buildingName: financeBuildingName }),
               ...(isFinanceDayPass && { visitStatus: activeVisitStatus }),
             }),
           },
@@ -265,8 +273,11 @@ const ExternalClients = ({
     },
   });
   const visitorsData = useMemo(
-    () => financeView ? visitorsResponse?.data || [] : visitorsResponse,
-    [financeView, visitorsResponse],
+    () => {
+      const rows = financeView ? visitorsResponse?.data || [] : visitorsResponse;
+      return financeEntity ? selectBillingRows(rows) : rows;
+    },
+    [financeEntity, financeView, selectBillingRows, visitorsResponse],
   );
   const financeDayPassSummary = financeView ? visitorsResponse?.summary : null;
   const { data: unitsData = [] } = useQuery({
@@ -752,6 +763,7 @@ const ExternalClients = ({
     // { field: "firstName", headerName: "First Name" },
     // { field: "lastName", headerName: "Last Name" },
     { field: "name", headerName: "Name" },
+    ...(financeView ? [{ field: "buildingName", headerName: "Building" }] : []),
     // { field: "email", headerName: "Email" },
     // { field: "phoneNumber", headerName: "Phone No" },
     {

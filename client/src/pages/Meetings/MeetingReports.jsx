@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import AgTable from "../../components/AgTable";
 import YearWiseTable from "../../components/Tables/YearWiseTable";
 import { Chip, CircularProgress } from "@mui/material";
@@ -43,6 +43,8 @@ const MEETING_STATUS_TABS = [
   { label: "Ongoing", value: "ongoing" },
   { label: "Completed", value: "completed" },
   { label: "Cancel", value: "cancel" },
+  { label: "Internal", value: "internal" },
+  { label: "External", value: "external" },
 ];
 
 const MeetingReports = () => {
@@ -60,11 +62,10 @@ const MeetingReports = () => {
   const [pagination, setPagination] = useState({
     page: 1,
     limit: DEFAULT_PAGE_SIZE,
-    total: 0,
   });
   const [meetingSearch, setMeetingSearch] = useState("");
   const [debouncedMeetingSearch, setDebouncedMeetingSearch] = useState("");
-  const [activeStatusTab, setActiveStatusTab] = useState("all");
+  const [activeFilterTab, setActiveFilterTab] = useState("all");
 
   useEffect(() => {
     const timeoutId = setTimeout(
@@ -80,7 +81,7 @@ const MeetingReports = () => {
     setPagination((current) => ({ ...current, page: 1 }));
   }, []);
   const handleMeetingStatusTabChange = useCallback((value) => {
-    setActiveStatusTab(value);
+    setActiveFilterTab(value);
     setPagination((current) => ({ ...current, page: 1 }));
   }, []);
   const initialMeetingDateRange = useMemo(
@@ -133,7 +134,7 @@ const MeetingReports = () => {
     ], //Admin//Tech
   });
   const {
-    data: meetings = [],
+    data: meetingResponse,
     isPending: isMeetingsPending,
     error,
   } = useQuery({
@@ -145,7 +146,7 @@ const MeetingReports = () => {
       pagination.page,
       pagination.limit,
       debouncedMeetingSearch,
-      activeStatusTab,
+      activeFilterTab,
     ],
     queryFn: async () => {
       try {
@@ -171,25 +172,29 @@ const MeetingReports = () => {
             limit: pagination.limit,
             search: debouncedMeetingSearch || undefined,
             meetingStatusFilter:
-              activeStatusTab === "all" ? undefined : activeStatusTab,
+              ["all", "internal", "external"].includes(activeFilterTab)
+                ? undefined
+                : activeFilterTab,
+            meetingTypeFilter: ["internal", "external"].includes(activeFilterTab)
+              ? activeFilterTab
+              : undefined,
           },
         });
         const responsePagination = response.data.pagination || response.data;
 
-        setPagination((current) => ({
-          page: Number(responsePagination.page) || current.page,
-          limit: Number(responsePagination.limit) || current.limit,
-          total: Number(responsePagination.total) || 0,
-        }));
-
-        return response.data.data || [];
+        return {
+          data: response.data.data || [],
+          pagination: responsePagination,
+        };
       } catch (error) {
         toast.error("Failed to fetch meetings");
         throw error;
       }
     },
-    placeholderData: keepPreviousData,
   });
+
+  const meetings = meetingResponse?.data || [];
+  const paginationTotal = Number(meetingResponse?.pagination?.total) || 0;
 
   const loggedDeptIds = auth.user?.departments?.map((d) => d._id) || [];
   const currentUserId = auth?.user?._id;
@@ -559,7 +564,7 @@ const MeetingReports = () => {
               loading={isMeetingsPending && meetings.length === 0}
               rowHeight={46}
               toolbarTabs={MEETING_STATUS_TABS}
-              activeToolbarTab={activeStatusTab}
+              activeToolbarTab={activeFilterTab}
               onToolbarTabChange={handleMeetingStatusTabChange}
               containerClassName="meeting-reports-table"
               columns={meetingReportsColumn}
@@ -567,7 +572,7 @@ const MeetingReports = () => {
               pageSizeOptions={PAGE_SIZE_OPTIONS}
               paginationPageSize={pagination.limit}
               paginationPage={pagination.page}
-              paginationTotal={pagination.total}
+              paginationTotal={paginationTotal}
               onPaginationPageChange={(page) =>
                 setPagination((current) => ({ ...current, page }))
               }

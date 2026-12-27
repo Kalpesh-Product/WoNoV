@@ -10,11 +10,13 @@ import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import usePageDepartment from "../../hooks/usePageDepartment";
 import SummaryCards from "../SummaryCards";
 import { ArticleOutlined, CheckCircleOutline, PendingActionsOutlined } from "@mui/icons-material";
+import useBillingBuildingFilter from "../../hooks/useBillingBuildingFilter";
 
 const MonthlyBudgetCommon = () => {
   const axios = useAxiosPrivate();
   const department = usePageDepartment();
   const departmentId = department?._id;
+  const selectBillingRows = useBillingBuildingFilter();
   const [viewModal, setViewModal] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
   const [dateFilteredRows, setDateFilteredRows] = useState(null);
@@ -27,6 +29,7 @@ const MonthlyBudgetCommon = () => {
   const { data: allBudgets = [], isPending: isBudgetsLoading } = useQuery({
     queryKey: ["monthlyBudgetReportByDepartment", departmentId],
     enabled: Boolean(departmentId),
+    select: selectBillingRows,
     queryFn: async () => {
       const res = await axios.get(`/api/budget/company-budget?departmentId=${departmentId}`);
       return Array.isArray(res?.data?.allBudgets) ? res.data.allBudgets : [];

@@ -1,5 +1,6 @@
 import { useFinanceNavigate as useNavigate } from "../financeDashboard1";
 import { useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import AgTable from "../../../../components/AgTable";
 import BarGraph from "../../../../components/graphs/BarGraph";
 import MuiModal from "../../../../components/MuiModal";
@@ -13,6 +14,11 @@ import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { useQuery } from "@tanstack/react-query";
 import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
 import { isDayPassRevenue } from "../../../../utils/dayPassRevenue";
+import {
+  filterBillingRows,
+  filterFinanceRevenue,
+  getFinanceEntity,
+} from "../../../../utils/billingBuildingFilter";
 
 const getNormalizedPaymentStatus = (value) => {
   if (typeof value === "string") return value.trim().toLowerCase();
@@ -54,12 +60,16 @@ const MonthlyProfitLoss = ({
 }) => {
   const axios = useAxiosPrivate();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const entity = getFinanceEntity(pathname);
   const isInvestorDashboard = routeBase.includes("/investor-dashboard");
 
   //-----------------API-----------------//
   const { data: revenueExpenseData = [], isLoading: isRevenueExpenseLoading } =
     useQuery({
-      queryKey: ["revenueExpenseData"],
+      queryKey: ["revenueExpenseData", entity || "overall"],
+      select: (rows) =>
+        entity ? filterBillingRows(rows || [], entity) : rows || [],
       queryFn: async () => {
         try {
           const response = await axios.get("/api/finance/income-expense");
@@ -73,7 +83,9 @@ const MonthlyProfitLoss = ({
     });
 
   const { data: budgetData = [], isLoading: isBudgetDataLoading } = useQuery({
-    queryKey: ["budgetData", "profit-loss"],
+    queryKey: ["budgetData", "profit-loss", entity || "overall"],
+    select: (rows) =>
+      entity ? filterBillingRows(rows || [], entity) : rows || [],
     queryFn: async () => {
       try {
         const response = await axios.get("/api/budget/company-budget", {
@@ -92,7 +104,8 @@ const MonthlyProfitLoss = ({
 
   const { data: simpleRevenue = [], isLoading: isSimpleRevenueLoading } =
     useQuery({
-      queryKey: ["simpleRevenue"],
+      queryKey: ["simpleRevenue", entity || "overall"],
+      select: (revenue) => filterFinanceRevenue(revenue || {}, entity),
       queryFn: async () => {
         try {
           const response = await axios.get(

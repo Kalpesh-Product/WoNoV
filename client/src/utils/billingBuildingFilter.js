@@ -47,8 +47,22 @@ export const matchesBillingBuilding = (row, entity) => {
   const client = row.client && typeof row.client === "object" ? row.client : {};
   const name = [
     row.buildingName, buildingName(row.building),
+    buildingName(row.location), buildingName(row.asset?.building),
+    buildingName(row.asset?.location), row.asset?.buildingName,
+    buildingName(row.bookedRoom), buildingName(row.meetingRoom),
+    buildingName(row.location?.building),
+    buildingName(row.bookedRoom?.location),
+    buildingName(row.bookedRoom?.location?.building),
     buildingName(row.unit?.building), client.buildingName,
     buildingName(client.building), buildingName(client.unit?.building),
+    ...(Array.isArray(row.externalVisits)
+      ? row.externalVisits.flatMap((visit) => [
+          buildingName(visit?.building),
+          buildingName(visit?.location),
+          buildingName(visit?.location?.building),
+          buildingName(visit?.unit?.building),
+        ])
+      : []),
   ].filter(Boolean).join(" ").toLowerCase();
   const suntech = /\bsunte(?:ch|ck)\b/.test(name);
   const dempo = /\bdempo\b/.test(name);

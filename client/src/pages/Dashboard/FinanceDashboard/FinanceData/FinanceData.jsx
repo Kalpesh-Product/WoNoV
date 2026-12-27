@@ -1,7 +1,15 @@
 import TabLayout from "../../../../components/Tabs/TabLayout";
 import { PERMISSIONS } from "../../../../constants/permissions";
+import { useLocation } from "react-router-dom";
+import { getFinanceEntity } from "../../../../utils/billingBuildingFilter";
 
 const FinanceData = () => {
+  const { pathname } = useLocation();
+  const entity = getFinanceEntity(pathname);
+  const baseRoot = pathname.includes("/finance-dashboard1")
+    ? "/app/dashboard/finance-dashboard1"
+    : "/app/dashboard/finance-dashboard";
+  const basePath = `${baseRoot}${entity ? `/${entity}` : ""}/data`;
   const tabs = [
     {
       label: "Asset List",
@@ -32,7 +40,7 @@ const FinanceData = () => {
   return (
     <div>
       <TabLayout
-        basePath={"/app/dashboard/finance-dashboard/data"}
+        basePath={basePath}
         defaultTabPath={"asset-list"}
         contentClassName="pt-8 pb-4"
         tabs={tabs}

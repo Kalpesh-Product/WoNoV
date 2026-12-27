@@ -14,6 +14,7 @@ import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
 import { IconButton } from "@mui/material";
 import { FileDownloadOutlined } from "@mui/icons-material";
+import useBillingBuildingFilter from "../../../../hooks/useBillingBuildingFilter";
 
 const yearCategories = {
   "FY 2024-25": [
@@ -60,9 +61,11 @@ const getFiscalYear = (dateInput) => {
 
 const Projections = () => {
   const axios = useAxiosPrivate();
+  const selectBillingRows = useBillingBuildingFilter();
 
   const { data: budgetData = [], isLoading: isBudgetDataLoading } = useQuery({
-    queryKey: ["budgetData"],
+    queryKey: ["budgetData", "cashflow-projections"],
+    select: selectBillingRows,
     queryFn: async () => {
       const response = await axios.get("/api/budget/company-budget");
       return Array.isArray(response.data?.allBudgets)

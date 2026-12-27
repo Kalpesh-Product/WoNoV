@@ -386,6 +386,7 @@ const fetchMeetingReportService = async ({
   includeTotal = false,
   includeReviews = false,
   meetingStatusFilter,
+  meetingTypeFilter,
   includeInternalPaymentRevenue = false,
   includeInternalInvoiceDate = false,
   page,
@@ -393,6 +394,7 @@ const fetchMeetingReportService = async ({
   search,
   searchContext,
   clientId,
+  buildingName,
 }) => {
   try {
     const {
@@ -425,6 +427,30 @@ const fetchMeetingReportService = async ({
       String(value || "")
         .trim()
         .toLowerCase();
+    const normalizedBuildingName = normalizeText(buildingName);
+    let financeRoomIds = null;
+    if (normalizedBuildingName) {
+      const buildings = await Building.find({
+        company,
+        buildingName: new RegExp(
+          normalizedBuildingName.includes("sunte")
+            ? "^Sunte(?:ch|ck)"
+            : `^${escapeRegex(String(buildingName).trim())}$`,
+          "i",
+        ),
+      }).select("_id").lean();
+      const units = buildings.length
+        ? await Unit.find({ building: { $in: buildings.map(({ _id }) => _id) } })
+            .select("_id")
+            .lean()
+        : [];
+      const rooms = units.length
+        ? await Room.find({ location: { $in: units.map(({ _id }) => _id) } })
+            .select("_id")
+            .lean()
+        : [];
+      financeRoomIds = rooms.map(({ _id }) => _id);
+    }
     const foundUser = currentUserId
       ? await UserData.findById(currentUserId)
           .populate({ path: "departments", select: "name" })
@@ -491,7 +517,7 @@ const fetchMeetingReportService = async ({
       return buildResponse([]);
     }
 
-    const meetingTypeFilter = String(type || "")
+    const normalizedMeetingTypeFilter = String(meetingTypeFilter || type || "")
       .trim()
       .toLowerCase();
     const normalizedCompletedFilter = String(completed ?? "")
@@ -538,10 +564,11 @@ const fetchMeetingReportService = async ({
     const meetingQuery = {
       company,
       ...(clientId && { client: clientId }),
-      ...(["internal", "external"].includes(meetingTypeFilter) && {
+      ...(financeRoomIds && { bookedRoom: { $in: financeRoomIds } }),
+      ...(["internal", "external"].includes(normalizedMeetingTypeFilter) && {
         meetingType:
-          meetingTypeFilter.charAt(0).toUpperCase() +
-          meetingTypeFilter.slice(1),
+          normalizedMeetingTypeFilter.charAt(0).toUpperCase() +
+          normalizedMeetingTypeFilter.slice(1),
       }),
       ...calendarVisibleStatusQuery,
       ...(shouldHideCompleted && {

@@ -43,6 +43,8 @@ const {
 const UserData = require("../../models/hr/UserData");
 const CoworkingClient = require("../../models/sales/CoworkingClient");
 const CoworkingMember = require("../../models/sales/CoworkingMembers");
+const Unit = require("../../models/locations/Unit");
+const Building = require("../../models/locations/Building");
 
 const buildVisitorSearchConditions = async ({
   company,
@@ -406,6 +408,7 @@ const fetchFinanceDayPassVisits = async ({
   companyId,
   dateFilter,
   search,
+  buildingName,
   visitStatus = "all",
   shouldPaginate,
   parsedPage,
@@ -440,6 +443,38 @@ const fetchFinanceDayPassVisits = async ({
     visitorType: { $in: ["Full-Day Pass", "Half-Day Pass"] },
     ...(dateFilter?.checkIn && { dateOfVisit: dateFilter.checkIn }),
   };
+
+  if (buildingName) {
+    const normalizedBuildingName = String(buildingName).trim().toLowerCase();
+    const buildingRegex = normalizedBuildingName.includes("sunte")
+      ? /^Sunte(?:ch|ck)/i
+      : new RegExp(
+          `^${String(buildingName)
+            .trim()
+            .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+          "i",
+        );
+    const buildingIds = await Building.find({
+      company: companyId,
+      buildingName: buildingRegex,
+    }).distinct("_id");
+    const unitIds = buildingIds.length
+      ? await Unit.find({ company: companyId, building: { $in: buildingIds } }).distinct("_id")
+      : [];
+
+    visitFilter.$and = [
+      ...(visitFilter.$and || []),
+      normalizedBuildingName.includes("dempo")
+        ? { unit: { $in: unitIds } }
+        : {
+            $or: [
+              { unit: { $in: unitIds } },
+              { unit: { $exists: false } },
+              { unit: null },
+            ],
+          },
+    ];
+  }
 
   if (searchRegex) {
     const paymentConditions =
@@ -967,6 +1002,7 @@ const fetchVisitorReportService = async ({
   visitScope,
   uniqueByVisitor = false,
   visitStatus = "all",
+  buildingName,
 }) => {
   try {
     const companyId = new mongoose.Types.ObjectId(company);
@@ -989,6 +1025,7 @@ const fetchVisitorReportService = async ({
         companyId,
         dateFilter,
         search: normalizedSearch,
+        buildingName,
         visitStatus,
         shouldPaginate,
         parsedPage,

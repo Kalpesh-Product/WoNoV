@@ -53,6 +53,8 @@ import {
   PAGE_SIZE_OPTIONS,
 } from "../../constants/pagination";
 import SummaryCards, { BOOKING_SUMMARY_ICONS } from "../../components/SummaryCards";
+import useBillingBuildingFilter from "../../hooks/useBillingBuildingFilter";
+import { getFinanceEntity } from "../../utils/billingBuildingFilter";
 
 const externalDetailRowsClass =
   "[&>div>span>span:first-child]:!w-[48%] [&>div>span>span:first-child]:shrink-0 [&>div>span>span:last-child]:!pl-5";
@@ -160,6 +162,14 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
     setPagination((current) => ({ ...current, page: 1 }));
   }, []);
   const location = useLocation();
+  const financeEntity = getFinanceEntity(location.pathname);
+  const selectBillingRows = useBillingBuildingFilter();
+  const financeBuildingName =
+    financeEntity === "dempo" || financeEntity === "dtc"
+      ? "Dempo Trade Centre"
+      : financeEntity
+        ? "Sunteck Kanaka"
+        : undefined;
   const department = usePageDepartment();
   const isTechDepartment = auth?.user?.departments?.some(
     (dept) => dept?.name?.trim().toLowerCase() === "tech",
@@ -289,6 +299,7 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
           pagination.limit,
           debouncedMeetingSearch,
           activeStatusTab,
+          financeEntity || "overall",
         ]
       : [
           "meetings",
@@ -313,6 +324,7 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
               search: debouncedMeetingSearch || undefined,
               searchContext: "external-table",
               meetingStatusFilter: activeStatusTab === "all" ? undefined : activeStatusTab,
+              ...(financeEntity && { buildingName: financeBuildingName }),
             }
           : {
               startDate: meetingFilters.startDate,
@@ -325,6 +337,10 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
               searchContext: "external-table",
             },
       });
+      const rawMeetings = Array.isArray(response.data)
+        ? response.data
+        : response.data.data || [];
+      const filteredRows = selectBillingRows(rawMeetings);
       const responsePagination = response.data.pagination || response.data;
 
       setPagination((current) => ({
@@ -333,13 +349,11 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
         total: Number(responsePagination.total) || 0,
       }));
 
-      return Array.isArray(response.data)
-        ? response.data
-      : response.data.data || [];
+      return filteredRows;
     },
   });
   const { data: allExternalMeetings = [], isLoading: isSummaryLoading } = useQuery({
-    queryKey: ["meetings", "external-meeting-summary", meetingFilters.startDate, meetingFilters.endDate],
+    queryKey: ["meetings", "external-meeting-summary", meetingFilters.startDate, meetingFilters.endDate, financeEntity || "overall"],
     queryFn: async () => {
       const response = await axios.get("/api/meetings/get-meetings", {
         params: {
@@ -348,9 +362,11 @@ const ExternalMeetingCLients = ({ financeView = false }) => {
           type: "external",
           calendar: true,
           searchContext: "external-table",
+          ...(financeEntity && { buildingName: financeBuildingName }),
         },
       });
-      return Array.isArray(response.data) ? response.data : response.data?.data || [];
+      const rows = Array.isArray(response.data) ? response.data : response.data?.data || [];
+      return selectBillingRows(rows);
     },
   });
   const summaryCounts = useMemo(() => {

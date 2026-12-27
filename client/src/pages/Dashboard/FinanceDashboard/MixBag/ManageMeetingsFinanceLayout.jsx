@@ -33,7 +33,7 @@ const ManageMeetingsFinanceLayout = () => {
   return (
     <PageFrame className="finance-manage-meetings mx-4 mt-4 min-w-0 max-w-full flex-none overflow-visible !border-0 !p-0 !rounded-none">
       <TabLayout
-        basePath="/app/dashboard/finance-dashboard/mix-bag/manage-meetings"
+        basePath={`/app/dashboard/finance-dashboard${entityPrefix}/mix-bag/manage-meetings`}
         defaultTabPath="internal-meetings"
         tabs={tabs}
         containerClassName="p-0"

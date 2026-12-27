@@ -7,6 +7,9 @@ import NormalBarGraph from "../../../../components/graphs/NormalBarGraph";
 import dayjs from "dayjs";
 import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
 import { useMemo } from "react";
+import { useLocation } from "react-router-dom";
+import useBillingBuildingFilter from "../../../../hooks/useBillingBuildingFilter";
+import { filterFinanceRevenue, getFinanceEntity } from "../../../../utils/billingBuildingFilter";
 
 const yearCategories = {
   "FY 2024-2025": [
@@ -76,9 +79,13 @@ const getVirtualOfficeReportingAmount = (item) => {
 
 const HistoricalPnl = () => {
   const axios = useAxiosPrivate();
+  const { pathname } = useLocation();
+  const entity = getFinanceEntity(pathname);
+  const selectBillingRows = useBillingBuildingFilter();
 
   const { data: revenueExpenseData = [], isLoading } = useQuery({
-    queryKey: ["historicalIncomeExpense"],
+    queryKey: ["historicalIncomeExpense", entity || "overall"],
+    select: selectBillingRows,
     queryFn: async () => {
       const response = await axios.get("/api/finance/income-expense");
       return Array.isArray(response.data?.response) ? response.data.response : [];
@@ -87,7 +94,8 @@ const HistoricalPnl = () => {
 
   const { data: simpleRevenue = {}, isLoading: isSimpleRevenueLoading } =
     useQuery({
-      queryKey: ["simpleRevenue"],
+      queryKey: ["simpleRevenue", entity || "overall"],
+      select: (revenue) => filterFinanceRevenue(revenue || {}, entity),
       queryFn: async () => {
         const response = await axios.get(
           "/api/sales/simple-consolidated-revenue"
@@ -183,11 +191,17 @@ const HistoricalPnl = () => {
   const incomeExpenseData = [
     {
       name: "Income",
-      data: [...baseIncomeData, ...historicalData.map((item) => item.income)],
+      data: [
+        ...(entity ? [] : baseIncomeData),
+        ...historicalData.map((item) => item.income),
+      ],
     },
     {
       name: "Expense",
-      data: [...baseExpenseData, ...historicalData.map((item) => item.expense)],
+      data: [
+        ...(entity ? [] : baseExpenseData),
+        ...historicalData.map((item) => item.expense),
+      ],
     },
   ];
 
@@ -227,7 +241,10 @@ const HistoricalPnl = () => {
     },
     xaxis: {
       categories:
-        ["FY 2021-22", "FY 2022-23", "FY 2023-24", ...historicalData.map((item) => item.fiscalYear)],
+        [
+          ...(entity ? [] : ["FY 2021-22", "FY 2022-23", "FY 2023-24"]),
+          ...historicalData.map((item) => item.fiscalYear),
+        ],
     },
     yaxis: {
       title: {
@@ -248,22 +265,23 @@ const HistoricalPnl = () => {
   };
 
   const historicalTableData = [
-    ...baseIncomeData,
+    ...(entity ? [] : baseIncomeData),
     ...historicalData.map(item => item.income),
   ].map((incomeValue, index) => {
-    const isBaseYear = index < 3;
+    const isBaseYear = !entity && index < 3;
 
+    const historicalIndex = index - (entity ? 0 : 3);
     const name = isBaseYear
       ? `FY ${2021 + index}-${2022 + index}`
-      : historicalData[index - 3].fiscalYear;
+      : historicalData[historicalIndex].fiscalYear;
 
     const income = isBaseYear
       ? baseIncomeData[index]
-      : historicalData[index - 3].income;
+      : historicalData[historicalIndex].income;
 
     const expense = isBaseYear
       ? baseExpenseData[index]
-      : historicalData[index - 3].expense;
+      : historicalData[historicalIndex].expense;
 
     const profitLoss = income - expense;
 

@@ -862,6 +862,7 @@ async function getMeetings(req, res, next) {
       includeTotal,
       includeReviews,
       meetingStatusFilter: req.query?.meetingStatusFilter,
+      meetingTypeFilter: req.query?.meetingTypeFilter,
       includeInternalPaymentRevenue: req.query?.includeInternalPaymentRevenue === "true" &&
         canVerifyInternalMeetingPayment(departments, roles),
       includeInternalInvoiceDate: req.query?.includeInternalInvoiceDate === "true" &&
@@ -871,6 +872,7 @@ async function getMeetings(req, res, next) {
       limit: req.query?.limit,
       search: req.query?.search,
       searchContext: req.query?.searchContext,
+      buildingName: req.query?.buildingName,
       ...(hasDateFilter && {
         dateFilter: buildDateFilter({
           startDate: requestFilters.startDate,

@@ -209,6 +209,7 @@ async function fetchVisitors(req, res, next) {
       visitorFlag: req.query?.visitorFlag,
       search: req.query?.search,
       searchContext: req.query?.searchContext,
+      buildingName: req.query?.buildingName,
       visitScope: req.query?.visitScope,
       visitStatus: req.query?.visitStatus,
       multipleVisits: req.query?.multipleVisits === "true",

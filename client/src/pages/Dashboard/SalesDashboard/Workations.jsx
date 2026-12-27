@@ -28,6 +28,7 @@ import { inrFormat } from "../../../utils/currencyFormat";
 import { queryClient } from "../../../main";
 import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import { FormSection } from "../../../components/Forms/FormLayout";
+import useBillingBuildingFilter from "../../../hooks/useBillingBuildingFilter";
 
 const WORKATION_INVOICE_FILTERS = [
   { label: "All", value: "all" },
@@ -127,6 +128,7 @@ const WorkationInvoiceActions = ({ row, onView, onEdit }) => (
 
 const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
   const location = useLocation();
+  const selectBillingRows = useBillingBuildingFilter();
   const isSalesMixBagRevenue = location.pathname.includes("/mix-bag/revenue/");
   const axios = useAxiosPrivate();
   const [viewRow, setViewRow] = useState(null);
@@ -148,6 +150,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
   const { data: workationRevenue = [], isLoading: isWorkationLoading } =
     useQuery({
       queryKey: ["workationData"],
+      select: selectBillingRows,
       queryFn: async () => {
         const response = await axios.get("/api/sales/get-workation-revenue");
         return Array.isArray(response.data) ? response.data : [];
@@ -156,6 +159,7 @@ const Workations = ({ showChart = true, showInvoiceProjections = false }) => {
 
   const { data: workationClients = [] } = useQuery({
     queryKey: ["workationClients"],
+    select: selectBillingRows,
     queryFn: async () => {
       const response = await axios.get("/api/sales/get-workation-clients");
       return Array.isArray(response.data) ? response.data : [];

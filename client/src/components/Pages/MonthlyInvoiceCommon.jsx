@@ -10,11 +10,13 @@ import { inrFormat } from "../../utils/currencyFormat";
 import usePageDepartment from "../../hooks/usePageDepartment";
 import SummaryCards from "../SummaryCards";
 import { ArticleOutlined, CheckCircleOutline, PendingActionsOutlined } from "@mui/icons-material";
+import useBillingBuildingFilter from "../../hooks/useBillingBuildingFilter";
 
 const MonthlyInvoiceCommon = () => {
   const axios = useAxiosPrivate();
   const department = usePageDepartment();
   const departmentId = department?._id;
+  const selectBillingRows = useBillingBuildingFilter();
 
   const formatDateTime = (value) => {
     if (!value) return "-";
@@ -43,6 +45,7 @@ const MonthlyInvoiceCommon = () => {
   const { data: hrFinance = [], isPending: isHrLoading } = useQuery({
     queryKey: ["departmentBudget", departmentId],
     enabled: !!departmentId,
+    select: selectBillingRows,
     queryFn: async () => {
       try {
         const res = await axios.get(

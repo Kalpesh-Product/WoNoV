@@ -1,5 +1,5 @@
 import { useFinanceNavigate as useNavigate } from "../financeDashboard1";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { inrFormat } from "../../../../utils/currencyFormat";
 import { isDayPassRevenue } from "../../../../utils/dayPassRevenue";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
@@ -11,6 +11,10 @@ import WidgetTable from "../../../../components/Tables/WidgetTable";
 import FyBarGraphPercentage from "../../../../components/graphs/FyBarGraphPercentage";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
+import {
+  filterFinanceRevenue,
+  getFinanceEntity,
+} from "../../../../utils/billingBuildingFilter";
 
 dayjs.extend(customParseFormat);
 
@@ -146,6 +150,8 @@ const getRevenueSummaryForDateRange = (data, dateRange) => {
 const IncomeDetails = ({ revenueBasePath = FINANCE_REVENUE_BASE_PATH }) => {
   const axios = useAxiosPrivate();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const entity = getFinanceEntity(pathname);
   const [searchParams] = useSearchParams();
   const month = searchParams.get("month");
   const initialDateRange = useMemo(() => {
@@ -159,7 +165,8 @@ const IncomeDetails = ({ revenueBasePath = FINANCE_REVENUE_BASE_PATH }) => {
   }, [month]);
 
   const { data: simpleRevenue = [], isLoading: isTotalLoading } = useQuery({
-    queryKey: ["simpleRevenue"],
+    queryKey: ["simpleRevenue", entity || "overall"],
+    select: (revenue) => filterFinanceRevenue(revenue || {}, entity),
     queryFn: async () => {
       try {
         const response = await axios.get(

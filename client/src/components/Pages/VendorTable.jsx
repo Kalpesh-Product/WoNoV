@@ -6,6 +6,7 @@ import YearWiseTable from "../Tables/YearWiseTable";
 import DetalisFormatted from "../DetalisFormatted";
 import { useLocation, useNavigate } from "react-router-dom";
 import usePageDepartment from "../../hooks/usePageDepartment";
+import useBillingBuildingFilter from "../../hooks/useBillingBuildingFilter";
 import { Chip } from "@mui/material";
 import { Add } from "@mui/icons-material";
 import humanDate from "../../utils/humanDateForamt";
@@ -22,6 +23,7 @@ const VendorTable = () => {
   const [selectedVendor, setSelectedVendor] = useState(null);
   const [activeVendorStatus, setActiveVendorStatus] = useState("all");
   const department = usePageDepartment();
+  const selectBillingRows = useBillingBuildingFilter();
   const location = useLocation();
   const navigate = useNavigate();
   const axios = useAxiosPrivate();
@@ -33,6 +35,7 @@ const VendorTable = () => {
   } = useQuery({
     queryKey: ["vendors", department?._id],
     enabled: !!department?._id,
+    select: selectBillingRows,
     queryFn: async function () {
       const response = await axios.get(
         `/api/vendors/get-vendors/${department._id}`

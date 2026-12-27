@@ -10,16 +10,19 @@ import usePageDepartment from "../../hooks/usePageDepartment";
 import humanDate from "../../utils/humanDateForamt";
 import humanTime from "../../utils/humanTime";
 import SummaryCards from "../SummaryCards";
+import useBillingBuildingFilter from "../../hooks/useBillingBuildingFilter";
 
 const DepartmentAssetCommon = ({ disabled }) => {
   const axios = useAxiosPrivate();
   const department = usePageDepartment();
+  const selectBillingRows = useBillingBuildingFilter();
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [selectedAsset, setSelectedAsset] = useState(null);
 
   const { data: assignedAssets = [], isLoading } = useQuery({
     queryKey: ["departmentAssignedAssets", department?._id],
     enabled: Boolean(department?._id),
+    select: selectBillingRows,
     queryFn: async () => {
       const response = await axios.get(
         `/api/assets/get-asset-requests?toDepartment=${department._id}&status=Approved`

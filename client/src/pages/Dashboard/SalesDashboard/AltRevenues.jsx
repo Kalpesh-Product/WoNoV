@@ -29,6 +29,7 @@ import { inrFormatExact } from "../../../utils/currencyFormat";
 import { queryClient } from "../../../main";
 import CommonManageModal from "../../../components/Forms/CommonManageModal";
 import { FormSection } from "../../../components/Forms/FormLayout";
+import useBillingBuildingFilter from "../../../hooks/useBillingBuildingFilter";
 
 const ALTERNATE_INVOICE_FILTERS = [
   { label: "All", value: "all" },
@@ -136,6 +137,7 @@ const AltRevenues = ({
   canAdd = true,
 }) => {
   const location = useLocation();
+  const selectBillingRows = useBillingBuildingFilter();
   const isSalesMixBagRevenue = location.pathname.includes("/mix-bag/revenue/");
   const axios = useAxiosPrivate();
   const [viewRow, setViewRow] = useState(null);
@@ -171,6 +173,7 @@ const AltRevenues = ({
       queryKey: particularsGroup
         ? ["alternateRevenue", particularsGroup, centralManagement ? accessContext : null]
         : ["alternateRevenue"],
+      select: selectBillingRows,
       queryFn: async () => {
         const response = await axios.get("/api/sales/get-alternate-revenue", {
           params: { particularsGroup, accessContext: centralManagement ? accessContext : undefined },
@@ -182,6 +185,7 @@ const AltRevenues = ({
   const { data: alternateClients = [] } = useQuery({
     queryKey: ["alternateClients"],
     enabled: !centralManagement,
+    select: selectBillingRows,
     queryFn: async () => {
       const response = await axios.get("/api/sales/get-alternate-clients");
       return Array.isArray(response.data) ? response.data : [];
