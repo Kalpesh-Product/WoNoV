@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Chip } from "@mui/material";
 import { MdOutlineDescription, MdOutlineRemoveRedEye, MdOutlineCancel } from "react-icons/md";
 import { useQuery } from "@tanstack/react-query";
@@ -11,9 +12,12 @@ import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { inrFormat } from "../../../../utils/currencyFormat";
 import humanDate from "../../../../utils/humanDateForamt";
+import { filterBillingRows, getFinanceEntity } from "../../../../utils/billingBuildingFilter";
 
 const RejectedVoucher = () => {
   const axios = useAxiosPrivate();
+  const { pathname } = useLocation();
+  const financeEntity = getFinanceEntity(pathname);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedBudget, setSelectedBudget] = useState(null);
   const [selectedMonthCount, setSelectedMonthCount] = useState(0);
@@ -22,14 +26,17 @@ const RejectedVoucher = () => {
   }, []);
 
   const { data: rejectedVouchers = [], isPending: isRejectedLoading } = useQuery({
-    queryKey: ["rejectedVouchers"],
+    queryKey: ["rejectedVouchers", financeEntity || "overall"],
     queryFn: async () => {
       try {
         const response = await axios.get(`/api/budget/company-budget`);
         const budgets = response.data.allBudgets;
 
-        return Array.isArray(budgets)
-          ? budgets.filter((budget) => {
+        const entityBudgets = financeEntity
+          ? filterBillingRows(Array.isArray(budgets) ? budgets : [], financeEntity)
+          : Array.isArray(budgets) ? budgets : [];
+
+        return entityBudgets.filter((budget) => {
               const expenseType = String(budget.expanseType || "")
                 .trim()
                 .toLowerCase();
@@ -40,8 +47,7 @@ const RejectedVoucher = () => {
                   expenseType.includes("voucher")) &&
                 status === "rejected"
               );
-            })
-          : [];
+            });
       } catch (error) {
         console.error("Error fetching rejected vouchers:", error);
         return [];
@@ -61,10 +67,10 @@ const RejectedVoucher = () => {
    // { headerName: "Voucher Sr.No", field: "voucherSrNo", hide: true },
     { headerName: "Expense Name", field: "expanseName", flex: 1 },
     { headerName: "Department", field: "department", flex: 1},
+    { headerName: "Building", field: "buildingName", flex: 1},
     { headerName: "Expense Type", field: "expanseType"},
     { headerName: "Unit", field: "unitName", hide: true },
     { headerName: "Unit No", field: "unitNo", hide: true },
-    { headerName: "Building", field: "buildingName", hide: true },
     { headerName: "Particulars", field: "particularSummary", hide: true },
     { headerName: "Total Amount (INR)", field: "projectedAmount" },
     { headerName: "Paid Status", field: "isPaid", hide: true },

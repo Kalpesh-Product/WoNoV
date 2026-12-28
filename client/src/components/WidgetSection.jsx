@@ -83,6 +83,8 @@ const WidgetSection = ({
     : "flex gap-2 justify-center items-center uppercase bg-[#54c4a657] p-2 rounded-lg";
   const redChipClasses = useTicketSummaryChipStyle
     ? "flex gap-1 justify-center items-center uppercase bg-[#fce8e3] text-sm text-[#d96b4f] font-pmedium px-3 py-1.5 rounded-lg border border-[#f3b7a8]"
+    : useBudgetSummaryChipStyle
+    ? "flex gap-1 justify-center items-center uppercase bg-[#fce8e3] text-sm text-[#d96b4f] font-pmedium px-3 py-1.5 rounded-lg border border-[#f3b7a8]"
     : "flex gap-2 justify-center items-center uppercase bg-[#fc5e4640] p-2 rounded-lg";
 
 
@@ -225,7 +227,7 @@ const WidgetSection = ({
                             ? "text-subtitle text-red-800"
                             : "text-body text-red-800 font-pmedium"
                         }`}>
-                          <div className={redChipClasses}>
+                        <div className={redChipClasses}>
                             {/* <FaArrowTrendDown /> */}
                             {redTitle && <div>{redTitle} : </div>}
 

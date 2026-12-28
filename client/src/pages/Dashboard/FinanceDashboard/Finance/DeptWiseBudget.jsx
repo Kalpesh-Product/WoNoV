@@ -12,10 +12,14 @@ import { inrFormat } from "../../../../utils/currencyFormat";
 import YearlyGraph from "../../../../components/graphs/YearlyGraph";
 import { parseAmount } from "../../../../utils/parseAmount";
 import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
+import { useLocation } from "react-router-dom";
+import { filterBillingRows, getFinanceEntity } from "../../../../utils/billingBuildingFilter";
 
 const DeptWiseBudget = ({ routeBase = "/app/dashboard/finance-dashboard" }) => {
   const axios = useAxiosPrivate();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const entity = getFinanceEntity(pathname);
   const getFiscalYearStart = (date = dayjs()) => {
   const parsedDate = dayjs(date);
   return parsedDate.month() >= 3 ? parsedDate.year() : parsedDate.year() - 1;
@@ -41,7 +45,7 @@ const [hiddenDepartmentExpenseSeries, setHiddenDepartmentExpenseSeries] =
     projected: false,
   });
   const { data: hrFinance = [], isPending: isHrLoading } = useQuery({
-    queryKey: ["allBudgets"],
+    queryKey: ["allBudgets", entity || "overall"],
     queryFn: async () => {
       try {
         const response = await axios.get(`/api/budget/company-budget`);
@@ -52,6 +56,7 @@ const [hiddenDepartmentExpenseSeries, setHiddenDepartmentExpenseSeries] =
         return [];
       }
     },
+    select: (rows) => (entity ? filterBillingRows(rows || [], entity) : rows || []),
   });
 
   const groupedData = hrFinance.reduce((acc, item) => {
@@ -101,6 +106,11 @@ const [hiddenDepartmentExpenseSeries, setHiddenDepartmentExpenseSeries] =
       expanseName: item.expanseName,
       department: item.department?.name,
       departmentId: item.department?._id,
+      building:
+        item.unit?.building?.buildingName ||
+        item.building?.buildingName ||
+        item.buildingName ||
+        "-",
       expanseType: item.expanseType,
       amount: item.actualAmount,
       projectedAmount: item?.projectedAmount?.toFixed(2),
@@ -117,6 +127,7 @@ const [hiddenDepartmentExpenseSeries, setHiddenDepartmentExpenseSeries] =
 
       data.tableData.rows.forEach((row) => {
         const dept = row.department || "Unknown";
+        const building = row.building || "-";
         const deptId = row.departmentId || "Unknown";
         const actual = row.amount || 0;
         const projected = parseFloat(
@@ -127,6 +138,7 @@ const [hiddenDepartmentExpenseSeries, setHiddenDepartmentExpenseSeries] =
           departmentMap[dept] = {
             id: dept,
             department: dept,
+            buildingNames: building === "-" ? [] : [building],
             deptId: deptId,
             actualAmount: actual,
             projectedAmount: projected,
@@ -134,6 +146,12 @@ const [hiddenDepartmentExpenseSeries, setHiddenDepartmentExpenseSeries] =
         } else {
           departmentMap[dept].actualAmount += actual;
           departmentMap[dept].projectedAmount += projected;
+          if (
+            building !== "-" &&
+            !departmentMap[dept].buildingNames.includes(building)
+          ) {
+            departmentMap[dept].buildingNames.push(building);
+          }
         }
       });
 
@@ -141,6 +159,9 @@ const [hiddenDepartmentExpenseSeries, setHiddenDepartmentExpenseSeries] =
         (deptRow, index) => ({
           ...deptRow,
           srNo: index + 1,
+          building: deptRow.buildingNames.length
+            ? deptRow.buildingNames.join(", ")
+            : "-",
           actualAmount: inrFormat(deptRow.actualAmount),
           projectedAmount: inrFormat(deptRow.projectedAmount),
         })
@@ -176,6 +197,9 @@ const [hiddenDepartmentExpenseSeries, setHiddenDepartmentExpenseSeries] =
             );
           },
         },
+        ...(transoformedRows.some((row) => row.building !== "-")
+          ? [{ field: "building", headerName: "Building", flex: 1 }]
+          : []),
         { field: "projectedAmount", headerName: "Projected Amount (INR)", flex: 1 },
         { field: "actualAmount", headerName: "Actual Amount (INR)", flex: 1 },
       ];

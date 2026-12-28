@@ -35,15 +35,13 @@ import { Controller, useForm } from "react-hook-form";
 import { useLocation } from "react-router-dom";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { getFinanceEntity } from "../../../../utils/billingBuildingFilter";
 
 const CheckAvailability = ({ landlord }) => {
   const navigate = useNavigate();
   const currentLocation = useLocation();
   const axios = useAxiosPrivate();
-  const entityMatch = currentLocation.pathname.match(
-    /\/finance-dashboard1?\/(mustaro|dempo|stc|dtc)(?=\/|$)/,
-  );
-  const entity = entityMatch?.[1] || "stc";
+  const entity = getFinanceEntity(currentLocation.pathname);
 
   const { control, handleSubmit, watch, setValue } = useForm({
     defaultValues: {
@@ -78,18 +76,9 @@ const CheckAvailability = ({ landlord }) => {
   const filteredUnits = useMemo(() => {
     return units.filter((unit) => {
       const buildingName = unit.building?.buildingName || "";
-      const unitNo = String(unit.unitNo || "").trim();
-      if ((entity === "dtc" || entity === "dempo")) {
-        return isDempoBuilding(buildingName) && ["002", "004"].includes(unitNo);
-      }
-      // STC: keep both Sunteck and Dempo; Dempo only 503 & 706; Sunteck unchanged
-      if (isDempoBuilding(buildingName)) {
-        return ["503", "706"].includes(unitNo);
-      }
-      if (isSunteckBuilding(buildingName)) {
-        return true;
-      }
-      return false;
+      if (entity === "dempo") return isDempoBuilding(buildingName);
+      if (entity === "mustaro") return isSunteckBuilding(buildingName);
+      return isDempoBuilding(buildingName) || isSunteckBuilding(buildingName);
     });
   }, [units, entity]);
 
@@ -115,13 +104,15 @@ const CheckAvailability = ({ landlord }) => {
   );
 
   useEffect(() => {
-    if (entity !== "dtc" && entity !== "dempo") return;
-    const dempo = uniqueBuildings.find(([, name]) => isDempoBuilding(name));
-    if (dempo && selectedLocation !== dempo[1]) {
-      setValue("location", dempo[1], { shouldValidate: true });
+    if (!selectedLocation) return;
+    const locationStillAvailable = uniqueBuildings.some(
+      ([, name]) => name === selectedLocation,
+    );
+    if (!locationStillAvailable) {
+      setValue("location", "");
       setValue("floor", "");
     }
-  }, [entity, uniqueBuildings, selectedLocation, setValue]);
+  }, [uniqueBuildings, selectedLocation, setValue]);
 
   const onSubmit = (data) => {
     const { location, floor } = data;

@@ -1,7 +1,7 @@
 import { useFinanceNavigate as useNavigate } from "../financeDashboard1";
 import { useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
-import AgTable from "../../../../components/AgTable";
+import WidgetTable from "../../../../components/Tables/WidgetTable";
 import MuiModal from "../../../../components/MuiModal";
 import WidgetSection from "../../../../components/WidgetSection";
 import { inrFormat } from "../../../../utils/currencyFormat";
@@ -14,6 +14,7 @@ import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
 import { isDayPassRevenue } from "../../../../utils/dayPassRevenue";
 import {
   filterBillingRows,
+  filterBudgetRowsByEntity,
   filterFinanceRevenue,
   getFinanceEntity,
 } from "../../../../utils/billingBuildingFilter";
@@ -77,13 +78,13 @@ const OverallProfitLoss = () => {
 
   const { data: budgetData = [], isLoading: isBudgetDataLoading } = useQuery({
     queryKey: ["budgetData", "profit-loss", entity || "overall"],
-    select: (rows) =>
-      entity ? filterBillingRows(rows || [], entity) : rows || [],
+    select: (rows) => rows || [],
     queryFn: async () => {
       try {
-        const response = await axios.get("/api/budget/company-budget", {
-          params: { view: "profit-loss" },
-        });
+        const response = await axios.get(
+          "/api/budget/company-budget",
+          entity ? {} : { params: { view: "profit-loss" } },
+        );
         return Array.isArray(response.data?.allBudgets)
           ? response.data.allBudgets
           : [];
@@ -94,6 +95,22 @@ const OverallProfitLoss = () => {
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
+
+  const { data: financeUnits = [] } = useQuery({
+    queryKey: ["financeBudgetUnits", entity || "overall"],
+    enabled: Boolean(entity),
+    queryFn: async () => {
+      const response = await axios.get("/api/company/fetch-units");
+      return Array.isArray(response.data) ? response.data : [];
+    },
+  });
+
+  const entityBudgetData = useMemo(
+    () => (entity
+      ? filterBudgetRowsByEntity(budgetData, entity, financeUnits)
+      : budgetData),
+    [budgetData, entity, financeUnits],
+  );
 
   const { data: simpleRevenue = [], isLoading: isSimpleRevenueLoading } =
     useQuery({
@@ -220,7 +237,7 @@ const OverallProfitLoss = () => {
     return flatten;
   }, [simpleRevenue]);
 
-  const testExpense = Array.isArray(budgetData) ? budgetData : [];
+  const testExpense = Array.isArray(entityBudgetData) ? entityBudgetData : [];
 
   const yearCategories = useMemo(() => {
     const fiscalYears = new Set([
@@ -415,7 +432,7 @@ const OverallProfitLoss = () => {
       toolbar: { show: false },
       fontFamily: "Poppins-Regular",
     },
-    colors: ["#54C4A7", "#EB5C45"],
+    colors: ["#9DD9B8", "#FF7F7F"],
     plotOptions: {
       bar: {
         horizontal: false,
@@ -438,6 +455,11 @@ const OverallProfitLoss = () => {
       width: 2,
       colors: ["transparent"],
     },
+    xaxis: {
+      crosshairs: {
+        show: false,
+      },
+    },
     yaxis: {
       min: 0,
       max: incomeExpenseAxisMax,
@@ -453,38 +475,12 @@ const OverallProfitLoss = () => {
       opacity: 1,
     },
     tooltip: {
-      custom: ({ dataPointIndex, w }) => {
-        const monthIndex = dataPointIndex;
-        const income =
-          w.globals.initialSeries.find((s) => s.name === "Income")?.data[
-            monthIndex
-          ] ?? 0;
-        const expense =
-          w.globals.initialSeries.find((s) => s.name === "Expense")?.data[
-            monthIndex
-          ] ?? 0;
-
-        const monthLabel =
-          w.globals.labels && w.globals.labels[monthIndex]
-            ? w.globals.labels[monthIndex]
-            : `Month ${monthIndex + 1}`;
-
-        return `
-          <div style="padding: 10px; font-family: Poppins, sans-serif; font-size: 13px; width : 180px">
-            <strong>${monthLabel}</strong><br/>
-            <hr />
-            <div style="margin-top: 6px;">
-              <div style="display: flex; justify-content: space-between;">
-                <strong>Income</strong>
-                <span>INR ${income?.toLocaleString() || "0"}</span>
-              </div>
-              <div style="display: flex; justify-content: space-between;">
-                <strong>Expense</strong>
-                <span>INR ${inrFormat(expense) || "0"}</span>
-              </div>
-            </div>
-          </div>
-        `;
+      theme: "light",
+      shared: false,
+      intersect: true,
+      style: { fontSize: "12px", fontFamily: "Poppins-Regular" },
+      y: {
+        formatter: (value) => `INR ${inrFormat(value)}`,
       },
     },
   };
@@ -528,8 +524,26 @@ const OverallProfitLoss = () => {
           title={"BIZNest FINANCE INCOME V/S EXPENSE"}
           TitleAmountGreen={`INR ${inrFormat(selectedFYIncome)}`}
           TitleAmountRed={`INR ${inrFormat(selectedFYExpense)}`}
+          greenTitle="INCOME"
+          redTitle="EXPENSE"
+          summaryChipVariant="budget"
           onYearChange={handleYearChange}
           currentYear={selectedFY}
+          titleClassName="!text-title"
+          sectionBorderColor="#e5ebf3"
+          sectionBodyBorderColor="#e5ebf3"
+          headerStyle={{
+            boxSizing: "border-box", width: "calc(100% + 24px)", minHeight: "66px",
+            marginLeft: "-12px", marginRight: "-12px", padding: "0 24px",
+            border: 0, borderBottom: "1px solid #e5ebf3", borderRadius: 0,
+            background: "#fff",
+          }}
+          bodyStyle={{ border: 0, borderTop: 0, borderRadius: 0 }}
+          containerStyle={{
+            boxSizing: "border-box", padding: "12px", border: "1px solid #e5e7eb",
+            borderRadius: "16px", background: "#fff",
+            boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+          }}
         />,
       ],
     },
@@ -553,19 +567,20 @@ const OverallProfitLoss = () => {
 
       <div>
         {monthlyProfitLossData.length > 0 ? (
-          <WidgetSection
-            border
-            TitleAmount={`P&L :  INR ${inrFormat(totalPnL)}`}
-            titleLabel={selectedFY}
-            title={`Total Monthly P&L`}
-          >
-            <AgTable
-              data={monthlyProfitLossData}
-              columns={monthlyProfitLossColumns}
-              search={true}
-              exportData
-            />
-          </WidgetSection>
+          <WidgetTable
+            data={monthlyProfitLossData}
+            columns={monthlyProfitLossColumns}
+            tableTitle="BIZ NEST OVERALL PROFIT & LOSS"
+            titleAmountOverride={() => null}
+            titleAmountGreen={`INR ${inrFormat(selectedFYIncome)}`}
+            titleAmountRed={`INR ${inrFormat(selectedFYExpense)}`}
+            titleAmountTotal={`INR ${inrFormat(totalPnL)}`}
+            greenTitle="INCOME" redTitle="EXPENSE" totalTitle="P&L"
+            summaryChipVariant="budget" standardTableStyle titleDivider
+            titleClassName="!text-title" searchAlignment="left"
+            exportButtonVariant="light" exportData formatDate={false}
+            totalKey="pnl"
+          />
         ) : (
           <WidgetSection title="Monthly P&L">
             <p className="text-center text-gray-500 py-8">

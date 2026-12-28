@@ -2,6 +2,7 @@ import WidgetSection from "../../../../components/WidgetSection";
 import BarGraph from "../../../../components/graphs/BarGraph";
 import FilterUnits from "./FilterUnits";
 import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
@@ -10,6 +11,10 @@ import { inrFormat } from "../../../../utils/currencyFormat";
 import SecondaryButton from "../../../../components/SecondaryButton";
 import { MdNavigateBefore, MdNavigateNext } from "react-icons/md";
 import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
+import {
+  filterBillingRows,
+  getFinanceEntity,
+} from "../../../../utils/billingBuildingFilter";
 
 dayjs.extend(customParseFormat);
 
@@ -52,14 +57,21 @@ const getFiscalYearStartFromMonth = (monthLabel) => {
 
 const excludedMonths = ["Jan-24", "Feb-24", "Mar-24"];
 
+const isApprovedLandlordPayment = (item = {}) =>
+  String(item.isPaid || "").trim().toLowerCase() === "paid" ||
+  String(item.status || "").trim().toLowerCase() === "approved";
+
 const LandlordPayments = () => {
   const axios = useAxiosPrivate();
+  const { pathname } = useLocation();
+  const financeEntity = getFinanceEntity(pathname);
   const [selectedFiscalYearStart, setSelectedFiscalYearStart] = useState(() =>
     getFiscalYearStart()
   );
 
   const { data: hrFinance = [], isPending: isHrLoading, isError } = useQuery({
-    queryKey: ["allBudgets"],
+    queryKey: ["allBudgets", "landlord-payments", financeEntity || "overall"],
+    select: (rows) => filterBillingRows(rows || [], financeEntity),
     queryFn: async () => {
       try {
         const response = await axios.get(
@@ -121,12 +133,8 @@ const LandlordPayments = () => {
   landLordData.forEach((item) => {
     if (!item.dueDate || !dayjs(item.dueDate).isValid()) return;
 
-    const paymentStatus = String(item.isPaid || "")
-      .trim()
-      .toLowerCase();
-
-    // Only paid records should be counted in graph
-    if (paymentStatus !== "paid") return;
+    // Approved landlord payments are payable/visible even when isPaid is blank.
+    if (!isApprovedLandlordPayment(item)) return;
 
     const monthKey = dayjs(item.dueDate).format("MMM-YY");
     if (excludedMonths.includes(monthKey)) return;
@@ -144,12 +152,11 @@ const monthlyUnpaidMap = useMemo(() => {
   landLordData.forEach((item) => {
     if (!item.dueDate || !dayjs(item.dueDate).isValid()) return;
 
-    const paymentStatus = String(item.isPaid || "")
-      .trim()
-      .toLowerCase();
-
     // Only unpaid records for tooltip
-    if (paymentStatus !== "unpaid") return;
+    if (
+      String(item.isPaid || "").trim().toLowerCase() !== "unpaid" ||
+      String(item.status || "").trim().toLowerCase() === "approved"
+    ) return;
 
     const monthKey = dayjs(item.dueDate).format("MMM-YY");
     if (excludedMonths.includes(monthKey)) return;
@@ -176,12 +183,8 @@ const monthlyPaidUnitMap = useMemo(() => {
   landLordData.forEach((item) => {
     if (!item.dueDate || !dayjs(item.dueDate).isValid()) return;
 
-    const paymentStatus = String(item.isPaid || "")
-      .trim()
-      .toLowerCase();
-
     // Only paid records for tooltip unit list
-    if (paymentStatus !== "paid") return;
+    if (!isApprovedLandlordPayment(item)) return;
 
     const monthKey = dayjs(item.dueDate).format("MMM-YY");
     if (excludedMonths.includes(monthKey)) return;

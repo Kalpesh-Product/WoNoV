@@ -17,10 +17,12 @@ import { inrFormat } from "../../../../utils/currencyFormat";
 import { transformBudgetData } from "../../../../utils/transformBudgetData";
 import YearlyGraph from "../../../../components/graphs/YearlyGraph";
 import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
+import { filterBillingRows, getFinanceEntity } from "../../../../utils/billingBuildingFilter";
 
 const DeptWiseBudgetDetails = () => {
   const axios = useAxiosPrivate();
   const location = useLocation();
+  const entity = getFinanceEntity(location.pathname);
   const [openModal, setOpenModal] = useState(false);
   const { control, handleSubmit, reset } = useForm({
     defaultValues: {
@@ -43,7 +45,8 @@ const DeptWiseBudgetDetails = () => {
     normalizedBudgetPath.includes("/mix-bag/department-wise-budget/tech") &&
     (normalizedBudgetPath.includes("/finance-dashboard1/") ||
       normalizedBudgetPath.includes("/finance-dashboard/mustaro/"));
-  const useStandardBudgetStyle = isMustaroMaintenanceBudget || isMustaroTechBudget;
+  // Keep every department detail route on the same Finance Dashboard UI.
+  const useStandardBudgetStyle = true;
 const getFiscalYearStart = (date = dayjs()) => {
   const parsedDate = dayjs(date);
   return parsedDate.month() >= 3 ? parsedDate.year() : parsedDate.year() - 1;
@@ -89,7 +92,7 @@ const [
 });
   const deptName = location.state?.deptName;
   const { data: departmentBudget = [], isPending: isBudgetLoading } = useQuery({
-    queryKey: ["departmentBudget"],
+    queryKey: ["departmentBudget", deptId, entity || "overall"],
     queryFn: async () => {
       try {
         const response = await axios.get(
@@ -102,9 +105,16 @@ const [
         return [];
       }
     },
+    select: (rows) => (entity ? filterBillingRows(rows || [], entity) : rows || []),
   });
 
   // Transform data into the required format
+  const hasBuildingData = departmentBudget.some(
+    (item) =>
+      item.unit?.building?.buildingName ||
+      item.building?.buildingName ||
+      item.buildingName,
+  );
   const groupedData = departmentBudget.reduce((acc, item) => {
     const month = dayjs(item.dueDate).format("MMMM YYYY"); // Extracting month and year
 
@@ -118,12 +128,15 @@ const [
           rows: [],
           columns: [
             { field: "expanseName", headerName: "Expense Name", flex: 1 },
+            ...(hasBuildingData
+              ? [{ field: "building", headerName: "Building", flex: 1 }]
+              : []),
             // { field: "department", headerName: "Department", flex: 200 },
             { field: "expanseType", headerName: "Expense Type", flex: 1 },
             { field: "projectedAmount", headerName: "Projected Amount (INR)", flex: 1 },
             { field: "actualAmount", headerName: "Actual Amount (INR)", flex: 1 },
             { field: "dueDate", headerName: "Due Date", flex: 1 },
-            { field: "status", headerName: "Status", flex: 1 },
+            { field: "status", headerName: "Status", flex: 1, pinned: "right" },
           ],
         },
       };
@@ -135,6 +148,11 @@ const [
       id: item._id,
       requestedBy: item.requestedBy,
       expanseName: item.expanseName,
+      building:
+        item.unit?.building?.buildingName ||
+        item.building?.buildingName ||
+        item.buildingName ||
+        "-",
       department: item.department,
       expanseType: item.expanseType,
       projectedAmount: item.projectedAmount,

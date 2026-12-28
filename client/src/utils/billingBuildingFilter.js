@@ -76,7 +76,8 @@ export const filterBillingRows = (rows, entity) => {
   if (!entity) return rows;
   return rows.flatMap((row) => {
     const field = Array.isArray(row.clients) ? "clients"
-      : Array.isArray(row.revenue) ? "revenue" : null;
+      : Array.isArray(row.revenue) ? "revenue"
+      : Array.isArray(row.units) ? "units" : null;
     if (!field) return matchesBillingBuilding(row, entity) ? [row] : [];
     const children = row[field].filter((item) => matchesBillingBuilding(item, entity));
     if (!children.length) return [];
@@ -90,4 +91,22 @@ export const filterBillingRows = (rows, entity) => {
     }
     return [result];
   });
+};
+
+export const filterBudgetRowsByEntity = (rows, entity, units = []) => {
+  if (!entity) return rows || [];
+  const unitMap = new Map(
+    (Array.isArray(units) ? units : [])
+      .filter((unit) => unit?._id)
+      .map((unit) => [String(unit._id), unit]),
+  );
+  const hydratedRows = (Array.isArray(rows) ? rows : []).map((row) => {
+    const rawUnit = row?.unit;
+    const unitId =
+      typeof rawUnit === "string" ? rawUnit : rawUnit?._id;
+    const knownUnit = unitId ? unitMap.get(String(unitId)) : null;
+    if (!knownUnit || rawUnit?.building) return row;
+    return { ...row, unit: { ...knownUnit, ...(rawUnit || {}) } };
+  });
+  return filterBillingRows(hydratedRows, entity);
 };

@@ -356,6 +356,31 @@ const IncomeDetails = ({ revenueBasePath = FINANCE_REVENUE_BASE_PATH }) => {
             { label: "Workation", seriesName: "Workation" },
             { label: "Alt Revenues", seriesName: "Alternate Revenue" },
           ]}
+            totalHeaderChip
+            sectionBorderColor="#e5ebf3"
+            sectionBodyBorderColor="#e5ebf3"
+            titleClassName="!text-title"
+            headerStyle={{
+              boxSizing: "border-box",
+              width: "calc(100% + 24px)",
+              minHeight: "66px",
+              marginLeft: "-12px",
+              marginRight: "-12px",
+              padding: "0 24px",
+              border: 0,
+              borderBottom: "1px solid #e5ebf3",
+              borderRadius: 0,
+              background: "#fff",
+            }}
+            bodyStyle={{ border: 0, borderTop: 0, borderRadius: 0 }}
+            containerStyle={{
+              boxSizing: "border-box",
+              padding: "12px",
+              border: "1px solid #e5e7eb",
+              borderRadius: "16px",
+              background: "#fff",
+              boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+            }}
         />
       )}
 
@@ -395,6 +420,12 @@ const IncomeDetails = ({ revenueBasePath = FINANCE_REVENUE_BASE_PATH }) => {
         totalTitle="Total"
         summaryChipVariant="ticket"
         groupByKey="vertical"
+        standardTableStyle
+        titleDivider
+        titleClassName="!text-title"
+        searchAlignment="left"
+        exportButtonVariant="light"
+        rowHeight={46}
         columns={[
           { headerName: "Sr No", field: "srNo", flex: 1 },
           {

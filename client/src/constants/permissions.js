@@ -5453,12 +5453,76 @@ LEGAL_FINANCE: {
   route: "/app/dashboard/legal-dashboard/finance",
 },
 
+LEGAL_AGREEMENTS: {
+  value: "legal_agreements_card",
+  title: "AGREEMENTS",
+  type: "read",
+  access: "page",
+  route: "/app/dashboard/legal-dashboard2",
+},
+
+LEGAL_LANDLORD_AGREEMENTS: {
+  value: "legal_landlord_agreements_tab",
+  title: "LANDLORD AGREEMENTS",
+  type: "read",
+  access: "page",
+  route: "/app/dashboard/legal-dashboard/agreements/landlord-agreements",
+},
+
+LEGAL_CLIENT_AGREEMENTS: {
+  value: "legal_client_agreements_tab",
+  title: "CLIENT AGREEMENTS",
+  type: "read",
+  access: "page",
+  route: "/app/dashboard/legal-dashboard/agreements/client-agreements",
+},
+
+LEGAL_GENERAL_AGREEMENTS: {
+  value: "legal_general_agreements_tab",
+  title: "GENERAL AGREEMENTS",
+  type: "read",
+  access: "page",
+  route: "/app/dashboard/legal-dashboard/agreements/general-agreements",
+},
+
+LEGAL_COMPLIANCE_AGREEMENTS: {
+  value: "legal_compliance_agreements_tab",
+  title: "COMPLIANCE AGREEMENTS",
+  type: "read",
+  access: "page",
+  route: "/app/dashboard/legal-dashboard/agreements/compliance-agreements",
+},
+
 LEGAL_MIX_BAG: {
   value: "legal_mix_bag_card",
   title: "MIX BAG",
   type: "read",
   access: "page",
   route: "/app/dashboard/legal-dashboard/mix-bag",
+},
+
+LEGAL_MIX_BAG_APPROVAL: {
+  value: "legal_mix_bag_approval_tab",
+  title: "APPROVAL",
+  type: "read",
+  access: "page",
+  route: "/app/dashboard/legal-dashboard/finance",
+},
+
+LEGAL_MIX_BAG_DOCUMENTS: {
+  value: "legal_mix_bag_documents_tab",
+  title: "DOCUMENTS",
+  type: "read",
+  access: "page",
+  route: "/app/dashboard/legal-dashboard/data",
+},
+
+LEGAL_MIX_BAG_REPORT: {
+  value: "legal_mix_bag_report_tab",
+  title: "REPORT",
+  type: "read",
+  access: "page",
+  route: "/app/dashboard/legal-dashboard/data/monthly-budget-report",
 },
 
 LEGAL_DATA: {

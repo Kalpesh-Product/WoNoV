@@ -55,7 +55,6 @@ import KPI from "../pages/Dashboard/HrDashboard/Complaince/EmployeeDetail/KPI";
 import KRA from "../pages/Dashboard/HrDashboard/Complaince/EmployeeDetail/KRA";
 import Data from "../pages/Dashboard/HrDashboard/Data/HRData";
 import JobApplicationList from "../pages/Dashboard/HrDashboard/Data/JobApplicationList";
-import Templates from "../pages/Dashboard/HrDashboard/Data/Templates";
 import HrFinance from "../pages/Dashboard/HrDashboard/Finance/HrFinance";
 import HrBudget from "../pages/Dashboard/HrDashboard/Finance/HrBudget";
 import HrPayment from "../pages/Dashboard/HrDashboard/Finance/HrPayment";
@@ -384,6 +383,8 @@ import LegalDashboard from "../pages/Dashboard/LegalDashboard/LegalDashboard";
 import LegalDashboard2 from "../pages/Dashboard/LegalDashboard/LegalDashboard2";
 import LegalFinance from "../pages/Dashboard/LegalDashboard/LegalFinance/LegalFinance";
 import LegalDataCard from "../pages/Dashboard/LegalDashboard/LegalData/LegalDataCard";
+import LegalGeneralAgreements from "../pages/Dashboard/LegalDashboard/LegalGeneralAgreements";
+import Templates from "../pages/Dashboard/HrDashboard/Data/Templates";
 import DeptWiseBudgetDetails from "../pages/Dashboard/FinanceDashboard/Finance/DeptWiseBudgetDetails";
 import LandlordPaymentLocation from "../pages/Dashboard/FinanceDashboard/Finance/LandlordPaymentLocation";
 import CollectionsLayout from "../pages/Dashboard/FinanceDashboard/Finance/CollectionsLayout";
@@ -6052,6 +6053,27 @@ export const routes = createBrowserRouter([
                     {
                       path: "mix-bag",
                       element: <div />,
+                    },
+                    {
+                      path: "agreements",
+                      children: [
+                        {
+                          path: "landlord-agreements",
+                          element: <LandlordAgreements />,
+                        },
+                        {
+                          path: "client-agreements",
+                          element: <ClientAgreements />,
+                        },
+                        {
+                          path: "general-agreements",
+                          element: <LegalGeneralAgreements />,
+                        },
+                        {
+                          path: "compliance-agreements",
+                          element: <ComplianceData />,
+                        },
+                      ],
                     },
                     {
                       path: "finance",

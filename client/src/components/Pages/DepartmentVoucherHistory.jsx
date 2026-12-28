@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
 import dayjs from "dayjs";
 import { useQuery } from "@tanstack/react-query";
@@ -12,51 +13,71 @@ import DetalisFormatted from "../DetalisFormatted";
 import humanDate from "../../utils/humanDateForamt";
 import { inrFormat } from "../../utils/currencyFormat";
 import SummaryCards from "../SummaryCards";
+import { filterBillingRows, getFinanceEntity } from "../../utils/billingBuildingFilter";
 
 const DepartmentVoucherHistory = () => {
   const axios = useAxiosPrivate();
   const department = usePageDepartment();
+  const { pathname } = useLocation();
   const departmentTitle = department?.name || "Department";
+  const isFinanceVoucherHistory = departmentTitle.trim().toLowerCase().startsWith("finance");
+  const financeEntity = getFinanceEntity(pathname);
   const [viewModal, setViewModal] = useState(false);
   const [viewDetails, setViewDetails] = useState(null);
   const [selectedStatus, setSelectedStatus] = useState("All");
 
   const { data: voucherData = [], isPending: isVoucherPending } = useQuery({
-    queryKey: ["departmentVoucherHistory", department?._id],
+    queryKey: [
+      "departmentVoucherHistory",
+      department?._id,
+      isFinanceVoucherHistory ? financeEntity || "overall" : "overall",
+    ],
     queryFn: async () => {
       const response = await axios.get(
         `/api/budget/company-budget?departmentId=${department?._id}`,
       );
       const budgets = response?.data?.allBudgets;
-      return Array.isArray(budgets) ? budgets : [];
+      const rows = isFinanceVoucherHistory && financeEntity
+        ? filterBillingRows(Array.isArray(budgets) ? budgets : [], financeEntity)
+        : Array.isArray(budgets) ? budgets : [];
+      return rows.filter((item) => {
+        const expenseType = String(item?.expanseType || "").trim().toLowerCase();
+        return (
+          (expenseType.includes("reimbursement") || expenseType.includes("voucher")) &&
+          String(item?.status || "").trim().toLowerCase() !== "rejected"
+        );
+      });
     },
     enabled: !!department?._id,
   });
 
-  const voucherHistoryData = (voucherData || []).filter(
-    (item) => item?.finance?.voucher?.name || item?.finance?.voucher?.link,
-  );
+  const voucherHistoryData = voucherData || [];
   const voucherRows = voucherHistoryData.map((item, index) => ({
     ...item,
     srNo: index + 1,
-    voucherName: item.finance?.voucher?.name || "-",
-    voucherLink: item.finance?.voucher?.link || "-",
+    voucherName: item.finance?.voucher?.name || item.voucher?.name || item.expanseName || "-",
+    voucherLink: item.finance?.voucher?.link || item.voucher?.link || "-",
+    buildingName:
+      item?.unit?.building?.buildingName ||
+      item?.building?.buildingName ||
+      item?.buildingName ||
+      (typeof item?.building === "string" ? item.building : "-"),
     modeOfPayment: item.finance?.modeOfPayment || "-",
-    particularSummary: Array.isArray(item.finance?.particulars)
-      ? item.finance.particulars.map((p) => p.particularName).join(", ")
+    particularSummary: Array.isArray(item.finance?.particulars || item.particulars)
+      ? (item.finance?.particulars || item.particulars).map((p) => p.particularName).join(", ")
       : "-",
-    totalAmount: Array.isArray(item.finance?.particulars)
-      ? item.finance.particulars.reduce(
+    totalAmount: Array.isArray(item.finance?.particulars || item.particulars)
+      ? (item.finance?.particulars || item.particulars).reduce(
           (sum, entry) => sum + Number(entry?.particularAmount || 0),
           0,
         )
-      : 0,
+      : Number(item?.actualAmount || item?.projectedAmount || 0),
     advanceAmount: item.finance?.advanceAmount ?? "-",
     chequeNo: item.finance?.chequeNo || "-",
     chequeDate: item.finance?.chequeDate
       ? dayjs(item.finance.chequeDate).format("DD MMM YYYY")
       : "-",
-    approvedAt: item.finance?.approvedAt || "-",
+    approvedAt: item.finance?.approvedAt || item.dueDate || item.createdAt || "-",
     expectedDateInvoice: humanDate(item.finance?.expectedDateInvoice) || "-",
     financeParticulars: Array.isArray(item.finance?.particulars)
       ? item.finance.particulars
@@ -115,8 +136,19 @@ const DepartmentVoucherHistory = () => {
   ];
 
   const columns = [
-    { field: "srNo", headerName: "Sr No", flex: 0.5 },
+    {
+      field: "srNo",
+      headerName: "Sr No",
+      width: 90,
+      minWidth: 90,
+      maxWidth: 90,
+      flex: 0,
+      sortable: false,
+      valueGetter: (params) =>
+        params.node?.rowIndex == null ? "" : params.node.rowIndex + 1,
+    },
     { field: "voucherName", headerName: "Voucher Name", flex: 1 },
+    { field: "buildingName", headerName: "Building", flex: 1 },
     { field: "modeOfPayment", headerName: "Mode of Payment", flex: 1 },
     { field: "particularSummary",headerName: "Particulars", hide: true },
     { field: "totalAmount", headerName: "Total Amount(INR)", flex: 1, valueFormatter: (params) => inrFormat(params.value), },
@@ -150,6 +182,7 @@ const DepartmentVoucherHistory = () => {
             const styleMap = {
               approved: { backgroundColor: "#DCFCE7", color: "#166534" },
               rejected: { backgroundColor: "#FEE2E2", color: "#991B1B" },
+              pending: { backgroundColor: "#FEF3C7", color: "#92400E" },
             };
     
             const chipStyle = styleMap[normalizedStatus] || {

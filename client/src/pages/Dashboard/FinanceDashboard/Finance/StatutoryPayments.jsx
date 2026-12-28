@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useRef,
 } from "react";
+import { useLocation } from "react-router-dom";
 import WidgetSection from "../../../../components/WidgetSection";
 import BarGraph from "../../../../components/graphs/BarGraph";
 import CommonManageModal from "../../../../components/Forms/CommonManageModal";
@@ -29,6 +30,10 @@ import SecondaryButton from "../../../../components/SecondaryButton";
 //import PrimaryButton from "../../../../components/PrimaryButton";
 import { MdNavigateBefore, MdNavigateNext } from "react-icons/md";
 import StatusChip from "../../../../components/StatusChip";
+import {
+  filterBillingRows,
+  getFinanceEntity,
+} from "../../../../utils/billingBuildingFilter";
 
 const fiscalYears = ["FY 2024-25", "FY 2025-26"];
 
@@ -118,6 +123,8 @@ const StatutoryPayments = () => {
   const widgetTableWrapRef = useRef(null);
 
   const axios = useAxiosPrivate();
+  const { pathname } = useLocation();
+  const financeEntity = getFinanceEntity(pathname);
   const { data: hrFinance = [], isPending: isHrLoading } = useQuery({
     // queryKey: ["financeBudget"],
     // queryFn: async () => {
@@ -125,7 +132,8 @@ const StatutoryPayments = () => {
     //     const response = await axios.get(
     //       `/api/budget/company-budget?departmentId=6798bab0e469e809084e249a`,
     //     );
-     queryKey: ["statutory-payments"],
+     queryKey: ["statutory-payments", financeEntity || "overall"],
+     select: (rows) => filterBillingRows(rows || [], financeEntity),
     queryFn: async () => {
       try {
         const response = await axios.get("/api/budget/company-budget");

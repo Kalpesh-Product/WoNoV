@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useLocation } from "react-router-dom";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import dayjs from "dayjs";
 import { Chip, TextField } from "@mui/material";
@@ -20,6 +21,7 @@ import { inrFormat } from "../../../../utils/currencyFormat";
 import humanDate from "../../../../utils/humanDateForamt";
 import getUserName from "../../../../utils/getUserName";
 import { queryClient } from "../../../../main";
+import { filterBillingRows, getFinanceEntity } from "../../../../utils/billingBuildingFilter";
 
 const getManageBudgetsRowId = ({ data }) => String(data._id);
 const MemoizedYearWiseTable = memo(YearWiseTable);
@@ -34,6 +36,8 @@ const BudgetViewDetail = ({ detail, ...props }) => {
 
 const ManageBudgets = () => {
   const axios = useAxiosPrivate();
+  const { pathname } = useLocation();
+  const financeEntity = getFinanceEntity(pathname);
   const [viewDetailsId, setViewDetailsId] = useState(null);
   const [viewDetailsSrNo, setViewDetailsSrNo] = useState(null);
   const [editRow, setEditRow] = useState(null);
@@ -56,12 +60,14 @@ const ManageBudgets = () => {
   const financeAmountValue = useWatch({ control, name: "financeAmount" });
 
   const { data: budgetHistory = [], isPending: isBudgetLoading } = useQuery({
-    queryKey: ["manageBudgets"],
+    queryKey: ["manageBudgets", financeEntity || "overall"],
     queryFn: async () => {
       try {
         const response = await axios.get("/api/budget/company-budget");
         const budgets = response.data.allBudgets;
-        return Array.isArray(budgets) ? budgets : [];
+        return financeEntity
+          ? filterBillingRows(Array.isArray(budgets) ? budgets : [], financeEntity)
+          : Array.isArray(budgets) ? budgets : [];
       } catch (error) {
         console.error("Error fetching budget history:", error);
         return [];
@@ -128,6 +134,8 @@ const ManageBudgets = () => {
         params.node?.rowIndex == null ? "" : params.node.rowIndex + 1,
     },
     { field: "vendorName", headerName: "Vendor", flex: 1.2 },
+    { field: "department", headerName: "Department", flex: 1 },
+    { field: "buildingName", headerName: "Building", flex: 1 },
     { field: "expanseName", headerName: "Expense Name", flex: 1.5 },
     { field: "expanseType", headerName: "Expense Type", flex: 1.2 },
     { field: "paymentType", headerName: "Payment Type", flex: 1.2 },
@@ -225,6 +233,8 @@ const ManageBudgets = () => {
     minWidth: {
       srNo: 90,
       vendorName: 170,
+      department: 160,
+      buildingName: 170,
       expanseName: 210,
       expanseType: 170,
       paymentType: 160,

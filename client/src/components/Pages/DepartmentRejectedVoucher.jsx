@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useLocation } from "react-router-dom";
+import dayjs from "dayjs";
 import { Chip, MenuItem, TextField } from "@mui/material";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
 import { useQuery } from "@tanstack/react-query";
@@ -11,17 +13,26 @@ import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import usePageDepartment from "../../hooks/usePageDepartment";
 import { inrFormat } from "../../utils/currencyFormat";
 import humanDate from "../../utils/humanDateForamt";
+import { filterBillingRows, getFinanceEntity } from "../../utils/billingBuildingFilter";
 
 const DepartmentRejectedVoucher = () => {
   const axios = useAxiosPrivate();
   const department = usePageDepartment();
+  const { pathname } = useLocation();
   const departmentTitle = department?.name || "Department";
+  const isFinanceRejectVoucher = departmentTitle.trim().toLowerCase().startsWith("finance");
+  const financeEntity = getFinanceEntity(pathname);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedBudget, setSelectedBudget] = useState(null);
   const [selectedType, setSelectedType] = useState("All");
+  const [selectedDateRange, setSelectedDateRange] = useState(null);
 
   const { data: voucherItems = [], isPending: isRejectedLoading } = useQuery({
-    queryKey: ["departmentRejectedVouchers", department?._id],
+    queryKey: [
+      "departmentRejectedVouchers",
+      department?._id,
+      isFinanceRejectVoucher ? financeEntity || "overall" : "overall",
+    ],
     queryFn: async () => {
       try {
         const response = await axios.get(
@@ -29,14 +40,16 @@ const DepartmentRejectedVoucher = () => {
         );
         const budgets = response.data.allBudgets;
 
-        return Array.isArray(budgets)
-          ? budgets.filter((budget) => {
+        const rows = isFinanceRejectVoucher && financeEntity
+          ? filterBillingRows(Array.isArray(budgets) ? budgets : [], financeEntity)
+          : Array.isArray(budgets) ? budgets : [];
+
+        return rows.filter((budget) => {
               const expenseType = String(budget.expanseType || "")
                 .trim()
                 .toLowerCase();
               return expenseType.includes("reimbursement") || expenseType.includes("voucher");
-            })
-          : [];
+            });
       } catch (error) {
         console.error("Error fetching rejected vouchers:", error);
         return [];
@@ -46,17 +59,51 @@ const DepartmentRejectedVoucher = () => {
   });
 
   const rejectedVouchers = voucherItems.filter(
-    (item) => String(item.status || "").trim().toLowerCase() === "rejected",
+    (item) => {
+      if (!selectedDateRange) return String(item.status || "").trim().toLowerCase() === "rejected";
+      const dueDate = dayjs(item?.dueDate);
+      const start = dayjs(selectedDateRange.startDate).startOf("day");
+      const end = dayjs(selectedDateRange.endDate).endOf("day");
+      return (
+        dueDate.isValid() &&
+        !dueDate.isBefore(start) &&
+        !dueDate.isAfter(end) &&
+        String(item.status || "").trim().toLowerCase() === "rejected"
+      );
+    },
   );
   const approvedVoucherCount = voucherItems.filter(
-    (item) => String(item.status || "").trim().toLowerCase() === "approved",
+    (item) => {
+      if (!selectedDateRange) return String(item.status || "").trim().toLowerCase() === "approved";
+      const dueDate = dayjs(item?.dueDate);
+      const start = dayjs(selectedDateRange.startDate).startOf("day");
+      const end = dayjs(selectedDateRange.endDate).endOf("day");
+      return (
+        dueDate.isValid() &&
+        !dueDate.isBefore(start) &&
+        !dueDate.isAfter(end) &&
+        String(item.status || "").trim().toLowerCase() === "approved"
+      );
+    },
   ).length;
+  const visibleVoucherCount = selectedDateRange
+    ? voucherItems.filter((item) => {
+        const dueDate = dayjs(item?.dueDate);
+        return (
+          dueDate.isValid() &&
+          !dueDate.isBefore(dayjs(selectedDateRange.startDate).startOf("day")) &&
+          !dueDate.isAfter(dayjs(selectedDateRange.endDate).endOf("day"))
+        );
+      }).length
+    : voucherItems.length;
   const voucherSummaryCards = [
     {
       id: "total-vouchers",
       label: "Total Voucher",
-      value: voucherItems.length,
-      subtitle: "All Vouchers",
+      value: visibleVoucherCount,
+      subtitle: selectedDateRange
+        ? `Vouchers In ${dayjs(selectedDateRange.startDate).format("MMMM YYYY")}`
+        : "Vouchers",
       icon: DescriptionOutlined,
       color: "#1E3D73",
       iconBackground: "#eaf0ff",
@@ -93,10 +140,10 @@ const DepartmentRejectedVoucher = () => {
      // { headerName: "Voucher Sr.No", field: "voucherSrNo", hide: true },
       { headerName: "Expense Name", field: "expanseName", flex: 1 },
       { headerName: "Department", field: "department", flex: 1},
+      { headerName: "Building", field: "buildingName", flex: 1 },
       { headerName: "Expense Type", field: "expanseType"},
       { headerName: "Unit", field: "unitName", hide: true },
       { headerName: "Unit No", field: "unitNo", hide: true },
-      { headerName: "Building", field: "buildingName", hide: true },
       { headerName: "Particulars", field: "particularSummary", hide: true },
       { headerName: "Total Amount (INR)", field: "projectedAmount" },
       { headerName: "Paid Status", field: "isPaid", hide: true },
@@ -114,6 +161,7 @@ const DepartmentRejectedVoucher = () => {
       { headerName: "Voucher Link", field: "voucherLink", hide: true },
       { headerName: "Reimbursement Date", field: "reimbursementDate", hide: true},
       { headerName: "Due Date", field: "dueDate", flex: 1 },
+      { headerName: "Month", field: "budgetMonth", flex: 1 },
       {
         field: "status",
         headerName: "Approval Status",
@@ -122,8 +170,14 @@ const DepartmentRejectedVoucher = () => {
             label={params.value || "-"}
             size="small"
             sx={{
-              backgroundColor: "#FEE2E2",
-              color: "#991B1B",
+              backgroundColor:
+                String(params.value || "").toLowerCase() === "rejected"
+                  ? "#FEE2E2"
+                  : "#F5F5F5",
+              color:
+                String(params.value || "").toLowerCase() === "rejected"
+                  ? "#991B1B"
+                  : "#616161",
               fontWeight: 500,
               textTransform: "capitalize",
             }}
@@ -158,6 +212,7 @@ const DepartmentRejectedVoucher = () => {
       buildingName: item.unit?.building?.buildingName || "-",
       reimbursementDate: item.reimbursementDate ? humanDate(item.reimbursementDate) : "-",
       dueDate: item.dueDate ? humanDate(item.dueDate) : "-",
+      budgetMonth: item.dueDate ? dayjs(item.dueDate).format("MMMM YYYY") : "-",
       dueDateRaw: item?.dueDate || null,
       projectedAmount: inrFormat(item.projectedAmount),
       status: item?.status || "Rejected",
@@ -203,6 +258,19 @@ const DepartmentRejectedVoucher = () => {
       .toLowerCase()
       .includes(selectedType.toLowerCase());
   });
+
+  const handleDateFilterChange = useCallback(({ selectedRange }) => {
+    setSelectedDateRange((currentRange) => {
+      if (!selectedRange) return currentRange;
+      const currentStart = dayjs(currentRange?.startDate).valueOf();
+      const currentEnd = dayjs(currentRange?.endDate).valueOf();
+      const nextStart = dayjs(selectedRange.startDate).valueOf();
+      const nextEnd = dayjs(selectedRange.endDate).valueOf();
+      return currentStart === nextStart && currentEnd === nextEnd
+        ? currentRange
+        : selectedRange;
+    });
+  }, []);
 
   // const columns = [
   //   { field: "srno", headerName: "Sr No", flex:0.5},
@@ -280,6 +348,7 @@ const DepartmentRejectedVoucher = () => {
         exportData
         exportButtonVariant="light"
         titleDivider
+        onDateFilterChange={handleDateFilterChange}
         containerClassName="meeting-reports-table book-meetings-table"
         toolbarActions={
           <TextField

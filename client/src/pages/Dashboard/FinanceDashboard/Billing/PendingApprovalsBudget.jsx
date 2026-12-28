@@ -1,5 +1,6 @@
 import { useFinanceNavigate as useNavigate } from "../financeDashboard1";
 import React, { useCallback, useState } from "react";
+import { useLocation } from "react-router-dom";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
 import MuiModal from "../../../../components/MuiModal";
 import CommonManageModal from "../../../../components/Forms/CommonManageModal";
@@ -24,6 +25,7 @@ import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import { MdOutlineDescription, MdOutlinePendingActions, MdOutlineRemoveRedEye } from "react-icons/md";
 import StatusChip from "../../../../components/StatusChip";
 import useAuth from "../../../../hooks/useAuth";
+import { filterBillingRows, getFinanceEntity } from "../../../../utils/billingBuildingFilter";
 
 const TECH_DEPARTMENT_ID = "6798ba9de469e809084e2494";
 const FINANCE_DEPARTMENT_ID = "6798bab0e469e809084e249a";
@@ -66,6 +68,8 @@ const BudgetViewDetail = ({ detail, ...props }) => {
 
 const PendingApprovalsBudget = () => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const financeEntity = getFinanceEntity(pathname);
   const { auth } = useAuth();
   const isApprovalAdmin = (auth?.user?.role || []).some((role) =>
     ["master admin", "super admin"].includes(
@@ -89,14 +93,15 @@ const PendingApprovalsBudget = () => {
   const cellClasses = "border border-black p-2 text-xs align-top";
   const tableClasses = "w-full border border-black border-collapse mb-5";
   const { data: pendingApprovals = [], isLoading: isPendingLoading } = useQuery({
-    queryKey: ["pendingApprovalsBudget"],
+    queryKey: ["pendingApprovalsBudget", financeEntity || "overall"],
     queryFn: async () => {
       try {
         const response = await axios.get(`/api/budget/pending-approvals`);
         const budgets = response.data.allBudgets;
-        return Array.isArray(budgets)
-          ? budgets.filter((budget) => budget.expanseType !== "Reimbursement")
-          : [];
+        const entityBudgets = financeEntity
+          ? filterBillingRows(Array.isArray(budgets) ? budgets : [], financeEntity)
+          : Array.isArray(budgets) ? budgets : [];
+        return entityBudgets.filter((budget) => budget.expanseType !== "Reimbursement");
       } catch (error) {
         console.error("Error fetching budget:", error);
         return [];
@@ -104,16 +109,17 @@ const PendingApprovalsBudget = () => {
     },
   });
   const { data: totalBudgets = 0, isLoading: isTotalBudgetLoading } = useQuery({
-    queryKey: ["budgetRequestTotals", currentMonth],
+      queryKey: ["budgetRequestTotals", currentMonth, financeEntity || "overall"],
     queryFn: async () => {
       const response = await axios.get("/api/budget/company-budget");
       const budgets = response.data.allBudgets;
-      return Array.isArray(budgets)
-        ? budgets.filter((budget) =>
+      const entityBudgets = financeEntity
+        ? filterBillingRows(Array.isArray(budgets) ? budgets : [], financeEntity)
+        : Array.isArray(budgets) ? budgets : [];
+      return entityBudgets.filter((budget) =>
             String(budget.expanseType || "").trim().toLowerCase() !== "reimbursement" &&
             dayjs(budget.dueDate || budget.month).format("YYYY-MM") === currentMonth,
-          ).length
-        : 0;
+          ).length;
     },
   });
   const {
@@ -248,6 +254,7 @@ const PendingApprovalsBudget = () => {
         params.node?.rowIndex == null ? "" : params.node.rowIndex + 1,
     },
     { field: "department", headerName: "Department", width: 150 },
+    { field: "buildingName", headerName: "Building", width: 170 },
     { field: "expanseName", headerName: "Expense Name ", width: 200 },
     { field: "expanseType", headerName: "Expense Type " },
     {
@@ -381,6 +388,11 @@ const PendingApprovalsBudget = () => {
               ...item,
               srNo: item.srNo,
               department: item.department?.name,
+              buildingName:
+                item?.unit?.building?.buildingName ||
+                item?.building?.buildingName ||
+                item?.buildingName ||
+                (typeof item?.building === "string" ? item.building : "-"),
               gstRateDisplay: item?.gstRate ? `${item.gstRate}%` : "-",
               addOnsSummary: (item?.addOns || []).map((addon) => `${addon.name}: INR ${inrFormat(addon.amount)}`).join(", ") || "-",
             };

@@ -1,5 +1,6 @@
 import { useFinanceNavigate as useNavigate } from "../financeDashboard1";
 import React, { useCallback, useState } from "react";
+import { useLocation } from "react-router-dom";
 import AgTable from "../../../../components/AgTable";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
 import MuiModal from "../../../../components/MuiModal";
@@ -24,8 +25,11 @@ import SummaryCards from "../../../../components/SummaryCards";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import { MdOutlineDescription, MdOutlineRemoveRedEye, MdOutlinePendingActions } from "react-icons/md";
 import StatusChip from "../../../../components/StatusChip";
+import { filterBillingRows, getFinanceEntity } from "../../../../utils/billingBuildingFilter";
 const PendingApprovals = () => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const financeEntity = getFinanceEntity(pathname);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState("");
   const ModalComponent = ["view", "reject"].includes(modalType) ? CommonManageModal : MuiModal;
@@ -40,12 +44,15 @@ const PendingApprovals = () => {
   const tableClasses = "w-full border border-black border-collapse mb-5";
   const { data: pendingApprovals = [], isPending: isPendingLoading, isError, error } = useQuery(
     {
-      queryKey: ["pendingApprovals"],
+      queryKey: ["pendingApprovals", financeEntity || "overall"],
       queryFn: async () => {
         const response = await axios.get(`/api/budget/pending-approvals`);
         const budgets = response.data.allBudgets;
-        return Array.isArray(budgets)
-          ? budgets.filter((budget) => {
+        const entityBudgets = financeEntity
+          ? filterBillingRows(Array.isArray(budgets) ? budgets : [], financeEntity)
+          : Array.isArray(budgets) ? budgets : [];
+
+        return entityBudgets.filter((budget) => {
               const expenseType = String(budget.expanseType || "")
                 .trim()
                 .toLowerCase();
@@ -53,8 +60,7 @@ const PendingApprovals = () => {
                 expenseType.includes("reimbursement") ||
                 expenseType.includes("voucher")
               );
-            })
-          : [];
+            });
       },
     },
   );
@@ -120,6 +126,7 @@ const PendingApprovals = () => {
     { field: "srno", headerName: "Sr No", width: 100 },
     { field: "expanseName", headerName: "Expense Name ", flex: 1 },
     { field: "department", headerName: "Department", flex: 1},
+    { field: "buildingName", headerName: "Building", flex: 1},
     { field: "expanseType", headerName: "Expense Type ", flex: 1},
     { field: "projectedAmount", headerName: "Particular Amount (INR)" ,flex: 1},
     { field: "reimbursementDate", headerName: "Raised Date",flex: 1 },

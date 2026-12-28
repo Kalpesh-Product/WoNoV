@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
+import { useLocation } from "react-router-dom";
 import WidgetSection from "../../../../components/WidgetSection";
 import BarGraph from "../../../../components/graphs/BarGraph";
 import CommonManageModal from "../../../../components/Forms/CommonManageModal";
@@ -26,6 +27,8 @@ import SecondaryButton from "../../../../components/SecondaryButton";
 import { MdNavigateBefore, MdNavigateNext } from "react-icons/md";
 import StatusChip from "../../../../components/StatusChip";
 import FinanceLoadingSkeleton from "../FinanceLoadingSkeleton";
+import useBillingBuildingFilter from "../../../../hooks/useBillingBuildingFilter";
+import { getFinanceEntity } from "../../../../utils/billingBuildingFilter";
 
 // const fiscalYears = ["FY 2024-25", "FY 2025-26"];
 
@@ -89,6 +92,19 @@ const getFiscalYearStart = (date = dayjs()) => {
 const formatFiscalYear = (startYear) =>
   `FY ${startYear}-${String(startYear + 1).slice(-2)}`;
 
+const isCoWorkingRevenueClient = (client = {}) => {
+  const clientType = String(client.clientType || "")
+    .trim()
+    .toLowerCase();
+  if (["flexy desk client", "flexi desk client", "flexible desk client"].includes(clientType)) {
+    return false;
+  }
+  if (clientType === "annual client") return true;
+
+  // Keep the same fallback used by the Revenue > Co-Working view.
+  return String(client.billingFrequency || "").trim().toLowerCase() !== "monthly";
+};
+
 const getFiscalYearMonths = (startYear) =>
   fiscalMonths.map((month, index) => {
     const year = index < 9 ? startYear : startYear + 1;
@@ -114,11 +130,21 @@ const Collections = () => {
     getFiscalYearStart()
   );
   const axios = useAxiosPrivate();
+  const { pathname } = useLocation();
+  const financeEntity = getFinanceEntity(pathname);
+  const selectBillingRows = useBillingBuildingFilter();
 
   const { data: coWorkingData = [], isLoading: isCoWorkingLoading } = useQuery({
-    queryKey: ["collections-data"],
+    queryKey: ["collections-data", financeEntity || "overall"],
+    select: (rows) =>
+      selectBillingRows(rows).map((month) => ({
+        ...month,
+        clients: (month.clients || []).filter(isCoWorkingRevenueClient),
+      })),
     queryFn: async () => {
-      const response = await axios.get(`/api/sales/fetch-coworking-revenues`);
+      const response = await axios.get(`/api/sales/fetch-coworking-revenues`, {
+        params: { useClientDetails: true },
+      });
       return Array.isArray(response.data) ? response.data : [];
     },
   });
@@ -354,6 +380,12 @@ const Collections = () => {
         monthSortKey: monthDate.isValid() ? monthDate.valueOf() : 0,
         ...client,
         status: client.rentStatus || "-",
+        // The graph's collected amount excludes unpaid rows. Keep the table
+        // total on the same basis while preserving the original revenue field.
+        collectedRevenue:
+          String(client.rentStatus || "").trim().toLowerCase() === "unpaid"
+            ? 0
+            : Number(client.revenue) || 0,
         date: monthFilterDate || client.rentDate,
       }));
     });
@@ -599,7 +631,7 @@ const Collections = () => {
         columns={kraColumn}
         dateColumn="date"
         initialDateRange={initialCollectionRange}
-        totalKey="revenue"
+        totalKey={statusFilter === "unpaid" ? "revenue" : "collectedRevenue"}
         tableTitle={selectedCollectionMonthTitle}
         titleAmountOverride=""
         titleAmountTotal={({ rangeTotal }) => `INR ${inrFormat(rangeTotal)}`}

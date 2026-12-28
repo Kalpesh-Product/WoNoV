@@ -20,6 +20,8 @@ import DetalisFormatted from "../DetalisFormatted";
 import { FormSection } from "../Forms/FormLayout";
 import usePageDepartment from "../../hooks/usePageDepartment";
 import { inrFormat } from "../../utils/currencyFormat";
+import { useLocation } from "react-router-dom";
+import { filterBillingRows, getFinanceEntity } from "../../utils/billingBuildingFilter";
 import "./TeamMemberDetailsCalendar.css";
 import {
   MdAttachMoney,
@@ -34,6 +36,12 @@ const PaymentScheduleCommon = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const department = usePageDepartment();
+  const { pathname } = useLocation();
+  const isFinancePaymentSchedule = String(department?.name || "")
+    .trim()
+    .toLowerCase()
+    .startsWith("finance");
+  const financeEntity = getFinanceEntity(pathname);
 
   const closeDrawer = () => {
     setIsDrawerOpen(false);
@@ -42,7 +50,11 @@ const PaymentScheduleCommon = () => {
   const axios = useAxiosPrivate();
 
   const { data: financePayment = [], isPending: isHrLoading } = useQuery({
-    queryKey: ["paymentSchedule"],
+    queryKey: [
+      "paymentSchedule",
+      department?._id,
+      isFinancePaymentSchedule ? financeEntity || "overall" : "overall",
+    ],
     queryFn: async () => {
       try {
         const response = await axios.get(
@@ -50,8 +62,11 @@ const PaymentScheduleCommon = () => {
         );
         const budgets = response.data.allBudgets;
 
-        return Array.isArray(budgets)
-          ? budgets.map((item) => ({
+        const rows = isFinancePaymentSchedule && financeEntity
+          ? filterBillingRows(Array.isArray(budgets) ? budgets : [], financeEntity)
+          : Array.isArray(budgets) ? budgets : [];
+
+        return rows.map((item) => ({
               title: item.expanseName || "Untitled",
               date: item.dueDate, // Format: YYYY-MM-DD
               actualAmount: item.actualAmount,
@@ -64,8 +79,7 @@ const PaymentScheduleCommon = () => {
               buildingName: item.unit?.building?.buildingName,
               department: item.department?.name,
               unit: item.unit,
-            }))
-          : [];
+            }));
       } catch (error) {
         console.error("Error fetching budget:", error);
         return [];

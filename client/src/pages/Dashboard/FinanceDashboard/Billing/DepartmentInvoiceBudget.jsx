@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { MdOutlineDescription, MdOutlineRemoveRedEye } from "react-icons/md";
 import { CancelOutlined, CheckCircleOutline, DescriptionOutlined, HourglassEmptyOutlined } from "@mui/icons-material";
@@ -15,6 +15,7 @@ import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import StatusChip from "../../../../components/StatusChip";
 import getUserName from "../../../../utils/getUserName";
+import { filterBillingRows, getFinanceEntity } from "../../../../utils/billingBuildingFilter";
 
 const BudgetViewDetail = ({ detail, ...props }) => {
   const isMissing = detail == null ||
@@ -25,6 +26,8 @@ const BudgetViewDetail = ({ detail, ...props }) => {
 const DepartmentInvoiceBudget = () => {
   const navigate = useNavigate();
   const axios = useAxiosPrivate();
+  const { pathname } = useLocation();
+  const financeEntity = getFinanceEntity(pathname);
 
   const [viewModal, setViewModal] = useState(false);
   const [viewDetails, setViewDetails] = useState(null);
@@ -35,7 +38,7 @@ const DepartmentInvoiceBudget = () => {
   }, []);
 
   const { data: hrFinance = [], isPending: isHrLoading } = useQuery({
-    queryKey: ["departmentInvoiceBudgets"],
+    queryKey: ["departmentInvoiceBudgets", financeEntity || "overall"],
     queryFn: async () => {
       try {
         const response = await axios.get(`/api/budget/company-budget`);
@@ -43,7 +46,11 @@ const DepartmentInvoiceBudget = () => {
           ? response.data.allBudgets
           : [];
 
-        return budgets.filter((budget) => {
+        const entityBudgets = financeEntity
+          ? filterBillingRows(budgets, financeEntity)
+          : budgets;
+
+        return entityBudgets.filter((budget) => {
           const expenseType = String(budget.expanseType || "")
             .trim()
             .toLowerCase();
@@ -62,6 +69,7 @@ const DepartmentInvoiceBudget = () => {
   const invoiceCreationColumns = [
     { headerName: "Sr No", field: "srNo", width: 100 },
     { headerName: "Department", field: "department", flex: 1 },
+    { headerName: "Building", field: "buildingName", flex: 1 },
     { headerName: "Expense Name", field: "expanseName", flex: 1 },
     { headerName: "Expense Type", field: "expanseType", flex: 1 },
     { headerName: "Payment Type", field: "paymentType", flex: 1,hide: true },
@@ -72,7 +80,6 @@ const DepartmentInvoiceBudget = () => {
     { headerName: "Add-ons", field: "addOnsSummary", flex: 1.5 },
     { headerName: "Unit", field: "unitName", flex: 1, hide: true },
     { headerName: "Unit No", field: "unitNo", flex: 1, hide: true },
-    { headerName: "Building", field: "buildingName", flex: 1, hide: true },
     { headerName: "Due Date", field: "dueDate", flex: 1 },
     { headerName: "Invoice Name", field: "invoiceName", flex: 1, hide: true },
     { headerName: "Invoice Date", field: "invoiceDate", flex: 1, hide: true },
@@ -136,6 +143,7 @@ const DepartmentInvoiceBudget = () => {
     minWidth: {
       srNo: 90,
       department: 160,
+      buildingName: 170,
       expanseName: 200,
       expanseType: 170,
       projectedAmount: 190,

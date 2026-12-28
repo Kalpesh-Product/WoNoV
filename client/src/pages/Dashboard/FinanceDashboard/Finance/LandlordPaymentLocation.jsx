@@ -82,6 +82,10 @@ const getPaymentStatus = (value) => {
   return "";
 };
 
+const isApprovedLandlordPayment = (item = {}) =>
+  getPaymentStatus(item.isPaid) === "paid" ||
+  String(item.status || "").trim().toLowerCase() === "approved";
+
 const getDynamicYAxis = (values = []) => {
   const numericValues = values.filter(
     (value) => Number.isFinite(value) && value > 0,
@@ -206,8 +210,7 @@ const LandlordPaymentLocation = () => {
     if (fiscalYearStart !== null) {
       fiscalYearStarts.add(fiscalYearStart);
     }
-    const paymentStatus = getPaymentStatus(item.isPaid);
-    if (paymentStatus !== "paid") return;
+    if (!isApprovedLandlordPayment(item)) return;
 
     const monthKey = dayjs(item.dueDate).format("MMM-YY");
     monthlyRentMap[monthKey] =
@@ -264,7 +267,7 @@ const LandlordPaymentLocation = () => {
     0
   );
   const paidAmount = effectivePayments
-    .filter((item) => String(item?.isPaid || "").trim().toLowerCase() === "paid")
+    .filter(isApprovedLandlordPayment)
     .reduce((sum, item) => sum + parseAmount(item.actualAmount), 0);
   const unpaidAmount = effectivePayments
     .filter((item) => String(item?.isPaid || "").trim().toLowerCase() === "unpaid")

@@ -307,6 +307,27 @@ const masterPermissions = [
   departmentName: "Legal",
   modules: [
     {
+      name: "Agreements",
+      submodules: [
+        {
+          submoduleName: "Landlord Agreements",
+          actions: ["View", "Edit"],
+        },
+        {
+          submoduleName: "Client Agreements",
+          actions: ["View", "Edit"],
+        },
+        {
+          submoduleName: "General Agreements",
+          actions: ["View", "Edit"],
+        },
+        {
+          submoduleName: "Compliance Agreements",
+          actions: ["View", "Edit"],
+        },
+      ],
+    },
+    {
       name: "Finance",
       submodules: [
         {
@@ -363,6 +384,33 @@ const masterPermissions = [
     {
       name: "Mix Bag",
       submodules: [],
+    },
+    {
+      name: "Approvals",
+      submodules: [
+        {
+          submoduleName: "Approvals",
+          actions: ["View"],
+        },
+      ],
+    },
+    {
+      name: "Documents",
+      submodules: [
+        {
+          submoduleName: "Documents",
+          actions: ["View"],
+        },
+      ],
+    },
+    {
+      name: "Reports",
+      submodules: [
+        {
+          submoduleName: "Reports",
+          actions: ["View"],
+        },
+      ],
     },
   ],
 },

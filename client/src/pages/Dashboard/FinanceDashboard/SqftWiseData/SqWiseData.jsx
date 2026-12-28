@@ -1,7 +1,7 @@
 import { useFinanceNavigate as useNavigate } from "../financeDashboard1";
 import { useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
-import AgTable from "../../../../components/AgTable";
+import WidgetTable from "../../../../components/Tables/WidgetTable";
 import BarGraph from "../../../../components/graphs/BarGraph";
 import MuiModal from "../../../../components/MuiModal";
 import WidgetSection from "../../../../components/WidgetSection";
@@ -289,7 +289,10 @@ const SqWiseData = () => {
   //-------INCOME-------//
 
   //------------------Expensedata----------------------//
-  const totalSqft = testUnits.reduce((sum, item) => (item.sqft || 0) + sum, 0);
+  const totalSqft = testUnits.reduce(
+    (sum, item) => sum + getNumericAmount(item.sqft),
+    0,
+  );
   const totalExpense = testExpense.reduce(
     (sum, item) => (item.actualAmount || 0) + sum,
     0,
@@ -433,7 +436,7 @@ const SqWiseData = () => {
       toolbar: { show: false },
       fontFamily: "Poppins-Regular",
     },
-    colors: ["#54C4A7", "#EB5C45"], // Green for income, Red for expense
+    colors: ["#9DD9B8", "#FF7F7F"], // Green for income, Red for expense
     plotOptions: {
       bar: {
         horizontal: false,
@@ -456,6 +459,11 @@ const SqWiseData = () => {
       width: 2,
       colors: ["transparent"],
     },
+    xaxis: {
+      crosshairs: {
+        show: false,
+      },
+    },
     yaxis: {
       min: 0,
       max: incomeExpenseAxisMax,
@@ -471,38 +479,12 @@ const SqWiseData = () => {
       opacity: 1,
     },
     tooltip: {
-      custom: ({ dataPointIndex, w }) => {
-        const monthIndex = dataPointIndex;
-        const income =
-          w.globals.initialSeries.find((s) => s.name === "Income")?.data[
-            monthIndex
-          ] ?? 0;
-        const expense =
-          w.globals.initialSeries.find((s) => s.name === "Expense")?.data[
-            monthIndex
-          ] ?? 0;
-
-        const monthLabel =
-          w.globals.labels && w.globals.labels[monthIndex]
-            ? w.globals.labels[monthIndex]
-            : `Month ${monthIndex + 1}`;
-
-        return `
-          <div style="padding: 10px; font-family: Poppins, sans-serif; font-size: 13px; width : 180px">
-            <strong>${monthLabel}</strong><br/>
-            <hr />
-            <div style="margin-top: 6px;">
-              <div style="display: flex; justify-content: space-between;">
-                <strong>Income</strong>
-                <span>INR ${income?.toLocaleString() || "0"}</span>
-              </div>
-              <div style="display: flex; justify-content: space-between;">
-                <strong>Expense</strong>
-                <span>INR ${inrFormat(expense) || "0"}</span>
-              </div>
-            </div>
-          </div>
-        `;
+      theme: "light",
+      shared: false,
+      intersect: true,
+      style: { fontSize: "12px", fontFamily: "Poppins-Regular" },
+      y: {
+        formatter: (value) => `INR ${inrFormat(value)}`,
       },
     },
   };
@@ -526,7 +508,7 @@ const SqWiseData = () => {
       month,
       income: inrFormat(income),
       sqft: totalSqft,
-      perSqFt: (income / totalSqft).toFixed(0),
+      perSqFt: totalSqft > 0 ? (income / totalSqft).toFixed(0) : "0",
     };
   });
 
@@ -542,8 +524,26 @@ const SqWiseData = () => {
           title={"BIZNest FINANCE INCOME Per Sq. ft."}
           TitleAmountGreen={`INR ${inrFormat(selectedFYIncome)}`}
           TitleAmountRed={`INR ${inrFormat(selectedFYExpense)}`}
+          greenTitle="INCOME"
+          redTitle="EXPENSE"
+          summaryChipVariant="budget"
           onYearChange={setSelectedFY}
           currentYear={selectedFY}
+          titleClassName="!text-title"
+          sectionBorderColor="#e5ebf3"
+          sectionBodyBorderColor="#e5ebf3"
+          headerStyle={{
+            boxSizing: "border-box", width: "calc(100% + 24px)", minHeight: "66px",
+            marginLeft: "-12px", marginRight: "-12px", padding: "0 24px",
+            border: 0, borderBottom: "1px solid #e5ebf3", borderRadius: 0,
+            background: "#fff",
+          }}
+          bodyStyle={{ border: 0, borderTop: 0, borderRadius: 0 }}
+          containerStyle={{
+            boxSizing: "border-box", padding: "12px", border: "1px solid #e5e7eb",
+            borderRadius: "16px", background: "#fff",
+            boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+          }}
         />,
       ],
     },
@@ -566,19 +566,18 @@ const SqWiseData = () => {
 
       <div>
         {monthlyProfitLossData.length > 0 ? (
-          <WidgetSection
-            border
-            // TitleAmount={`P&L :  INR ${inrFormat(totalPnL)}`}
-            titleLabel={selectedFY}
-            title={`Total Monthly P&L`}
-          >
-            <AgTable
-              data={monthlyProfitLossData}
-              columns={monthlyProfitLossColumns}
-              search={true}
-              exportData
-            />
-          </WidgetSection>
+          <WidgetTable
+            data={monthlyProfitLossData}
+            columns={monthlyProfitLossColumns}
+            tableTitle="BIZ NEST SQ.FT. WISE INCOME"
+            titleAmountOverride={() => null}
+            titleAmountGreen={`INR ${inrFormat(selectedFYIncome)}`}
+            greenTitle="INCOME"
+            summaryChipVariant="budget" standardTableStyle titleDivider
+            titleClassName="!text-title" searchAlignment="left"
+            exportButtonVariant="light" exportData formatDate={false}
+            totalKey="income"
+          />
         ) : (
           <WidgetSection title="Monthly P&L">
             <p className="text-center text-gray-500 py-8">

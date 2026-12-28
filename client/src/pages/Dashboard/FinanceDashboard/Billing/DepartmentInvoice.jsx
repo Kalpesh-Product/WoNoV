@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { MdOutlineDescription, MdOutlineRemoveRedEye, MdPayments } from "react-icons/md";
 import { Chip } from "@mui/material";
@@ -14,10 +14,13 @@ import SummaryCards from "../../../../components/SummaryCards";
 import { inrFormat } from "../../../../utils/currencyFormat";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
+import { filterBillingRows, getFinanceEntity } from "../../../../utils/billingBuildingFilter";
 
 const DepartmentInvoice = () => {
   const navigate = useNavigate();
   const axios = useAxiosPrivate();
+  const { pathname } = useLocation();
+  const financeEntity = getFinanceEntity(pathname);
 
   const [viewModal, setViewModal] = useState(false);
   const [viewDetails, setViewDetails] = useState(null);
@@ -28,7 +31,7 @@ const DepartmentInvoice = () => {
   }, []);
 
   const { data: hrFinance = [], isPending: isHrLoading } = useQuery({
-    queryKey: ["allBudgets"],
+    queryKey: ["allBudgets", financeEntity || "overall"],
     queryFn: async () => {
       try {
         const response = await axios.get(`/api/budget/company-budget`);
@@ -36,7 +39,11 @@ const DepartmentInvoice = () => {
           ? response.data.allBudgets
           : [];
 
-        return budgets.filter((budget) => {
+        const entityBudgets = financeEntity
+          ? filterBillingRows(budgets, financeEntity)
+          : budgets;
+
+        return entityBudgets.filter((budget) => {
           const expenseType = String(budget.expanseType || "")
             .trim()
             .toLowerCase();
@@ -58,9 +65,9 @@ const DepartmentInvoice = () => {
     { headerName: "Expense Name", field: "expanseName", hide: true },
     { headerName: "Expense Type", field: "expanseType", hide: true },
     { headerName: "Department", field: "department", flex: 1 },
+    { headerName: "Building", field: "buildingName", flex: 1 },
     { headerName: "Unit", field: "unitName", hide: true },
     { headerName: "Unit No", field: "unitNo", hide: true },
-    { headerName: "Building", field: "buildingName", hide: true },
     { headerName: "Particulars", field: "particularSummary", hide: true },
     { headerName: "Total Amount", field: "projectedAmount", hide: true },
     { headerName: "Paid Status", field: "isPaid", hide: true },

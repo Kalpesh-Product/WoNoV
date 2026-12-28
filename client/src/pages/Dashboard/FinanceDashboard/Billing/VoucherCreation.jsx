@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import PrimaryButton from "../../../../components/PrimaryButton";
 import { useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import AgTable from "../../../../components/AgTable";
 import { MdOutlineDescription, MdOutlineRemoveRedEye } from "react-icons/md";
 import { CheckCircleOutline, DescriptionOutlined } from "@mui/icons-material";
@@ -21,9 +22,12 @@ import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
 import YearWiseTable from "../../../../components/Tables/YearWiseTable";
 import humanDate from "../../../../utils/humanDateForamt";
+import { filterBillingRows, getFinanceEntity } from "../../../../utils/billingBuildingFilter";
 
 const VoucherCreation = () => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const financeEntity = getFinanceEntity(pathname);
   const axios = useAxiosPrivate();
   const [viewModal, setViewModal] = useState(false);
   const [viewDetails, setViewDetails] = useState(null);
@@ -34,16 +38,17 @@ const VoucherCreation = () => {
   }, []);
 
   const { data: voucherData = [], isPending: isVoucherPending } = useQuery({
-    queryKey: ["voucherHistory"],
+    queryKey: ["voucherHistory", financeEntity || "overall"],
     queryFn: async () => {
       const response = await axios.get("/api/budget/company-budget");
       const budgets = response.data.allBudgets;
-      return Array.isArray(budgets)
-        ? budgets.filter((budget) =>
+      const entityBudgets = financeEntity
+        ? filterBillingRows(Array.isArray(budgets) ? budgets : [], financeEntity)
+        : Array.isArray(budgets) ? budgets : [];
+      return entityBudgets.filter((budget) =>
             String(budget.status || "").trim().toLowerCase() === "approved" &&
             Boolean(budget.finance?.voucher?.name || budget.finance?.voucher?.link),
-          )
-        : [];
+          );
     },
   });
 
@@ -65,6 +70,7 @@ const VoucherCreation = () => {
   const invoiceCreationColumns = [
     { field: "srNo", headerName: "Sr No", flex: 0.5},
     { field: "voucherName", headerName: "Voucher Name", flex: 1 },
+    { field: "buildingName", headerName: "Building", flex: 1 },
     { field: "modeOfPayment", headerName: "Mode of Payment", flex: 1 },
     { field: "chequeNo", headerName: "Cheque No", flex: 1,hide: true },
     { field: "chequeDate", headerName: "Cheque Date", flex: 1,hide: true },
@@ -134,6 +140,11 @@ const VoucherCreation = () => {
       voucherSrNo: voucherSerial || "-",
       voucherName: finance.voucher?.name || "-",
       voucherLink: finance.voucher?.link || "-",
+      buildingName:
+        item?.unit?.building?.buildingName ||
+        item?.building?.buildingName ||
+        item?.buildingName ||
+        (typeof item?.building === "string" ? item.building : "-"),
       financeVoucherLink: finance.voucher?.link || "-",
       modeOfPayment: finance.modeOfPayment || "-",
       advanceAmount: finance.advanceAmount ?? 0,

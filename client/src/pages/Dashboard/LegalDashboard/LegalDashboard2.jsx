@@ -10,6 +10,7 @@ import {
   LuClipboardList,
   LuEye,
   LuFileCheck,
+  LuFileText,
   LuPencil,
   LuShieldAlert,
   LuShieldCheck,
@@ -52,6 +53,29 @@ const HERO_TABS = [
 // The module cards of the old Legal dashboard now sit inside the banner's Menu.
 const MODULES = [
   {
+    title: "Agreements",
+    icon: LuFileText,
+    permission: PERMISSIONS.LEGAL_AGREEMENTS,
+    items: [
+      {
+        label: "Landlord Agreements",
+        permission: PERMISSIONS.LEGAL_LANDLORD_AGREEMENTS,
+      },
+      {
+        label: "Client Agreements",
+        permission: PERMISSIONS.LEGAL_CLIENT_AGREEMENTS,
+      },
+      {
+        label: "General Agreements",
+        permission: PERMISSIONS.LEGAL_GENERAL_AGREEMENTS,
+      },
+      {
+        label: "Compliance Agreements",
+        permission: PERMISSIONS.LEGAL_COMPLIANCE_AGREEMENTS,
+      },
+    ],
+  },
+  {
     title: "Finance",
     icon: SiCashapp,
     permission: PERMISSIONS.LEGAL_FINANCE,
@@ -86,6 +110,24 @@ const MODULES = [
     title: "Mix Bag",
     icon: MdFormatListBulleted,
     permission: PERMISSIONS.LEGAL_MIX_BAG,
+    items: [],
+  },
+  {
+    title: "Approvals",
+    icon: LuCircleCheck,
+    permission: PERMISSIONS.LEGAL_MIX_BAG_APPROVAL,
+    items: [],
+  },
+  {
+    title: "Documents",
+    icon: LuFileText,
+    permission: PERMISSIONS.LEGAL_MIX_BAG_DOCUMENTS,
+    items: [],
+  },
+  {
+    title: "Reports",
+    icon: LuChartNoAxesColumn,
+    permission: PERMISSIONS.LEGAL_MIX_BAG_REPORT,
     items: [],
   },
   {
@@ -663,18 +705,26 @@ const LegalDashboard2 = () => {
   });
   const isDueReady = tasksQuery.isSuccess && ticketsQuery.isSuccess;
 
-  // The Menu always lists the modules, but only permitted pages can be opened.
+  // Hide modules the user cannot access. A permitted child page also makes its
+  // parent visible when a module contains sub-pages.
   const menuCards = MODULES.map((module) => {
-    const canOpen = hasPermission(module.permission.value);
+    const canOpen =
+      hasPermission(module.permission.value) ||
+      module.items.some((item) => hasPermission(item.permission.value));
+
+    if (!canOpen) return null;
+
     return {
       title: module.title,
       icon: module.icon,
-      openRoute: canOpen ? module.permission.route : undefined,
+      // Parent modules open their submenu from the menu. Leaf modules navigate
+      // directly to their page.
+      openRoute: module.items.length ? undefined : module.permission.route,
       items: module.items
-        .filter((item) => canOpen && hasPermission(item.permission.value))
+        .filter((item) => hasPermission(item.permission.value))
         .map((item) => ({ label: item.label, route: item.permission.route })),
     };
-  });
+  }).filter(Boolean);
 
   const agreementsStatus = (
     <DashboardSection

@@ -30,6 +30,7 @@ import useUserPermissions from "../../hooks/useUserPermissions";
 import RequestBudgetForm from "./RequestBudgetForm";
 import { getDempoBudgetExpenseTypes } from "../../utils/dempoBudgetExpenseTypes";
 import { MdAttachMoney, MdSave } from "react-icons/md";
+import { filterBillingRows, getFinanceEntity } from "../../utils/billingBuildingFilter";
 
 const getCurrentFinancialYearLabel = () => {
   const today = dayjs();
@@ -179,6 +180,7 @@ const BudgetPage = () => {
     /\/finance-dashboard1?\/(mustaro|dempo|stc|dtc)(?=\/|$)/,
   );
   const financeEntity = financeEntityMatch?.[1] || null;
+  const financeFilterEntity = getFinanceEntity(location.pathname);
   const isFinanceDtc = (financeEntity === "dtc" || financeEntity === "dempo");
   const isFinanceEntityRoute = ["stc", "dtc", "mustaro", "dempo"].includes(financeEntity);
 
@@ -196,7 +198,12 @@ const BudgetPage = () => {
   });
 
   const { data: hrFinance = [], isPending: isHrLoading } = useQuery({
-    queryKey: ["departmentBudget", department?._id, canManageDeletedBudgets],
+    queryKey: [
+      "departmentBudget",
+      department?._id,
+      canManageDeletedBudgets,
+      isFinanceBudgetPage ? financeFilterEntity || "overall" : "overall",
+    ],
     queryFn: async () => {
       const response = await axios.get(
         `/api/budget/company-budget?departmentId=${department._id}&includeDeleted=${canManageDeletedBudgets}`,
@@ -205,6 +212,10 @@ const BudgetPage = () => {
       return Array.isArray(budgets) ? budgets : [];
     },
     enabled: !!department?._id,
+    select: (rows) =>
+      isFinanceBudgetPage && financeFilterEntity
+        ? filterBillingRows(rows || [], financeFilterEntity)
+        : rows || [],
   });
 
   const { data: dempoBudgets = [], isLoading: dempoTypesLoading } = useQuery({
@@ -351,6 +362,15 @@ const BudgetPage = () => {
             { field: "expanseName", headerName: "Expense Name", flex: 1 },
             ...(showManagedDepartment
               ? [{ field: "department", headerName: "Department", flex: 1 }]
+              : []),
+            ...(hrFinance.some(
+              (budget) =>
+                budget?.unit?.building?.buildingName ||
+                budget?.building?.buildingName ||
+                budget?.buildingName ||
+                budget?.building,
+            )
+              ? [{ field: "building", headerName: "Building", flex: 1 }]
               : []),
             { field: "expanseType", headerName: "Expense Type", flex: 1 },
             // { field: "projectedAmount", headerName: "Projected Amount (INR)", flex: 1 },

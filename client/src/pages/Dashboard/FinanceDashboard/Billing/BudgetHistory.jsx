@@ -162,6 +162,8 @@ const BudgetHistory = () => {
       valueGetter: (params) =>
         params.node?.rowIndex == null ? "" : params.node.rowIndex + 1,
     },
+    { field: "department", headerName: "Department", flex: 1 },
+    { field: "buildingName", headerName: "Building", flex: 1 },
     { field: "expanseName", headerName: "Expense Name", flex: 1.5 },
     { field: "expanseType", headerName: "Expense Type", flex: 1.2 },
     { field: "paymentType", headerName: "Payment Type", flex: 1.2 },
@@ -265,6 +267,8 @@ const BudgetHistory = () => {
     ...column,
     minWidth: {
       srNo: 90,
+      department: 160,
+      buildingName: 170,
       expanseName: 210,
       expanseType: 170,
       paymentType: 160,

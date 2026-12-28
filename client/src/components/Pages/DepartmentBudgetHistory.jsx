@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "react-router-dom";
 import { Chip, MenuItem, TextField } from "@mui/material";
 import { CancelOutlined, CheckCircleOutline, DescriptionOutlined } from "@mui/icons-material";
 import { MdOutlineRemoveRedEye } from "react-icons/md";
@@ -13,6 +14,7 @@ import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import usePageDepartment from "../../hooks/usePageDepartment";
 import { inrFormat } from "../../utils/currencyFormat";
 import humanDate from "../../utils/humanDateForamt";
+import { filterBillingRows, getFinanceEntity } from "../../utils/billingBuildingFilter";
 
 const DepartmentBudgetHistory = () => {
   const [viewDetails, setViewDetails] = useState(null);
@@ -20,10 +22,17 @@ const DepartmentBudgetHistory = () => {
   const [selectedDateRange, setSelectedDateRange] = useState(null);
   const axios = useAxiosPrivate();
   const department = usePageDepartment();
+  const { pathname } = useLocation();
   const departmentTitle = department?.name || "Department";
+  const isFinanceBudgetHistory = departmentTitle.trim().toLowerCase().startsWith("finance");
+  const financeEntity = getFinanceEntity(pathname);
 
   const { data: budgetHistory = [], isPending: isBudgetLoading } = useQuery({
-    queryKey: ["departmentBudgetHistory", department?._id],
+    queryKey: [
+      "departmentBudgetHistory",
+      department?._id,
+      isFinanceBudgetHistory ? financeEntity || "overall" : "overall",
+    ],
     queryFn: async () => {
       const response = await axios.get(
         `/api/budget/company-budget?departmentId=${department?._id}`,
@@ -32,33 +41,52 @@ const DepartmentBudgetHistory = () => {
       return Array.isArray(budgets) ? budgets : [];
     },
     enabled: !!department?._id,
+    select: (rows) =>
+      isFinanceBudgetHistory && financeEntity
+        ? filterBillingRows(rows || [], financeEntity)
+        : rows || [],
   });
+
+  const hasBuildingData = budgetHistory.some(
+    (item) =>
+      item?.unit?.building?.buildingName ||
+      item?.building?.buildingName ||
+      item?.buildingName ||
+      typeof item?.building === "string",
+  );
 
   const columns = [
     {
       field: "srNo",
       headerName: "Sr No",
-      flex: 0.5,
+      width: 90,
+      minWidth: 90,
+      maxWidth: 90,
+      flex: 0,
       sortable: false,
       valueGetter: (params) =>
         params.node?.rowIndex == null ? "" : params.node.rowIndex + 1,
     },
-    { field: "expanseName", headerName: "Expense Name", flex: 1 },
-    { field: "expanseType", headerName: "Expense Type", flex: 1 },
-    { field: "paymentType", headerName: "Payment Type", flex: 1 },
-    { field: "projectedAmount", headerName: "Projected Amount (INR)", flex: 1 },
-    { field: "financeAmount", headerName: "Paid Amount (INR)", flex: 1 },
-    { field: "remainingAmount", headerName: "Remaining Amount (INR)", flex: 1 },
-    { field: "actualAmount", headerName: "Actual Amount (INR)", flex: 1 },
-    { field: "gstRateDisplay", headerName: "GST Rate", flex: 0.8 },
-    { field: "invoiceAmountDisplay", headerName: "Invoice Amount (INR)", flex: 1.2 },
-    { field: "addOnsSummary", headerName: "Add-ons", flex: 1.5 },
-    { field: "dueDate", headerName: "Due Date", flex: 1 },
+    { field: "expanseName", headerName: "Expense Name", flex: 1, minWidth: 180 },
+    ...(hasBuildingData
+      ? [{ field: "building", headerName: "Building", flex: 1, minWidth: 170 }]
+      : []),
+    { field: "expanseType", headerName: "Expense Type", flex: 1, minWidth: 150 },
+    { field: "paymentType", headerName: "Payment Type", flex: 1, minWidth: 150 },
+    { field: "projectedAmount", headerName: "Projected Amount (INR)", flex: 1, minWidth: 190 },
+    { field: "financeAmount", headerName: "Paid Amount (INR)", flex: 1, minWidth: 170 },
+    { field: "remainingAmount", headerName: "Remaining Amount (INR)", flex: 1, minWidth: 190 },
+    { field: "actualAmount", headerName: "Actual Amount (INR)", flex: 1, minWidth: 170 },
+    { field: "gstRateDisplay", headerName: "GST Rate", flex: 0.8, minWidth: 110 },
+    { field: "invoiceAmountDisplay", headerName: "Invoice Amount (INR)", flex: 1.2, minWidth: 190 },
+    { field: "addOnsSummary", headerName: "Add-ons", flex: 1.5, minWidth: 220 },
+    { field: "dueDate", headerName: "Due Date", flex: 1, minWidth: 130 },
     {
       field: "status",
       headerName: "Approval Status",
       pinned:"right",
       flex: 1,
+      minWidth: 150,
       cellRenderer: (params) => {
         const status = String(params?.value || "-");
         const normalizedStatus = status.toLowerCase();
@@ -91,6 +119,7 @@ const DepartmentBudgetHistory = () => {
       headerName: "Actions",
       pinned: "right",
       width: 80,
+      minWidth: 80,
       sortable: false,
       cellRenderer: (params) => (
         <button
@@ -142,6 +171,11 @@ const DepartmentBudgetHistory = () => {
 
       return {
         ...item,
+        building:
+          item?.unit?.building?.buildingName ||
+          item?.building?.buildingName ||
+          item?.buildingName ||
+          (typeof item?.building === "string" ? item.building : "-"),
         financeAmountRaw: financeAmount,
         actualAmountRaw: actualAmount,
         remainingAmountRaw: actualAmount - financeAmount,
