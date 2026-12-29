@@ -2,6 +2,7 @@ const {
   S3Client,
   PutObjectCommand,
   DeleteObjectCommand,
+  GetObjectCommand,
 } = require("@aws-sdk/client-s3");
 require("dotenv").config();
 const sharp = require("sharp");
@@ -182,9 +183,20 @@ const handleDocumentDelete = async (public_id) => {
   }
 };
 
+const handleDocumentDownload = async (public_id) => {
+  if (!public_id) throw new Error("Document storage key is missing");
+  return s3.send(
+    new GetObjectCommand({
+      Bucket: BUCKET,
+      Key: public_id,
+    })
+  );
+};
+
 module.exports = {
   handleFileUpload,
   handleFileDelete,
   handleDocumentUpload,
   handleDocumentDelete,
+  handleDocumentDownload,
 };

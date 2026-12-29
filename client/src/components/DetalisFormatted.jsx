@@ -1,8 +1,8 @@
-const DetalisFormatted = ({ title, detail, gap, upperCase = false, detailClassName = "" }) => {
+const DetalisFormatted = ({ title, detail, gap, upperCase = false, titleClassName = "", detailClassName = "" }) => {
   return (
     <div>
       <span className={`text-content flex items-start w-full`}>
-        <span className={`${gap ? gap : "w-[50%]"}`}>{title}</span>
+        <span className={`${gap ? gap : "w-[50%]"} ${titleClassName}`}>{title}</span>
         <span>:</span>
         
         <span

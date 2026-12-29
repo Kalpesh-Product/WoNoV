@@ -1,4 +1,4 @@
-import { createElement, isValidElement, startTransition, useCallback, useState } from "react";
+import { createElement, isValidElement, startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { Menu } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { FiChevronRight, FiGrid, FiX } from "react-icons/fi";
@@ -9,12 +9,24 @@ const renderIcon = (icon) => {
   return isValidElement(icon) ? icon : createElement(icon, { "aria-hidden": true });
 };
 
-const DashboardPopupMenu = ({ cards = [], moduleLabel = "Dashboard" }) => {
+const DashboardPopupMenu = ({
+  cards = [],
+  moduleLabel = "Dashboard",
+  initialCardTitle = null,
+  defaultOpen = false,
+}) => {
   const navigate = useNavigate();
   const [anchor, setAnchor] = useState(null);
-  const [activeCardTitle, setActiveCardTitle] = useState(null);
+  const menuButtonRef = useRef(null);
+  const [activeCardTitle, setActiveCardTitle] = useState(initialCardTitle);
   const activeCard =
     cards.find((card) => card.title === activeCardTitle) || cards[0];
+
+  useEffect(() => {
+    if (defaultOpen && menuButtonRef.current) {
+      setAnchor(menuButtonRef.current);
+    }
+  }, [defaultOpen]);
 
   const navigateFromMenu = useCallback(
     (route) => {
@@ -137,6 +149,7 @@ const DashboardPopupMenu = ({ cards = [], moduleLabel = "Dashboard" }) => {
         </div>
       </Menu>
       <button
+        ref={menuButtonRef}
         type="button"
         aria-haspopup="menu"
         aria-expanded={Boolean(anchor)}

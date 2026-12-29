@@ -1,4 +1,3 @@
-import React from "react";
 import { Breadcrumbs, Typography, Link } from "@mui/material";
 import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
 import CurrencySelector from "./CurrencySelector";
@@ -44,6 +43,13 @@ const BreadCrumbComponent = () => {
   )?.[1];
 
   const formatLabel = (value) => {
+    if (/\/legal-dashboard2\/documents\/add\/?$/i.test(location.pathname) && value.toLowerCase() === "add") {
+      return "Add Document";
+    }
+    if (/\/legal-dashboard2\/documents\/view\/?$/i.test(location.pathname) && value.toLowerCase() === "view") {
+      return "View Document";
+    }
+
     if (value.toLowerCase() === "compensation" && /\/finance-dashboard\/(mustaro|stc)\//i.test(location.pathname)) {
       return "Central Management";
     }
@@ -231,6 +237,53 @@ const BreadCrumbComponent = () => {
           to={{ pathname: location.pathname, search: listParams.toString() }}
           underline="hover"
           color="inherit"
+        >
+          {displayText}
+        </Link>
+      );
+    }
+
+    const isLegalDocumentsChildRoute =
+      /^\/app\/dashboard\/legal-dashboard2\/documents\/(add|view)\/?$/i.test(
+        location.pathname,
+      );
+    const isLegalFinanceRoute =
+      /^\/app\/dashboard\/legal-dashboard2\/finance(?:\/|$)/i.test(
+        location.pathname,
+      );
+    if (isLegalFinanceRoute && (segment === "finance" || isLast)) {
+      return (
+        <Link
+          key={index}
+          underline="hover"
+          color="inherit"
+          onClick={() =>
+            navigate("/app/dashboard/legal-dashboard2", {
+              state: { openMenuCardTitle: "Finance" },
+            })
+          }
+          style={{ cursor: "pointer" }}
+        >
+          {displayText}
+        </Link>
+      );
+    }
+
+    if (
+      isLegalDocumentsChildRoute &&
+      (segment === "documents" || isLast)
+    ) {
+      return (
+        <Link
+          key={index}
+          underline="hover"
+          color="inherit"
+          onClick={() =>
+            navigate("/app/dashboard/legal-dashboard2", {
+              state: { openMenuCardTitle: "Documents" },
+            })
+          }
+          style={{ cursor: "pointer" }}
         >
           {displayText}
         </Link>

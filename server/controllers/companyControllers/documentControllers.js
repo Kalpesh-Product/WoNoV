@@ -85,6 +85,15 @@ const uploadCompanyDocument = async (req, res, next) => {
       return res.status(400).json({ message: "Invalid policy type" });
     }
 
+    const foundUser = await User.findById(user)
+      .select("company")
+      .populate("company", "companyName")
+      .lean();
+
+    if (!foundUser?.company) {
+      return res.status(404).json({ message: "Company not found" });
+    }
+
     const allowedExtensions = [".pdf", ".doc", ".docx", ".xls", ".xlsx"];
     const extension = path.extname(file.originalname).toLowerCase();
 
@@ -94,15 +103,6 @@ const uploadCompanyDocument = async (req, res, next) => {
           ", ",
         )}`,
       });
-    }
-
-    const foundUser = await User.findById(user)
-      .select("company")
-      .populate("company", "companyName")
-      .lean();
-
-    if (!foundUser?.company) {
-      return res.status(404).json({ message: "Company not found" });
     }
 
     let finalBuffer = file.buffer;

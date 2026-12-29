@@ -5450,7 +5450,7 @@ LEGAL_FINANCE: {
   title: "FINANCE",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/finance",
+  route: "/app/dashboard/legal-dashboard2/finance",
 },
 
 LEGAL_AGREEMENTS: {
@@ -5466,7 +5466,7 @@ LEGAL_LANDLORD_AGREEMENTS: {
   title: "LANDLORD AGREEMENTS",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/agreements/landlord-agreements",
+  route: "/app/dashboard/legal-dashboard2/agreements/landlord-agreements",
 },
 
 LEGAL_CLIENT_AGREEMENTS: {
@@ -5474,7 +5474,7 @@ LEGAL_CLIENT_AGREEMENTS: {
   title: "CLIENT AGREEMENTS",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/agreements/client-agreements",
+  route: "/app/dashboard/legal-dashboard2/agreements/client-agreements",
 },
 
 LEGAL_GENERAL_AGREEMENTS: {
@@ -5482,7 +5482,7 @@ LEGAL_GENERAL_AGREEMENTS: {
   title: "GENERAL AGREEMENTS",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/agreements/general-agreements",
+  route: "/app/dashboard/legal-dashboard2/agreements/general-agreements",
 },
 
 LEGAL_COMPLIANCE_AGREEMENTS: {
@@ -5490,7 +5490,7 @@ LEGAL_COMPLIANCE_AGREEMENTS: {
   title: "COMPLIANCE AGREEMENTS",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/agreements/compliance-agreements",
+  route: "/app/dashboard/legal-dashboard2/agreements/compliance-agreements",
 },
 
 LEGAL_MIX_BAG: {
@@ -5498,7 +5498,7 @@ LEGAL_MIX_BAG: {
   title: "MIX BAG",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/mix-bag",
+  route: "/app/dashboard/legal-dashboard2/mix-bag",
 },
 
 LEGAL_MIX_BAG_APPROVAL: {
@@ -5506,7 +5506,7 @@ LEGAL_MIX_BAG_APPROVAL: {
   title: "APPROVAL",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/finance",
+  route: "/app/dashboard/legal-dashboard2/approvals",
 },
 
 LEGAL_MIX_BAG_DOCUMENTS: {
@@ -5514,7 +5514,7 @@ LEGAL_MIX_BAG_DOCUMENTS: {
   title: "DOCUMENTS",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/data",
+  route: "/app/dashboard/legal-dashboard2/documents",
 },
 
 LEGAL_MIX_BAG_REPORT: {
@@ -5522,7 +5522,7 @@ LEGAL_MIX_BAG_REPORT: {
   title: "REPORT",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/data/monthly-budget-report",
+  route: "/app/dashboard/legal-dashboard2/reports",
 },
 
 LEGAL_DATA: {
@@ -5530,7 +5530,7 @@ LEGAL_DATA: {
   title: "DATA",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/data",
+  route: "/app/dashboard/legal-dashboard2/data",
 },
 
 LEGAL_BUDGET: {
@@ -5538,7 +5538,7 @@ LEGAL_BUDGET: {
   title: "BUDGET",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/finance/budget",
+  route: "/app/dashboard/legal-dashboard2/finance/budget",
 },
 
 LEGAL_BUDGET_HISTORY: {
@@ -5546,7 +5546,7 @@ LEGAL_BUDGET_HISTORY: {
   title: "BUDGET HISTORY",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/finance/budget-history",
+  route: "/app/dashboard/legal-dashboard2/finance/budget-history",
 },
 
 LEGAL_REQUEST_BUDGET_BUTTON: {
@@ -5554,7 +5554,7 @@ LEGAL_REQUEST_BUDGET_BUTTON: {
   title: "REQUEST BUDGET BUTTON",
   type: "write",
   access: "button",
-  route: "/app/dashboard/legal-dashboard/finance/budget",
+  route: "/app/dashboard/legal-dashboard2/finance/budget",
 },
 
 LEGAL_PAYMENT_SCHEDULE: {
@@ -5562,7 +5562,7 @@ LEGAL_PAYMENT_SCHEDULE: {
   title: "PAYMENT SCHEDULE",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/finance/payment-schedule",
+  route: "/app/dashboard/legal-dashboard2/finance/payment-schedule",
 },
 
 LEGAL_VOUCHER: {
@@ -5570,7 +5570,7 @@ LEGAL_VOUCHER: {
   title: "VOUCHER",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/finance/voucher",
+  route: "/app/dashboard/legal-dashboard2/finance/voucher",
 },
 
 LEGAL_REJECT_VOUCHER: {
@@ -5578,7 +5578,7 @@ LEGAL_REJECT_VOUCHER: {
   title: "REJECT VOUCHER",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/finance/reject-voucher",
+  route: "/app/dashboard/legal-dashboard2/finance/reject-voucher",
 },
 
 LEGAL_VOUCHER_HISTORY: {
@@ -5586,7 +5586,7 @@ LEGAL_VOUCHER_HISTORY: {
   title: "VOUCHER HISTORY",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/finance/voucher-history",
+  route: "/app/dashboard/legal-dashboard2/finance/voucher-history",
 },
 
 LEGAL_ASSET_LIST: {
@@ -5594,7 +5594,7 @@ LEGAL_ASSET_LIST: {
   title: "ASSET LIST",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/data/asset-list",
+  route: "/app/dashboard/legal-dashboard2/data/asset-list",
 },
 
 LEGAL_MONTHLY_BUDGET_REPORT: {
@@ -5602,7 +5602,7 @@ LEGAL_MONTHLY_BUDGET_REPORT: {
   title: "MONTHLY BUDGET REPORT",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/data/monthly-budget-report",
+  route: "/app/dashboard/legal-dashboard2/data/monthly-budget-report",
 },
 
 LEGAL_MONTHLY_INVOICE_REPORTS: {
@@ -5610,7 +5610,7 @@ LEGAL_MONTHLY_INVOICE_REPORTS: {
   title: "MONTHLY INVOICE REPORTS",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/data/monthly-invoice-reports",
+  route: "/app/dashboard/legal-dashboard2/data/monthly-invoice-reports",
 },
 
 LEGAL_VENDOR: {
@@ -5618,7 +5618,7 @@ LEGAL_VENDOR: {
   title: "VENDOR",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard/data/vendor",
+  route: "/app/dashboard/legal-dashboard2/data/vendor",
 },
 
   SIDEBAR_TICKETS: {

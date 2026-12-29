@@ -1,8 +1,6 @@
-import { Controller, useFieldArray, useWatch } from "react-hook-form";
+import { Controller } from "react-hook-form";
 import {
   FormControl,
-  FormHelperText,
-  IconButton,
   MenuItem,
   Select,
   TextField,
@@ -13,7 +11,6 @@ import dayjs from "dayjs";
 import PrimaryButton from "../PrimaryButton";
 import FinanceExpenseType from "../FinanceExpenseType";
 import AdminLoadingSkeleton from "../../pages/Dashboard/AdminDashboard/AdminLoadingSkeleton";
-import { MdDeleteOutline } from "react-icons/md";
 
 const RequestBudgetForm = ({
   formId,
@@ -37,21 +34,6 @@ const RequestBudgetForm = ({
   twoColumnLayout = false,
   showInlineSubmit = true,
 }) => {
-  const { fields, append, remove } = useFieldArray({ control, name: "addOns" });
-  const actualAmount = Number(useWatch({ control, name: "actualAmount" }) || 0);
-  const gstRate = Number(useWatch({ control, name: "gstRate" }) || 0);
-  const gstAmount = (actualAmount * gstRate) / 100;
-  const addOns = useWatch({ control, name: "addOns" }) || [];
-  const addOnTotal = addOns.reduce(
-    (sum, item) => sum + (Number(item?.amount) || 0),
-    0,
-  );
-  const invoiceAmount = (
-    actualAmount +
-    (actualAmount * gstRate) / 100 +
-    addOnTotal
-  ).toFixed(2);
-
   return (
     <form
       id={formId}
@@ -254,118 +236,12 @@ const RequestBudgetForm = ({
             label="Projected Amount"
             fullWidth
             size="small"
+            className={twoColumnLayout ? "md:col-span-2" : undefined}
             error={!!fieldState.error}
             helperText={fieldState.error?.message}
           />
         )}
       />
-
-      <Controller
-        name="actualAmount"
-        control={control}
-        render={({ field }) => (
-          <TextField
-            {...field}
-            label="Actual Amount"
-            type="number"
-            fullWidth
-            size="small"
-            inputProps={{ min: 0, step: "0.01" }}
-          />
-        )}
-      />
-
-      <Controller
-        name="gstRate"
-        control={control}
-        render={({ field }) => (
-          <FormControl fullWidth size="small">
-            <Select {...field} displayEmpty>
-              <MenuItem value="">Select GST</MenuItem>
-              {[18, 5, 40].map((rate) => (
-                <MenuItem key={rate} value={rate}>
-                  {rate}%
-                </MenuItem>
-              ))}
-            </Select>
-            {gstRate > 0 && (
-              <FormHelperText sx={{ color: "#16a34a", ml: 0 }}>
-                GST: INR {Number(gstAmount.toFixed(2)).toLocaleString("en-IN", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </FormHelperText>
-            )}
-          </FormControl>
-        )}
-      />
-
-      <Controller
-        name="invoiceAmount"
-        control={control}
-        render={({ field }) => (
-          <TextField
-            {...field}
-            value={invoiceAmount}
-            label="Invoice Amount"
-            fullWidth
-            size="small"
-            disabled
-          />
-        )}
-      />
-
-      <div
-        className={twoColumnLayout ? "md:col-span-2 space-y-3" : "space-y-3"}
-      >
-        {fields.map((item, index) => (
-          <div
-            key={item.id}
-            className="grid grid-cols-[1fr_1fr_auto] gap-3 items-center"
-          >
-            <Controller
-              name={`addOns.${index}.name`}
-              control={control}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  label={`Add-on ${index + 1}`}
-                  size="small"
-                  fullWidth
-                />
-              )}
-            />
-            <Controller
-              name={`addOns.${index}.amount`}
-              control={control}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  type="number"
-                  label="Amount"
-                  size="small"
-                  fullWidth
-                  inputProps={{ min: 0, step: "0.01" }}
-                />
-              )}
-            />
-            <IconButton
-              type="button"
-              aria-label="Remove add-on"
-              onClick={() => remove(index)}
-            >
-              <MdDeleteOutline />
-            </IconButton>
-          </div>
-        ))}
-        <div className="flex justify-center">
-          <PrimaryButton
-            title="Add Add-on"
-            type="button"
-            handleSubmit={() => append({ name: "", amount: "" })}
-          />
-        </div>
-      </div>
 
       {showInlineSubmit && (
         <div className="flex justify-center items-center">

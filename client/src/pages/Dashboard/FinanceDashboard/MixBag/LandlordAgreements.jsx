@@ -90,7 +90,9 @@ const LandlordAgreements = () => {
       const landlord = response?.landlord;
       if (landlord?._id) {
         navigate(
-          location.pathname.includes("mix-bag")
+          location.pathname.includes("legal-dashboard2")
+            ? `/app/dashboard/legal-dashboard2/agreements/landlord-agreements/${encodeURIComponent(landlord.name)}`
+            : location.pathname.includes("mix-bag")
             ? `/app/dashboard/finance-dashboard/mix-bag/landlord-agreements/${encodeURIComponent(landlord.name)}`
             : `/app/landlord-agreements/${encodeURIComponent(landlord.name)}`,
           {
@@ -182,7 +184,9 @@ const LandlordAgreements = () => {
           onClick={() => {
             if (params.data.isDeleted) return;
             navigate(
-              location.pathname.includes("mix-bag")
+              location.pathname.includes("legal-dashboard2")
+                ? `/app/dashboard/legal-dashboard2/agreements/landlord-agreements/${encodeURIComponent(params.data.name)}`
+                : location.pathname.includes("mix-bag")
                 ? `/app/dashboard/finance-dashboard/mix-bag/landlord-agreements/${encodeURIComponent(params.data.name)}`
                 : `/app/landlord-agreements/${encodeURIComponent(params.data.name)}`,
               {

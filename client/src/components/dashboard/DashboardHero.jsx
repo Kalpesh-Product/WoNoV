@@ -9,6 +9,7 @@ const DashboardHero = ({
   image,
   tabs = [],
   menuCards = [],
+  initialMenuCardTitle = null,
 }) => {
   const navigate = useNavigate();
 
@@ -61,7 +62,12 @@ const DashboardHero = ({
         {/* Small Menu button without the grid icon. Styled from here because the
             Sales dashboards use the same DashboardPopupMenu at its normal size. */}
         <div className="mb-1.5 [&>button>svg:first-child]:hidden [&>button>svg]:text-base [&>button]:gap-1.5 [&>button]:px-3 [&>button]:py-[5px] [&>button]:text-[12.5px] [&>button]:leading-snug">
-          <DashboardPopupMenu cards={menuCards} moduleLabel={name} />
+          <DashboardPopupMenu
+            cards={menuCards}
+            moduleLabel={name}
+            initialCardTitle={initialMenuCardTitle}
+            defaultOpen={Boolean(initialMenuCardTitle)}
+          />
         </div>
       </nav>
     </section>

@@ -59,7 +59,7 @@ import {
 } from "react-icons/md";
 import { HiOutlineDotsHorizontal } from "react-icons/hi";
 import { MdAttachFile, MdEdit, MdSave } from "react-icons/md";
-import { MdDeleteOutline } from "react-icons/md";
+import { RxCross2 } from "react-icons/rx";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
 
@@ -1758,11 +1758,14 @@ const AllocatedBudget = ({
                 label="Projected Amount"
                 fullWidth
                 size="small"
+                className={isSelectedBudgetApproved ? undefined : "md:col-span-2"}
                 disabled
               />
             )}
           />
 
+          {isSelectedBudgetApproved && (
+            <>
           <Controller
             name="actualAmount"
             control={editControl}
@@ -1791,10 +1794,13 @@ const AllocatedBudget = ({
             control={editControl}
             render={({ field }) => (
               <FormControl fullWidth size="small">
-                <Select {...field} displayEmpty>
-                  <MenuItem value="">Select GST (Optional)</MenuItem>
-                  {[18, 5, 40].map((rate) => <MenuItem key={rate} value={rate}>{rate}%</MenuItem>)}
-                </Select>
+                <TextField
+                  {...field}
+                  type="number"
+                  label="Select GST (%)"
+                  size="small"
+                  inputProps={{ min: 0, step: "0.01" }}
+                />
                 {editGstRate > 0 && (
                   <div className="mt-1 text-xs font-medium text-green-600">
                     GST: INR {inrFormat(editGstAmount)}
@@ -1812,18 +1818,29 @@ const AllocatedBudget = ({
             )}
           />
 
-          <div className="col-span-full space-y-3">
-            {editAddOnFields.map((item, index) => (
-              <div key={item.id} className="grid grid-cols-[1fr_1fr_auto] gap-3 items-center">
-                <Controller name={`addOns.${index}.name`} control={editControl} render={({ field }) => <TextField {...field} label={`Add-on ${index + 1}`} fullWidth size="small" />} />
-                <Controller name={`addOns.${index}.amount`} control={editControl} render={({ field }) => <TextField {...field} label="Amount" type="number" inputProps={{ min: 0, step: "0.01" }} fullWidth size="small" />} />
-                <IconButton type="button" aria-label="Remove add-on" onClick={() => removeEditAddOn(index)}><MdDeleteOutline /></IconButton>
-              </div>
-            ))}
-            <div className="flex justify-center">
-              <PrimaryButton title="Add Add-on" type="button" handleSubmit={() => appendEditAddOn({ name: "", amount: "" })} />
+          {editAddOnFields.length > 0 && (
+            <div className="col-span-full space-y-3">
+              {editAddOnFields.map((item, index) => (
+                <div key={item.id} className="grid grid-cols-[1fr_1fr_auto] gap-3 items-center">
+                  <Controller name={`addOns.${index}.name`} control={editControl} render={({ field }) => <TextField {...field} label={`Add-on ${index + 1}`} fullWidth size="small" />} />
+                  <Controller name={`addOns.${index}.amount`} control={editControl} render={({ field }) => <TextField {...field} label="Amount" type="number" inputProps={{ min: 0, step: "0.01" }} fullWidth size="small" />} />
+                  <IconButton type="button" aria-label="Remove add-on" onClick={() => removeEditAddOn(index)} sx={{ color: "#dc2626" }}><RxCross2 /></IconButton>
+                </div>
+              ))}
             </div>
+          )}
+
+          <div className={`${editAddOnFields.length ? "col-span-full -mt-2" : "md:col-start-2 -mt-3"} flex justify-end`}>
+            <button
+              type="button"
+              className="text-sm font-medium text-[#1E3D73] hover:text-[#142b52]"
+              onClick={() => appendEditAddOn({ name: "", amount: "" })}
+            >
+              + Add add-on
+            </button>
           </div>
+            </>
+          )}
 
           {isSelectedBudgetApproved && (
             <div className="col-span-full">

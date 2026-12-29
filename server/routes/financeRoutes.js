@@ -23,6 +23,23 @@ const {
   updateClientAgreementClientName,
   manageClientAgreementEntry,
 } = require("../controllers/financeControllers/clientAgreementControllers");
+const {
+  getGeneralAgreements,
+  createGeneralAgreement,
+  updateGeneralAgreement,
+  deleteGeneralAgreement,
+  manageGeneralAgreement,
+  addGeneralAgreementDocument,
+  updateGeneralAgreementDocument,
+  deleteGeneralAgreementDocument,
+} = require("../controllers/financeControllers/generalAgreementControllers");
+const {
+  getLegalDocuments,
+  createLegalDocument,
+  updateLegalDocument,
+  deleteLegalDocument,
+  downloadLegalDocument,
+} = require("../controllers/financeControllers/legalDocumentControllers");
 const upload = require("../config/multerConfig");
 
 router.get("/income-expense", getIncomeAndExpanse);
@@ -63,4 +80,17 @@ router.patch(
   updateClientAgreement
 );
 router.delete("/client-agreements/agreement", deleteClientAgreement);
+router.get("/general-agreements", getGeneralAgreements);
+router.post("/general-agreements", createGeneralAgreement);
+router.post("/general-agreements/document", upload.single("agreement"), addGeneralAgreementDocument);
+router.patch("/general-agreements/document", upload.single("agreement"), updateGeneralAgreementDocument);
+router.delete("/general-agreements/document", deleteGeneralAgreementDocument);
+router.get("/legal-documents", getLegalDocuments);
+router.post("/legal-documents", upload.single("document"), createLegalDocument);
+router.patch("/legal-documents/:id", upload.single("document"), updateLegalDocument);
+router.get("/legal-documents/:id/download", downloadLegalDocument);
+router.delete("/legal-documents/:id", deleteLegalDocument);
+router.patch("/general-agreements/:id/action", manageGeneralAgreement);
+router.patch("/general-agreements/:id", updateGeneralAgreement);
+router.delete("/general-agreements/:id", deleteGeneralAgreement);
 module.exports = router;

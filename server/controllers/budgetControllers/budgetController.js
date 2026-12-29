@@ -369,7 +369,8 @@ const requestBudget = async (req, res, next) => {
         : user,
       projectedAmount: projectedAmount || 0,
       actualAmount: Number(actualAmount) || 0,
-      ...( [5, 18, 40].includes(Number(gstRate))
+      ...(gstRate !== "" && gstRate !== null && gstRate !== undefined &&
+      Number.isFinite(Number(gstRate)) && Number(gstRate) >= 0
         ? { gstRate: Number(gstRate) }
         : {}),
       gstAmount: Number((((Number(actualAmount) || 0) * (Number(gstRate) || 0)) / 100).toFixed(2)),
@@ -696,8 +697,8 @@ const updateBudget = async (req, res, next) => {
         filteredFields.gstRate === "" || filteredFields.gstRate === null
           ? null
           : Number(filteredFields.gstRate);
-      if (rate !== null && ![5, 18, 40].includes(rate)) {
-        return res.status(400).json({ message: "GST rate must be 5%, 18%, or 40%" });
+      if (rate !== null && (!Number.isFinite(rate) || rate < 0)) {
+        return res.status(400).json({ message: "GST rate must be a valid non-negative number" });
       }
       filteredFields.gstRate = rate;
     }

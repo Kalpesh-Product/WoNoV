@@ -1,38 +1,51 @@
 import TabLayout from "../../../../components/Tabs/TabLayout";
 import { PERMISSIONS } from "../../../../constants/permissions";
 
-const FinanceBudgetLayout = () => {
+const FinanceBudgetLayout = ({ basePath = "/app/dashboard/finance-dashboard/finance" }) => {
+  const isLegalDashboard2 = basePath.includes("/legal-dashboard2/finance");
   // Map routes to tabs
   const tabs = [
     {
       label: "Budget",
       path: "budget",
-      permission: PERMISSIONS.FINANCE_BUDGET.value,
+      permission: isLegalDashboard2
+        ? PERMISSIONS.LEGAL_BUDGET.value
+        : PERMISSIONS.FINANCE_BUDGET.value,
     },
        {
       label: "Budget History",
       path: "budget-history",
-      permission: PERMISSIONS.FINANCE_BUDGET_HISTORY.value,
+      permission: isLegalDashboard2
+        ? PERMISSIONS.LEGAL_BUDGET_HISTORY.value
+        : PERMISSIONS.FINANCE_BUDGET_HISTORY.value,
     },
     {
       label: "Payment Schedule",
       path: "payment-schedule",
-      permission: PERMISSIONS.FINANCE_PAYMENT_SCHEDULE.value,
+      permission: isLegalDashboard2
+        ? PERMISSIONS.LEGAL_PAYMENT_SCHEDULE.value
+        : PERMISSIONS.FINANCE_PAYMENT_SCHEDULE.value,
     },
     {
       label: "Voucher",
       path: "voucher",
-      permission: PERMISSIONS.FINANCE_VOUCHER.value,
+      permission: isLegalDashboard2
+        ? PERMISSIONS.LEGAL_VOUCHER.value
+        : PERMISSIONS.FINANCE_VOUCHER.value,
     },
      {
       label: "Reject Voucher",
       path: "reject-voucher",
-      permission: PERMISSIONS.FINANCE_REJECT_VOUCHER.value,
+      permission: isLegalDashboard2
+        ? PERMISSIONS.LEGAL_REJECT_VOUCHER.value
+        : PERMISSIONS.FINANCE_REJECT_VOUCHER.value,
     },
      {
       label: "Voucher History",
       path: "voucher-history",
-      permission: PERMISSIONS.FINANCE_VOUCHER_HISTORY.value,
+      permission: isLegalDashboard2
+        ? PERMISSIONS.LEGAL_VOUCHER_HISTORY.value
+        : PERMISSIONS.FINANCE_VOUCHER_HISTORY.value,
     },
     // {
     //   label: "Dept. Wise Budget",
@@ -59,7 +72,7 @@ const FinanceBudgetLayout = () => {
   return (
     <TabLayout
       tabs={tabs}
-      basePath={"/app/dashboard/finance-dashboard/finance"}
+      basePath={basePath}
       defaultTabPath={"budget"}
       scrollable={true}
       // hideTabsOnPaths={[

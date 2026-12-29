@@ -40,7 +40,7 @@ const budgetSchema = new mongoose.Schema(
     actualAmount: {
       type: Number,
     },
-    gstRate: { type: Number, enum: [5, 18, 40], default: undefined },
+    gstRate: { type: Number, min: 0, default: undefined },
     gstAmount: { type: Number, default: 0 },
     invoiceAmount: { type: Number, default: 0 },
     addOns: {

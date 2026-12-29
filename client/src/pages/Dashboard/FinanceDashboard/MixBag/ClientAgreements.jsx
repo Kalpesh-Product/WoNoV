@@ -82,7 +82,9 @@ const ClientAgreements = () => {
       const client = response?.client;
       if (client?._id) {
         navigate(
-          location.pathname.includes("mix-bag")
+          location.pathname.includes("legal-dashboard2")
+            ? `/app/dashboard/legal-dashboard2/agreements/client-agreements/${encodeURIComponent(client.clientName)}`
+            : location.pathname.includes("mix-bag")
             ? `/app/dashboard/finance-dashboard/mix-bag/client-agreements/${encodeURIComponent(client.clientName)}`
             : `/app/client-agreements/${encodeURIComponent(client.clientName)}`,
           {
@@ -209,7 +211,9 @@ const ClientAgreements = () => {
           onClick={() => {
             if (params.data.isDeleted) return;
             navigate(
-              location.pathname.includes("mix-bag")
+              location.pathname.includes("legal-dashboard2")
+                ? `/app/dashboard/legal-dashboard2/agreements/client-agreements/${encodeURIComponent(params.data.name)}`
+                : location.pathname.includes("mix-bag")
                 ? `/app/dashboard/finance-dashboard/mix-bag/client-agreements/${encodeURIComponent(params.data.name)}`
                 : `/app/client-agreements/${encodeURIComponent(params.data.name)}`,
               {

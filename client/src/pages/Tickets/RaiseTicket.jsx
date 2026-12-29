@@ -97,6 +97,14 @@ const RaiseTicket = () => {
       queryFn: fetchDepartments,
     });
 
+  const hasPeopleAndCultureDepartment = fetchedDepartments.some((dept) =>
+    (dept?.department?.name || "")
+      .toLowerCase()
+      .replace(/&/g, "and")
+      .replace(/\s+/g, " ")
+      .trim() === "people and culture",
+  );
+
   const {
     handleSubmit,
     reset,
@@ -430,7 +438,16 @@ const RaiseTicket = () => {
                                   dept?.department?.name !== "Marketing" &&
                                   dept?.department?.name !== "Expansion" &&
                                   dept?.department?.name !== "Compliance" &&
-                                  dept?.department?.name !== "Legal",
+                                  dept?.department?.name !== "People and Culture",
+                                  //dept?.department?.name !== "Legal",
+                                  true,
+                              )
+                              .sort((a, b) =>
+                                (a?.department?.name || "").localeCompare(
+                                  b?.department?.name || "",
+                                  undefined,
+                                  { sensitivity: "base" },
+                                ),
                               )
                               .map((dept) => (
                                 <MenuItem
@@ -471,9 +488,12 @@ const RaiseTicket = () => {
                           <MenuItem value="Compliance" disabled>
                             Compliance
                           </MenuItem>
-                          <MenuItem value="Legal" disabled>
-                            Legal
+                          <MenuItem value="People and Culture" disabled>
+                              People & Culture
                           </MenuItem>
+                          {/* <MenuItem value="Legal" disabled>
+                            Legal
+                          </MenuItem> */}
                         </TextField>
                       </>
                     )}

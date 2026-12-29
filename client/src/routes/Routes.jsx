@@ -384,6 +384,9 @@ import LegalDashboard2 from "../pages/Dashboard/LegalDashboard/LegalDashboard2";
 import LegalFinance from "../pages/Dashboard/LegalDashboard/LegalFinance/LegalFinance";
 import LegalDataCard from "../pages/Dashboard/LegalDashboard/LegalData/LegalDataCard";
 import LegalGeneralAgreements from "../pages/Dashboard/LegalDashboard/LegalGeneralAgreements";
+import LegalGeneralAgreementData from "../pages/Dashboard/LegalDashboard/LegalGeneralAgreementData";
+import LegalDataLayout from "../pages/Dashboard/LegalDashboard/LegalDataLayout";
+import LegalDocuments from "../pages/Dashboard/LegalDashboard/LegalDocuments";
 import Templates from "../pages/Dashboard/HrDashboard/Data/Templates";
 import DeptWiseBudgetDetails from "../pages/Dashboard/FinanceDashboard/Finance/DeptWiseBudgetDetails";
 import LandlordPaymentLocation from "../pages/Dashboard/FinanceDashboard/Finance/LandlordPaymentLocation";
@@ -6043,6 +6046,112 @@ export const routes = createBrowserRouter([
                     ),
                   },
                   {
+                    path: "legal-dashboard2/agreements/landlord-agreements",
+                    element: <LandlordAgreements />,
+                  },
+                  {
+                    path: "legal-dashboard2/agreements/landlord-agreements/:name",
+                    element: <LandlordAgreementData />,
+                  },
+                  {
+                    path: "legal-dashboard2/agreements",
+                    element: <LegalDashboard2 initialMenuCardTitle="Agreements" />,
+                  },
+                  {
+                    path: "legal-dashboard2/agreements/client-agreements",
+                    element: <ClientAgreements />,
+                  },
+                  {
+                    path: "legal-dashboard2/agreements/client-agreements/:name",
+                    element: <ClientAgreementData />,
+                  },
+                  {
+                    path: "legal-dashboard2/agreements/general-agreements",
+                    element: <LegalGeneralAgreements />,
+                  },
+                  {
+                    path: "legal-dashboard2/agreements/general-agreements/:name",
+                    element: <LegalGeneralAgreementData />,
+                  },
+                  {
+                    path: "legal-dashboard2/agreements/general-agreements/*",
+                    element: <LegalGeneralAgreementData />,
+                  },
+                  {
+                    path: "legal-dashboard2/agreements/compliance-agreements",
+                    element: <ComplianceData />,
+                  },
+                  {
+                    path: "legal-dashboard2/finance",
+                    element: (
+                      <FinanceBudgetLayout basePath="/app/dashboard/legal-dashboard2/finance" />
+                    ),
+                    children: [
+                      { path: "budget", element: <BudgetPage /> },
+                      { path: "budget-history", element: <DepartmentBudgetHistory /> },
+                      { path: "payment-schedule", element: <PaymentScheduleCommon /> },
+                      { path: "voucher", element: <Reimbursement /> },
+                      { path: "reject-voucher", element: <DepartmentRejectedVoucher /> },
+                      { path: "voucher-history", element: <DepartmentVoucherHistory /> },
+                    ],
+                  },
+                  {
+                    path: "legal-dashboard2/mix-bag",
+                    element: <LegalDashboard2 initialMenuCardTitle="Mix Bag" />,
+                  },
+                  {
+                    path: "legal-dashboard2/approvals",
+                    element: <LegalDashboard2 initialMenuCardTitle="Approvals" />,
+                  },
+                  {
+                    path: "legal-dashboard2/documents",
+                    element: <LegalDocuments />,
+                  },
+                  {
+                    path: "legal-dashboard2/documents/add",
+                    element: <LegalDocuments />,
+                  },
+                  {
+                    path: "legal-dashboard2/documents/view",
+                    element: <LegalDocuments />,
+                  },
+                  {
+                    path: "legal-dashboard2/reports",
+                    element: <LegalDashboard2 initialMenuCardTitle="Reports" />,
+                  },
+                  {
+                    path: "legal-dashboard2/data",
+                    element: <LegalDashboard2 initialMenuCardTitle="Data" />,
+                  },
+                  {
+                    path: "legal-dashboard2/data/asset-list",
+                    element: <LegalDataLayout />,
+                  },
+                  {
+                    path: "legal-dashboard2/data/monthly-budget-report",
+                    element: <LegalDataLayout />,
+                  },
+                  {
+                    path: "legal-dashboard2/data/monthly-invoice-reports",
+                    element: <LegalDataLayout />,
+                  },
+                  {
+                    path: "legal-dashboard2/data/vendor",
+                    element: (
+                      <LegalDataLayout />
+                    ),
+                  },
+                  {
+                    path: "legal-dashboard2/data/vendor/vendor-onboard",
+                    element: (
+                      <LegalDataLayout />
+                    ),
+                  },
+                  {
+                    path: "legal-dashboard2/data/vendor/:id",
+                    element: <LegalDataLayout />,
+                  },
+                  {
                   path: "legal-dashboard",
                   element: <LegalLayout />,
                   children: [
@@ -6057,6 +6166,10 @@ export const routes = createBrowserRouter([
                     {
                       path: "agreements",
                       children: [
+                        {
+                          index: true,
+                          element: <LegalDashboard2 initialMenuCardTitle="Agreements" />,
+                        },
                         {
                           path: "landlord-agreements",
                           element: <LandlordAgreements />,

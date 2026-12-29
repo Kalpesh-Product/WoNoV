@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   LuCalendarClock,
   LuCalendarX,
@@ -79,6 +79,7 @@ const MODULES = [
     title: "Finance",
     icon: SiCashapp,
     permission: PERMISSIONS.LEGAL_FINANCE,
+    showAllItems: true,
     items: [
       {
         label: "Budget",
@@ -122,7 +123,21 @@ const MODULES = [
     title: "Documents",
     icon: LuFileText,
     permission: PERMISSIONS.LEGAL_MIX_BAG_DOCUMENTS,
-    items: [],
+    showAllItems: true,
+    items: [
+      {
+        label: "Add Document",
+        description: "Upload a linked file",
+        permission: PERMISSIONS.LEGAL_MIX_BAG_DOCUMENTS,
+        route: "/app/dashboard/legal-dashboard2/documents/add",
+      },
+      {
+        label: "View Document",
+        description: "Browse files and versions",
+        permission: PERMISSIONS.LEGAL_MIX_BAG_DOCUMENTS,
+        route: "/app/dashboard/legal-dashboard2/documents/view",
+      },
+    ],
   },
   {
     title: "Reports",
@@ -134,6 +149,7 @@ const MODULES = [
     title: "Data",
     icon: SiGoogleadsense,
     permission: PERMISSIONS.LEGAL_DATA,
+    showAllItems: true,
     items: [
       {
         label: "Asset List",
@@ -271,13 +287,15 @@ const scrollToSection = (id) => {
 const formatDaysLeft = (days) =>
   days === 0 ? "Today" : days === 1 ? "1 day" : `${days} days`;
 
-const LegalDashboard2 = () => {
+const LegalDashboard2 = ({ initialMenuCardTitle = null }) => {
+  const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const axios = useAxiosPrivate();
   const department = usePageDepartment();
   const { hasPermission } = useUserPermissions();
   const { setIsSidebarOpen } = useSidebar();
+  const activeMenuCardTitle = initialMenuCardTitle || location.state?.openMenuCardTitle || null;
 
   const currentFiscalYear = getFiscalYear(dayjs());
   const [expenseYear, setExpenseYear] = useState(currentFiscalYear);
@@ -721,8 +739,8 @@ const LegalDashboard2 = () => {
       // directly to their page.
       openRoute: module.items.length ? undefined : module.permission.route,
       items: module.items
-        .filter((item) => hasPermission(item.permission.value))
-        .map((item) => ({ label: item.label, route: item.permission.route })),
+        .filter((item) => module.showAllItems || hasPermission(item.permission.value))
+        .map((item) => ({ label: item.label, route: item.route || item.permission.route })),
     };
   }).filter(Boolean);
 
@@ -827,6 +845,7 @@ const LegalDashboard2 = () => {
         image={legalBanner}
         tabs={HERO_TABS}
         menuCards={menuCards}
+        initialMenuCardTitle={activeMenuCardTitle}
       />
 
       <KpiGrid columns={3}>

@@ -88,8 +88,10 @@ const LegalExpenseView = ({ budget, onClose }) => {
       headerIcon={MdOutlineRemoveRedEye}
       viewSectionTitle="Legal Expense Details"
       viewWidthClass="w-[min(95vw,768px)]"
+      viewHeightClass="h-auto"
+      viewContentClassName="ticket-view-modal-content !px-4 !pt-3 !pb-4"
     >
-      <div className="space-y-3 break-words">
+      <div className="space-y-4 break-words">
         {details.map(([title, detail]) => (
           <DetalisFormatted
             key={title}
