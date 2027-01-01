@@ -186,6 +186,8 @@ import ExternalCompanyMeetings from "../pages/Dashboard/SalesDashboard/ExternalC
 import EarningsLayout from "../pages/Dashboard/SalesDashboard/EarningsLayout";
 import FinanceDashboard from "../pages/Dashboard/FinanceDashboard/FinanceDashboard";
 import FinanceDashboard1 from "../pages/Dashboard/FinanceDashboard/financeDashboard1";
+import FinanceDashboard1Mustaro from "../pages/Dashboard/FinanceDashboard/FinanceDashboard1Mustaro";
+import FinanceDashboard1Dempo from "../pages/Dashboard/FinanceDashboard/FinanceDashboard1Dempo";
 
 import InvestorDashboard from "../pages/Dashboard/InvestorDashboard/InvestorDashboard";
 import AdminstartionLayout from "../pages/Dashboard/AdminDashboard/AdminstartionLayout";
@@ -745,6 +747,18 @@ export const routes = createBrowserRouter([
                     path: "finance-dashboard1",
                     element: <FinanceLayout />,
                     children: [
+                      {
+                        path: "mustaro",
+                        element: <FinanceDashboard1Mustaro />,
+                      },
+                      {
+                        path: "dempo",
+                        element: <FinanceDashboard1Dempo />,
+                      },
+                      {
+                        path: ":entity?",
+                        element: <Outlet />,
+                        children: [
 {
                     path: "biznest-3-years-snapshot",
                     element: <FinanceDashboard1 />,
@@ -767,7 +781,7 @@ export const routes = createBrowserRouter([
                   },
 
                       {
-                        path: "",
+                        index: true,
                         element: <FinanceDashboard1 />,
                       },
                       {
@@ -1270,6 +1284,8 @@ export const routes = createBrowserRouter([
                           //   path: "landlord-payments-unit",
                           //   element: <LandlordPaymentLocation />,
                           // },
+                        ],
+                      },
                         ],
                       },
                     ],

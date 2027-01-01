@@ -3,6 +3,12 @@ import dayjs from "dayjs";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
+  FiBarChart2,
+  FiBookOpen,
+  FiLayers,
+  FiTarget,
+} from "react-icons/fi";
+import {
   LuCalendarClock,
   LuCalendarX,
   LuChartNoAxesColumn,
@@ -44,10 +50,10 @@ import LegalExpenseView from "./LegalExpenseView";
 import { getInvoiceFiles } from "./legalInvoiceFiles";
 
 const HERO_TABS = [
-  { label: "Annual KPA" },
-  { label: "KRA" },
-  { label: "Handbook" },
-  { label: "Performance Summary" },
+  { label: "Annual KPA", icon: FiBarChart2 },
+  { label: "KRA", icon: FiTarget },
+  { label: "Handbook", icon: FiBookOpen },
+  { label: "Performance Summary", icon: FiLayers },
 ];
 
 // The module cards of the old Legal dashboard now sit inside the banner's Menu.

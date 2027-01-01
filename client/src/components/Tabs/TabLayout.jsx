@@ -43,20 +43,12 @@ const TabLayout = ({
   const financeEntity = entityMatch?.[1] || null;
 
   const withFinanceEntity = (path) => {
-    if (
-      !financeEntity ||
-      typeof path !== "string" ||
-      !/^\/app\/dashboard\/finance-dashboard(?=\/|$)/.test(path) ||
-      /^\/app\/dashboard\/finance-dashboard\/(mustaro|dempo|stc|dtc)(?=\/|$)/.test(
-        path,
-      )
-    ) {
-      return path;
-    }
-    return path.replace(
-      /^\/app\/dashboard\/finance-dashboard(?=\/|$)/,
-      `/app/dashboard/finance-dashboard/${financeEntity}`,
-    );
+    if (!financeEntity || typeof path !== "string") return path;
+    const match = path.match(/^(\/app\/dashboard\/finance-dashboard1?)(\/.*|$)/);
+    if (!match) return path;
+    const [, base, rest = ""] = match;
+    if (/^\/(mustaro|dempo|stc|dtc)(?=\/|$)/.test(rest)) return path;
+    return `${base}/${financeEntity}${rest}`;
   };
 
   const normalizedBasePath = withFinanceEntity(

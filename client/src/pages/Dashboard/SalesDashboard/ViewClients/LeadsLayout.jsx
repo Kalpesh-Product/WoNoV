@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import BarGraph from "../../../../components/graphs/BarGraph";
 import { Accordion, AccordionSummary, AccordionDetails } from "@mui/material";
 import { IoIosArrowDown } from "react-icons/io";
-import { MdNavigateBefore, MdNavigateNext } from "react-icons/md";
 import AgTable from "../../../../components/AgTable";
 import WidgetSection from "../../../../components/WidgetSection";
 import dayjs from "dayjs";
-import SecondaryButton from "../../../../components/SecondaryButton";
+import DashboardBarChart from "../../../../components/dashboard/DashboardBarChart";
+import DashboardSection from "../../../../components/dashboard/DashboardSection";
+import PeriodPager from "../../../../components/dashboard/PeriodPager";
 
 const PROJECTED_UNIQUE_CLIENT_SERIES = [
   "Projected Virtual Office",
@@ -160,6 +161,7 @@ const LeadsLayout = ({
   hideWorkationInAllInvestorVerticals = false,
   includeFlexibleDeskSeries = false,
   rankStacksByValue = false,
+  sharedDashboardBarChart = false,
 }) => {
   const singleSeriesOnly =
     virtualOfficeOnly || Boolean(focusedClientSeries);
@@ -202,14 +204,12 @@ const LeadsLayout = ({
       return acc;
     }, new Set());
 
-    const sortedYears = Array.from(years).sort((a, b) => a - b);
+    const currentDate = dayjs();
+    years.add(
+      currentDate.month() >= 3 ? currentDate.year() : currentDate.year() - 1,
+    );
 
-    if (!sortedYears.length) {
-      const currentDate = dayjs();
-      sortedYears.push(currentDate.month() >= 3 ? currentDate.year() : currentDate.year() - 1);
-    }
-
-    return sortedYears;
+    return Array.from(years).sort((a, b) => a - b);
   }, [allClients]);
 
   const [selectedFinancialYear, setSelectedFinancialYear] = useState(() => {
@@ -361,6 +361,67 @@ const LeadsLayout = ({
           financialYear: currentFinancialYear,
         })
       : titleAmount || `CLIENTS : ${selectedFinancialYearClientsCount}`;
+  const sectionProps = sharedDashboardBarChart
+    ? {
+        title,
+        chips: [
+          {
+            label: "Average Monthly Unique Client",
+            value: String(resolvedTitleAmount).split(":").at(-1)?.trim() || "0",
+          },
+        ],
+      }
+    : {
+        layout: 1,
+        border: true,
+        borderColor: investorBlueStyle ? "#1E3D73" : "#e5ebf3",
+        bodyBorderColor: investorBlueStyle ? "#9FB2CF" : "#e5ebf3",
+        padding: true,
+        title,
+        TitleAmount:
+          investorBlueStyle || titleAmountChip ? "" : resolvedTitleAmount,
+        headerRightContent: investorBlueStyle ? (
+          <span
+            className={
+              investorTitleAmountChip
+                ? "rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]"
+                : "text-widgetTitle font-pmedium uppercase text-[#1E3D73]"
+            }
+          >
+            {resolvedTitleAmount}
+          </span>
+        ) : (
+          <span className="inline-flex items-center rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
+            {resolvedTitleAmount}
+          </span>
+        ),
+        ...(!investorBlueStyle && {
+          headerStyle: {
+            boxSizing: "border-box",
+            width: "calc(100% + 24px)",
+            minHeight: "66px",
+            marginLeft: "-12px",
+            marginRight: "-12px",
+            padding: "0 24px",
+            border: 0,
+            borderBottom: "1px solid #e5ebf3",
+            borderRadius: 0,
+            background: "#fff",
+          },
+          bodyStyle: { border: 0, borderTop: 0, borderRadius: 0 },
+          containerStyle: {
+            boxSizing: "border-box",
+            padding: "12px",
+            border: "1px solid #e5e7eb",
+            borderRadius: "16px",
+            background: "#fff",
+            boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
+          },
+        }),
+      };
+  const SectionWrapper = sharedDashboardBarChart
+    ? DashboardSection
+    : WidgetSection;
 
   // ✅ Transform Data for ApexCharts
   useEffect(() => {
@@ -764,6 +825,7 @@ const LeadsLayout = ({
               colors: [
                 virtualOfficeDataLabelsAbove ? "#1E3D73" : "#ffffff",
               ],
+              fontSize: "10px",
               fontWeight: 600,
             },
           }
@@ -937,57 +999,7 @@ const LeadsLayout = ({
 
   return (
     <div className={`flex flex-col gap-4 ${noOuterPadding ? "" : "p-4"}`}>
-      <WidgetSection
-        layout={1}
-        border
-        borderColor={investorBlueStyle ? "#1E3D73" : "#e5ebf3"}
-        bodyBorderColor={investorBlueStyle ? "#9FB2CF" : "#e5ebf3"}
-        padding
-        title={title}
-        TitleAmount={
-          investorBlueStyle || titleAmountChip ? "" : resolvedTitleAmount
-        }
-        headerRightContent={
-          investorBlueStyle ? (
-            <span
-              className={
-                investorTitleAmountChip
-                  ? "rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]"
-                  : "text-widgetTitle font-pmedium uppercase text-[#1E3D73]"
-              }
-            >
-              {resolvedTitleAmount}
-            </span>
-          ) : (
-            <span className="inline-flex items-center rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
-              {resolvedTitleAmount}
-            </span>
-          )
-        }
-        {...(!investorBlueStyle && {
-          headerStyle: {
-            boxSizing: "border-box",
-            width: "calc(100% + 24px)",
-            minHeight: "66px",
-            marginLeft: "-12px",
-            marginRight: "-12px",
-            padding: "0 24px",
-            border: 0,
-            borderBottom: "1px solid #e5ebf3",
-            borderRadius: 0,
-            background: "#fff",
-          },
-          bodyStyle: { border: 0, borderTop: 0, borderRadius: 0 },
-          containerStyle: {
-            boxSizing: "border-box",
-            padding: "12px",
-            border: "1px solid #e5e7eb",
-            borderRadius: "16px",
-            background: "#fff",
-            boxShadow: "0 3px 10px rgba(30, 61, 115, 0.09)",
-          },
-        })}
-      >
+      <SectionWrapper {...sectionProps}>
         <div className="p-1"></div>
 
         {investorBlueStyle ? (
@@ -1055,45 +1067,58 @@ const LeadsLayout = ({
               ))}
             </div>
           ) : null}
-          <BarGraph
-            data={
-              investorBlueStyle
-                ? investorRankedSeries
-                : rankStacksByValue
-                  ? valueRankedSeries
-                  : uniqueClientsData
-            }
-            title=""
-            options={barChartOptions}
-            height={investorBlueStyle ? 350 : 400}
-          />
+          {sharedDashboardBarChart ? (
+            <DashboardBarChart
+              categories={financialYearMonths}
+              series={investorRankedSeries}
+              height={300}
+              chartId="finance1-active-unique-clients"
+              stacked
+              showTotals
+              formatTotal={(_value, options) =>
+                (investorRankedMonthEntries[options?.dataPointIndex] || [])
+                  .reduce((total, entry) => total + (Number(entry.value) || 0), 0)
+              }
+              totalLabelOffsetY={-2}
+              showDataLabels
+              formatDataLabel={(value) => Math.round(Number(value) || 0)}
+              dataLabelPosition="center"
+              dataLabelOffsetY={0}
+              dataLabelColor="#ffffff"
+              dataLabelFontSize="10px"
+              totalLabelFontSize="10px"
+              columnWidth="40%"
+              barBorderRadius={0}
+              roundStackCorners
+              yTitle="Number of Clients"
+              formatAxis={(value) => Math.round(value).toLocaleString("en-IN")}
+              customTooltip={barChartOptions.tooltip.custom}
+              showLegend={false}
+              legendToggleAnimation
+              chartFrameClassName="investor-unique-clients-chart"
+            />
+          ) : (
+            <BarGraph
+              data={
+                investorBlueStyle
+                  ? investorRankedSeries
+                  : rankStacksByValue
+                    ? valueRankedSeries
+                    : uniqueClientsData
+              }
+              title=""
+              options={barChartOptions}
+              height={investorBlueStyle ? 300 : 400}
+            />
+          )}
         </div>
         {!hideFinancialYearControls && (
-          <div
-            className={`flex justify-center items-center ${
-              rankStacksByValue ? "-mt-8 pb-0 pt-0" : "pb-2 pt-4"
-            }`}
-          >
-            <div
-              className={`flex items-center gap-[2px] ${
-                rankStacksByValue ? "mt-0" : "mt-4"
-              }`}
-            >
-              <SecondaryButton
-                title={<MdNavigateBefore />}
-                handleSubmit={handlePrevYear}
-                externalStyles="min-w-20 px-6 py-2 bg-[#d1d5db] text-black font-semibold rounded-lg"
-              />
-              <div className="min-w-[96px] px-0 text-center text-primary text-content font-semibold">
-                {financialYearLabel}
-              </div>
-              <SecondaryButton
-                title={<MdNavigateNext />}
-                handleSubmit={handleNextYear}
-                externalStyles="min-w-20 px-6 py-2 bg-[#9ca3af] text-black font-semibold rounded-lg"
-              />
-            </div>
-          </div>
+          <PeriodPager
+            label={financialYearLabel}
+            unit="financial year"
+            onPrevious={handlePrevYear}
+            onNext={handleNextYear}
+          />
         )}
 
         {children ? (
@@ -1105,7 +1130,7 @@ const LeadsLayout = ({
             {children}
           </div>
         ) : null}
-      </WidgetSection>
+      </SectionWrapper>
 
       {/* Accordion for Monthly Client Breakdown */}
       {hideAccordion ? (

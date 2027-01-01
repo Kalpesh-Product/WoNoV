@@ -1,7 +1,6 @@
-import { startTransition, useMemo } from "react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import { Link, useNavigate } from "react-router-dom";
 import { FaChair, FaChartLine, FaFilter } from "react-icons/fa";
 import {
   MdCalculate,
@@ -16,7 +15,9 @@ import {
   LuChartNoAxesCombined as ChartNoAxesCombined,
   LuChartPie as ChartPie,
 } from "react-icons/lu";
-import DashboardPopupMenu from "../../../components/DashboardPopupMenu";
+import DashboardHero from "../../../components/dashboard/DashboardHero";
+import KpiCard from "../../../components/dashboard/KpiCard";
+import KpiGrid from "../../../components/dashboard/KpiGrid";
 import FyBarGraphPercentage from "../../../components/graphs/FyBarGraphPercentage";
 import salesDashboardBanner from "../../../assets/sales-dashboard-banner.png";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
@@ -412,7 +413,6 @@ const SalesBarsIcon = () => (
 );
 
 const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
-  const navigate = useNavigate();
   const axios = useAxiosPrivate();
   const { hasPermission } = useUserPermissions();
   const currentMonth = dayjs().startOf("month");
@@ -732,7 +732,7 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
       tone: "bg-[#eafbf3] text-[#12a573]",
       valueTone: "text-[#13a573]",
       value: deskSummary.occupied,
-      subtitle: `Co-Working · of ${inrFormat(deskSummary.total)}`,
+      subtitle: `Co-Working Â· of ${inrFormat(deskSummary.total)}`,
       hidePeriod: true,
       isLoading: isUnitsLoading || isOccupancyLoading,
     },
@@ -758,7 +758,7 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
       tone: "bg-[#ecf9ff] text-[#13a9e8]",
       valueTone: "text-[#1E3D73]",
       value: leadsSummary.total,
-      subtitle: `${leadsSummary.converted} converted · ${leadsSummary.percentage}%`,
+      subtitle: `${leadsSummary.converted} converted Â· ${leadsSummary.percentage}%`,
       badge: "NEW",
       hidePeriod: true,
       isLoading: isLeadsLoading,
@@ -797,142 +797,81 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
   );
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 p-3 pt-3">
-      <div className="overflow-hidden rounded-r-lg">
-        <div className="relative h-56 w-full bg-[#02172d] md:h-[17rem] xl:h-[19rem]">
-          <img
-            src={salesDashboardBanner}
-            alt="Sales dashboard banner"
-            className="h-full w-full object-contain object-right"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-[52%]"
-            style={{
-              background:
-                "linear-gradient(to right, #fff 0%, #fff 76%, rgba(255,255,255,0.94) 82%, rgba(255,255,255,0.62) 89%, rgba(255,255,255,0.22) 95%, transparent 100%)",
-            }}
-          />
-          <div className="absolute inset-y-0 left-0 flex w-[58%] flex-col px-1 py-4 sm:py-6">
-            <p className="font-pregular text-xs uppercase tracking-[0.02em] text-[#1E3D73] sm:text-base lg:text-[15px] min-[1700px]:text-base min-[1900px]:text-lg">
-              Sales Dashboard
-            </p>
-            <h1 className="mt-6 max-w-full whitespace-nowrap font-serif text-3xl font-semibold leading-[0.9] text-[#1E3D73] drop-shadow-sm sm:mt-10 sm:text-5xl lg:origin-left lg:scale-x-90 lg:text-[38px] xl:text-[42px] min-[1700px]:text-[46px] min-[1900px]:scale-x-100 min-[1900px]:text-[50px]">
-              <span className="inline-block whitespace-nowrap">
-                SALES <span className="text-[#E64B4B]">DASHBOARD</span>
-              </span>
-            </h1>
-            <p className="mt-5 max-w-full font-pmedium text-xl leading-[0.94] text-[#1E3D73] sm:mt-8 sm:text-3xl md:whitespace-nowrap lg:text-[35px] min-[1700px]:text-[39px] min-[1900px]:text-[46px]">
-              Sales, Performance &amp; Insights
-            </p>
-          </div>
-          <nav
-            aria-label="Sales dashboard navigation"
-            className="absolute bottom-0 left-0 z-10 flex w-fit max-w-[61%] items-end gap-6 overflow-x-auto px-1 sm:gap-8 lg:w-[44%] lg:max-w-none lg:justify-between lg:gap-2 min-[1700px]:w-fit min-[1700px]:max-w-[61%] min-[1700px]:gap-10"
-          >
-            {dashboardLinks.map((item) => (
-              <button
-                key={item}
-                type="button"
-                className="group relative inline-flex shrink-0 items-center pb-0 pt-6 font-pmedium text-xs text-[#1E3D73] focus-visible:outline-none sm:text-sm min-[1700px]:text-base"
-              >
-                {item}
-                <span className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-[#E64B4B] transition-transform duration-200 group-hover:scale-x-100 group-focus-visible:scale-x-100" />
-              </button>
-            ))}
-            <DashboardPopupMenu cards={menuCards} moduleLabel="Sales" />
-          </nav>
-        </div>
-      </div>
+    <div className="flex min-w-0 flex-col gap-4 p-3 pt-4">
+      <DashboardHero
+        name="Sales"
+        subtitle="Sales, Performance & Revenue Growth Insights"
+        image={salesDashboardBanner}
+        tabs={dashboardLinks.map((label) => ({ label }))}
+        menuCards={menuCards}
+      />
       {visibleCards.length > 0 && (
-        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiGrid columns={4}>
           {visibleCards.map((card) => {
             const Icon = card.icon;
+            const isCardLoading =
+              card.isLoading ||
+              (card.isLoading === undefined && isLoading);
+            const iconTone = card.tone.includes("#f04a4a") || card.tone.includes("fff0f0")
+              ? "red"
+              : card.tone.includes("12a573") || card.tone.includes("13a573")
+                ? "green"
+                : card.tone.includes("d98a00")
+                  ? "amber"
+                  : "blue";
+            const valueTone = card.valueTone?.includes("f04a4a")
+              ? "red"
+              : card.valueTone?.includes("d98a00")
+                ? "amber"
+                : card.valueTone?.includes("12a573") || card.valueTone?.includes("13a573")
+                  ? "green"
+                  : "navy";
+            const badge = card.percentage !== undefined ? (
+              <span className="ml-auto flex shrink-0 items-center gap-0.5 rounded-full bg-[#e8f8ed] px-1.5 py-0.5 text-[10px] font-semibold text-[#169b4d]">
+                <MdTrendingUp size={12} aria-hidden="true" />
+                {card.percentage}%
+              </span>
+            ) : card.badge ? (
+              <span className="ml-auto shrink-0 rounded-full border border-[#9bc4ff] bg-[#eaf3ff] px-1.5 py-0.5 text-[9px] font-semibold text-[#2878e8]">
+                {card.badge}
+              </span>
+            ) : null;
+            const subLabel = [
+              card.subtitle,
+              !card.hidePeriod ? card.period || fiscalYear : null,
+            ]
+              .filter(Boolean)
+              .join(" | ");
+            const value = card.perSqFt ? (
+              <span className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap text-[11px] leading-tight">
+                <span className="text-[#12a573]">
+                  Revenue - {"\u20B9 "}{inrFormat(card.perSqFt.revenue)}
+                </span>
+                <span className="h-4 w-px shrink-0 bg-[#d7dce8]" aria-hidden="true" />
+                <span className="text-[#f04a4a]">
+                  Expense - {"\u20B9 "}{inrFormat(card.perSqFt.expense)}
+                </span>
+              </span>
+            ) : (
+              card.valueDisplay || inrFormat(card.value ?? summary[card.key])
+            );
+
             return (
-              <Link
+              <KpiCard
                 key={card.key}
                 to={card.route}
-                onClick={(event) => {
-                  if (
-                    event.defaultPrevented ||
-                    event.button !== 0 ||
-                    event.metaKey ||
-                    event.altKey ||
-                    event.ctrlKey ||
-                    event.shiftKey
-                  ) {
-                    return;
-                  }
-                  event.preventDefault();
-                  startTransition(() => {
-                    navigate(card.route);
-                  });
-                }}
-                className="relative flex min-h-[92px] min-w-0 items-center gap-4 rounded-lg border border-[#e8ecf4] bg-white px-5 py-4 text-left shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3D73]"
-              >
-                <span
-                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${card.tone}`}
-                >
-                  <Icon size={34} aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-start gap-2">
-                    <span className="mb-1 block whitespace-nowrap text-sm font-pregular leading-tight text-[#1E3D73]">
-                      {card.title}
-                    </span>
-                    {card.percentage !== undefined && (
-                      <span className="ml-auto flex shrink-0 items-center gap-0.5 rounded-full bg-[#e8f8ed] px-1.5 py-0.5 text-[10px] font-semibold text-[#169b4d]">
-                        <MdTrendingUp size={12} aria-hidden="true" />
-                        {card.percentage}%
-                      </span>
-                    )}
-                    {card.badge && (
-                      <span className="ml-auto shrink-0 rounded-full border border-[#9bc4ff] bg-[#eaf3ff] px-1.5 py-0.5 text-[9px] font-semibold text-[#2878e8]">
-                        {card.badge}
-                      </span>
-                    )}
-                  </span>
-                  {card.subtitle && (
-                    <span className="mb-1 block whitespace-nowrap text-[11px] font-pmedium text-[#58709A]">
-                      {card.subtitle}
-                    </span>
-                  )}
-                  {!card.hidePeriod && (
-                    <span className="mb-2 block text-xs font-semibold text-[#58709A]">
-                      {card.period || fiscalYear}
-                    </span>
-                  )}
-                  {card.perSqFt ? (
-                    <span className="mt-1 grid min-w-0 grid-cols-2 items-start text-sm font-pmedium">
-                      {card.isLoading ? (
-                        "—"
-                      ) : (
-                        <>
-                          <span className="min-w-0 pr-2 text-[#12a573]">
-                            <span className="block whitespace-nowrap text-xs">Revenue -</span>
-                            <span className="block break-words">₹ {inrFormat(card.perSqFt.revenue)}</span>
-                          </span>
-                          <span className="min-w-0 border-l border-[#d7dce8] pl-2 text-[#f04a4a]">
-                            <span className="block whitespace-nowrap text-xs">Expense -</span>
-                            <span className="block break-words">₹ {inrFormat(card.perSqFt.expense)}</span>
-                          </span>
-                        </>
-                      )}
-                    </span>
-                  ) : (
-                    <span className={`mt-1 block text-lg font-pmedium ${card.valueTone}`}>
-                      {card.isLoading ||
-                      (card.isLoading === undefined && isLoading)
-                        ? "—"
-                        : card.valueDisplay ||
-                          inrFormat(card.value ?? summary[card.key])}
-                    </span>
-                  )}
-                </span>
-              </Link>
+                label={card.title}
+                subLabel={subLabel || null}
+                value={isCardLoading ? "\u2014" : value}
+                icon={Icon}
+                iconTone={iconTone}
+                valueTone={valueTone}
+                loading={isCardLoading}
+                badge={badge}
+              />
             );
           })}
-        </div>
+        </KpiGrid>
       )}
       {canViewMonthlyIncomeBreakdown && !cardView && (
         isUniqueClientsLoading ? (

@@ -5,17 +5,13 @@ import ThreeDotMenu from "../../../components/ThreeDotMenu";
 import MuiModal from "../../../components/MuiModal";
 import InvestorDashboard from "../InvestorDashboard/InvestorDashboard";
 import FyBarGraphPercentage from "../../../components/graphs/FyBarGraphPercentage";
-import NormalBarGraph from "../../../components/graphs/NormalBarGraph";
 import LeadsLayout from "../SalesDashboard/ViewClients/LeadsLayout";
 import { useCurrency } from "../../../context/CurrencyContext";
 import { TextField } from "@mui/material";
 import FinanceLoadingSkeleton from "./FinanceLoadingSkeleton";
-import { Menu } from "@mui/material";
 import FinanceDashboard1Summary from "./FinanceDashboard1Summary";
-import { MdCalendarMonth, MdKeyboardArrowDown } from "react-icons/md";
+import { MdCalendarMonth } from "react-icons/md";
 import {
-  FiChevronRight,
-  FiGrid,
   FiFileText,
   FiUploadCloud,
   FiUsers,
@@ -23,10 +19,10 @@ import {
   FiDatabase,
   FiSettings,
   FiCreditCard,
-  FiX,
 } from "react-icons/fi";
 import { FaChartSimple } from "react-icons/fa6";
 import financeBanner from "../../../assets/finance-dashboard-banner-new.png";
+import DashboardHero from "../../../components/dashboard/DashboardHero";
 import {
   MdFormatListBulleted,
   MdOutlineMiscellaneousServices,
@@ -34,6 +30,8 @@ import {
 } from "react-icons/md";
 import { SiCashapp, SiGoogleadsense } from "react-icons/si";
 import WidgetSection from "../../../components/WidgetSection";
+import DashboardSection from "../../../components/dashboard/DashboardSection";
+import DashboardBarChart from "../../../components/dashboard/DashboardBarChart";
 import FinanceCard from "../../../components/FinanceCard";
 import PieChartMui from "../../../components/graphs/PieChartMui";
 import DonutChart from "../../../components/graphs/DonutChart";
@@ -61,7 +59,7 @@ import useAuth from "../../../hooks/useAuth";
 import usePageDepartment from "../../../hooks/usePageDepartment";
 import StatusChip from "../../../components/StatusChip";
 import DetalisFormatted from "../../../components/DetalisFormatted";
-import { filterBillingRows, getFinanceEntity } from "../../../utils/billingBuildingFilter.js";
+import { filterBillingRows, filterFinanceRevenue, getFinanceEntity } from "../../../utils/billingBuildingFilter.js";
 
 export function useFinanceNavigate() {
   const navigate = useRouterNavigate();
@@ -75,14 +73,12 @@ export function useFinanceNavigate() {
 
       const ensureEntity = (value) => {
         if (!entity || typeof value !== "string") return value;
-        // Only inject entity for the new finance-dashboard route structure.
-        const match = value.match(/^(\/app\/dashboard\/finance-dashboard)(\/.*|$)/);
+        // Inject entity for both finance-dashboard and finance-dashboard1 routes.
+        const match = value.match(/^(\/app\/dashboard\/finance-dashboard1?)(\/.*|$)/);
         if (!match) return value;
         const base = match[1];
         const rest = match[2] || "";
         if (/^\/(mustaro|dempo|stc|dtc)(?=\/|$)/.test(rest)) return value;
-        // Don't inject into finance-dashboard1 (not restructured).
-        if (base.endsWith("finance-dashboard1")) return value;
         return `${base}/${entity}${rest}`;
       };
 
@@ -109,159 +105,6 @@ export function useFinanceNavigate() {
     [navigate, pathname],
   );
 }
-
-const FinanceDashboardMenu = ({ cards, sections, itemMeta }) => {
-  const navigate = useFinanceNavigate();
-  const [anchor, setAnchor] = useState(null);
-  const [activeCardTitle, setActiveCardTitle] = useState(null);
-  const activeCard =
-    cards.find((card) => card.title === activeCardTitle) || cards[0];
-
-  const navigateFromMenu = useCallback(
-    (route) => {
-      setAnchor(null);
-      startTransition(() => {
-        navigate(route);
-      });
-    },
-    [navigate],
-  );
-
-  return (
-    <>
-      <Menu
-        anchorEl={anchor}
-        open={Boolean(anchor)}
-        onClose={() => setAnchor(null)}
-        keepMounted
-        transitionDuration={{ enter: 100, exit: 120 }}
-        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-        transformOrigin={{ vertical: "top", horizontal: "left" }}
-        slotProps={{
-          paper: {
-            sx: {
-              width: { xs: "calc(100vw - 24px)", sm: 680 },
-              maxWidth: "calc(100vw - 24px)",
-              borderRadius: 2,
-              border: "1px solid #e0e8f5",
-              mt: 1,
-            },
-          },
-        }}
-      >
-        <div className="relative grid grid-cols-1 sm:grid-cols-[220px_minmax(0,1fr)]">
-          <button
-            type="button"
-            aria-label="Close menu"
-            onClick={() => setAnchor(null)}
-            className="absolute -right-2 -top-2 z-10 flex h-7 w-9 items-center justify-center rounded-tr-[7px] bg-transparent text-[#1E3D73] transition hover:bg-[#ff0000b3] hover:text-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#1E3D73]/70"
-          >
-            <FiX size={14} strokeWidth={1.8} />
-          </button>
-          <div className="border-b border-[#e2eaf5] bg-[#f8fbff] p-2 sm:border-b-0 sm:border-r">
-            {cards.map((card) => (
-              <button
-                key={card.title}
-                type="button"
-                onClick={() => setActiveCardTitle(card.title)}
-                className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-pmedium text-sm text-[#1E3D73] transition ${activeCard?.title === card.title ? "bg-[#e7f1ff]" : "hover:bg-[#eef5ff]"}`}
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e8f1ff] text-lg">
-                  {card.icon}
-                </span>
-                <span className="min-w-0 flex-1 truncate">{card.title}</span>
-                <FiChevronRight className="shrink-0" size={17} />
-              </button>
-            ))}
-          </div>
-          <div className="min-h-[260px] p-4 sm:p-5">
-            {activeCard && (
-              <>
-                {activeCard.title === "Mix-Bag" ? (
-                  <button
-                    type="button"
-                    onClick={() => navigateFromMenu(activeCard.route)}
-                    className="mb-3 block w-full rounded-xl text-left transition hover:ring-1 hover:ring-[#d8e5f7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b8d2f5]"
-                    aria-label="Open Finance Mix Bag"
-                  >
-                    <div className="flex items-center gap-3 rounded-xl bg-[#f4f8ff] p-3">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e3efff] text-xl text-[#1E3D73]">
-                        {activeCard.icon}
-                      </span>
-                      <div>
-                        <p className="font-psemibold text-base text-[#1E3D73]">
-                          {activeCard.title}
-                        </p>
-                        <p className="text-xs text-[#7084a4]">
-                          Open mix-bag modules
-                        </p>
-                      </div>
-                    </div>
-                  </button>
-                ) : (
-                  <div className="mb-3 flex items-center gap-3 rounded-xl bg-[#f4f8ff] p-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e3efff] text-xl text-[#1E3D73]">
-                      {activeCard.icon}
-                    </span>
-                    <div>
-                      <p className="font-psemibold text-base text-[#1E3D73]">
-                        {activeCard.title}
-                      </p>
-                      <p className="text-xs text-[#7084a4]">
-                        Open {activeCard.title.toLowerCase()} modules
-                      </p>
-                    </div>
-                  </div>
-                )}
-                <div className="max-h-[340px] divide-y divide-[#edf1f7] overflow-y-auto pr-1">
-                  {(sections[activeCard.title] || []).map(([label, route]) => {
-                    const meta = itemMeta[label] || {
-                      icon: <FaChartSimple />,
-                      description: "Open this module",
-                    };
-
-                    return (
-                      <button
-                        key={route}
-                        type="button"
-                        onClick={() => navigateFromMenu(route)}
-                        className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left text-[#294a7d] hover:bg-[#f7faff]"
-                      >
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#edf4ff] text-[#1E3D73]">
-                          {meta.icon}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-pmedium text-[15px] leading-tight">
-                            {label}
-                          </span>
-                          <span className="mt-1 block text-xs leading-tight text-[#7b8eac]">
-                            {meta.description}
-                          </span>
-                        </span>
-                        <FiChevronRight size={17} />
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      </Menu>
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={Boolean(anchor)}
-        onClick={(event) => setAnchor(event.currentTarget)}
-        className="group relative inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#C8DCFA] bg-[#EEF5FF] px-3 py-2 font-pmedium text-xs text-[#123B82] shadow-sm focus-visible:outline-none sm:text-sm"
-      >
-        <FiGrid className="text-lg sm:text-xl" aria-hidden="true" />
-        <span>Menu</span>
-        <MdKeyboardArrowDown className="text-lg" aria-hidden="true" />
-      </button>
-    </>
-  );
-};
 
 const PayoutDetail = ({ detail, ...props }) => {
   const isMissing =
@@ -533,6 +376,7 @@ const InvestorBarsIcon = ({ className = "" }) => (
 
 const InvestorAnnualMonthlyMixIncome = ({ hasPermission }) => {
   const axios = useAxiosPrivate();
+  const financeEntity = getFinanceEntity(useLocation().pathname);
   const [currentMonth, setCurrentMonth] = useState(() =>
     dayjs().format("YYYY-MM"),
   );
@@ -556,13 +400,14 @@ const InvestorAnnualMonthlyMixIncome = ({ hasPermission }) => {
   };
 
   const { data: simpleRevenue = [], isLoading } = useQuery({
-    queryKey: ["finance-dashboard1-simpleRevenue"],
+    queryKey: ["finance-dashboard1-simpleRevenue", financeEntity || "overall"],
     queryFn: async () => {
       const response = await axios.get(
         "/api/sales/simple-consolidated-revenue",
       );
       return response.data;
     },
+    select: (revenue) => filterFinanceRevenue(revenue || {}, financeEntity),
     enabled: hasPermission(PERMISSIONS.FINANCE1_MONTHLY_INCOME_BREAKDOWN.value),
     refetchInterval: 5 * 60 * 1000,
     refetchOnWindowFocus: true,
@@ -662,16 +507,11 @@ const InvestorAnnualMonthlyMixIncome = ({ hasPermission }) => {
       data={investorMixIncomeData}
       dateKey="date"
       valueKey="revenue"
-      graphTitle={
-        <span className="inline-flex items-baseline gap-2 leading-none text-[#1E3D73]">
-          <InvestorHeaderLogo />
-          <span className="inline-flex items-baseline leading-none">
-            Monthly Income Breakdown Distribution
-          </span>
-        </span>
-      }
+      graphTitle="Monthly Income Breakdown Distribution"
       chartOptions={options}
       investorVariant
+      sharedDashboardChart
+      chartHeight={300}
       hideHeaderAmounts
       includeWorkation
       balanceTooltipPercentages
@@ -843,33 +683,42 @@ const InvestorOccupiedInventoryGraph = ({ hasPermission, className = "" }) => {
   return (
     <div className={`flex flex-col gap-4 ${className}`}>
       {/* Live API-based CheckAvailability graph is temporarily disabled for the Investor Dashboard. */}
-      <WidgetSection
-        border
-        borderColor="#1E3D73"
-        bodyBorderColor="#9FB2CF"
-        normalCase
-        title={
-          <span className="inline-flex items-baseline gap-2 leading-none text-[#1E3D73]">
-            <InvestorHeaderLogo />
-            <span className="inline-flex items-baseline leading-none">
-              - INVENTORY VS OCCUPANCY
-            </span>
-          </span>
-        }
-        headerRightContent={
-          <span className="rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
-            AVERAGE OCCUPANCY - {averageOccupancyPercent}%
-          </span>
-        }
+      <DashboardSection
+        title="- INVENTORY VS OCCUPANCY"
+        chips={[
+          { label: "Average Occupancy", value: `${averageOccupancyPercent}%` },
+        ]}
       >
-        <div className="w-full min-w-0 overflow-hidden">
-          <NormalBarGraph
-            data={inventorySeries}
-            options={inventoryOptions}
-            height={390}
-          />
-        </div>
-      </WidgetSection>
+        <DashboardBarChart
+          categories={INVESTOR_INVENTORY_OCCUPANCY_DATA.map((item) => item.name)}
+          series={inventorySeries}
+          chartId="finance1-inventory-occupancy"
+          height={390}
+          stacked
+          stackType="100%"
+          legendToggleAnimation
+          showTotals
+          formatTotal={inventoryOptions.plotOptions.bar.dataLabels.total.formatter}
+          showDataLabels
+          formatDataLabel={inventoryOptions.dataLabels.formatter}
+          dataLabelPosition="center"
+          dataLabelOffsetY={0}
+          dataLabelColor="#ffffff"
+          dataLabelFontSize="10px"
+          totalLabelColor="#1E3D73"
+          totalLabelFontSize="10px"
+          totalLabelOffsetY={-2}
+          columnWidth="45%"
+          barBorderRadius={0}
+          roundStackCorners
+          yTitle="Inventory"
+          formatAxis={(value) => `${Math.round(value)}%`}
+          yAxisMax={100}
+          yAxisTickAmount={5}
+          colors={inventoryOptions.colors}
+          customTooltip={inventoryOptions.tooltip.custom}
+        />
+      </DashboardSection>
     </div>
   );
 };
@@ -1167,7 +1016,7 @@ const InvestorAppreciationCenter = () => {
         offsetY: -20,
         style: {
           colors: ["#1E3D73"],
-          fontSize: "12px",
+          fontSize: "10px",
           fontWeight: 600,
         },
       },
@@ -1225,14 +1074,7 @@ const InvestorAppreciationCenter = () => {
       onPointerLeave={() => setValuationTooltip(null)}
     >
       <YearlyGraph
-        title={
-          <span className="inline-flex items-baseline gap-2 leading-none text-[#1E3D73]">
-            <InvestorHeaderLogo />
-            <span className="inline-flex items-baseline leading-none">
-              {`REAL ESTATE OWNED — ${currentFiscalYear.replace("-", "–")}`}
-            </span>
-          </span>
-        }
+        title={`REAL ESTATE OWNED — ${currentFiscalYear.replace("-", "–")}`}
         data={graphData}
         options={options}
         currentYear={currentFiscalYear}
@@ -1249,6 +1091,7 @@ const InvestorAppreciationCenter = () => {
         }
         hideYearNavigation
         chartHeight={360}
+        sharedSectionFrame
         sectionBorderColor="#1E3D73"
         sectionBodyBorderColor="#9FB2CF"
       />
@@ -1405,8 +1248,9 @@ const uniqueClientGraphSummary = (revenueInvoices) => {
 
 const InvestorUniqueClientsGraph = () => {
   const axios = useAxiosPrivate();
+  const financeEntity = getFinanceEntity(useLocation().pathname);
   const { data: revenueInvoices = {} } = useQuery({
-    queryKey: ["simpleRevenue"],
+    queryKey: ["simpleRevenue", financeEntity || "overall"],
     queryFn: async () => {
       const response = await axios.get(
         "/api/sales/simple-consolidated-revenue",
@@ -1415,6 +1259,7 @@ const InvestorUniqueClientsGraph = () => {
         ? response.data
         : {};
     },
+    select: (revenue) => filterFinanceRevenue(revenue || {}, financeEntity),
   });
 
   const clientsByMonth = useMemo(
@@ -1429,20 +1274,14 @@ const InvestorUniqueClientsGraph = () => {
     <LeadsLayout
       data={clientsByMonth}
       hideAccordion
-      title={
-        <span className="inline-flex items-baseline gap-2 leading-none text-[#1E3D73]">
-          <InvestorHeaderLogo />
-          <span className="inline-flex items-baseline leading-none">
-            ACTIVE UNIQUE CLIENTS
-          </span>
-        </span>
-      }
+      title="ACTIVE UNIQUE CLIENTS"
       titleAmount={averageMonthlyUniqueClientTitle}
       hideMonthAxisTitle
       noOuterPadding
       investorBlueStyle
       investorTitleAmountChip
       showAllInvestorClientVerticals
+      sharedDashboardBarChart
     >
       {/*
       <div className="border-b border-borderGray px-4 pb-4">
@@ -1781,21 +1620,37 @@ const FinanceCashflow = ({ financialSeries, now }) => {
       },
     },
   };
+  const cashflowChartProps = {
+    chartId: "finance1-cashflow",
+    chartFrameClassName: "finance1-cashflow-chart",
+    stacked: true,
+    showTotals: true,
+    showDataLabels: true,
+    dataLabelPosition: "center",
+    dataLabelOffsetY: 0,
+    dataLabelColor: "#ffffff",
+    dataLabelFontSize: "10px",
+    totalLabelColor: "#1E3D73",
+    totalLabelFontSize: "10px",
+    totalLabelOffsetY: 0,
+    columnWidth: options.plotOptions.bar.columnWidth,
+    animationsEnabled: true,
+    showLegend: false,
+    colors: options.colors,
+    yTitle: options.yaxis.title.text,
+    formatAxis: options.yaxis.labels.formatter,
+    formatDataLabel: options.dataLabels.formatter,
+    formatTotal: options.plotOptions.bar.dataLabels.total.formatter,
+    customTooltip: options.tooltip.custom,
+  };
   return (
     <YearlyGraph
       data={chartData}
       options={options}
-      title={
-        <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap text-[0.82em] leading-none text-[#1E3D73] min-[1800px]:gap-2 min-[1800px]:text-[1em]">
-          <InvestorHeaderLogo />
-          <span>{`CASHFLOW ${fiscalYear}`}</span>
-        </span>
-      }
-      headerRightContent={
-        <span className="flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-2 py-1.5 text-sm font-pmedium text-[#274784] min-[1800px]:px-3 min-[1800px]:py-2 min-[1800px]:text-body">
-          CASHFLOW : {inrFormat(cashflowBalance)}
-        </span>
-      }
+      title={`CASHFLOW ${fiscalYear}`}
+      dashboardSectionChips={[
+        { label: "Cashflow", value: inrFormat(cashflowBalance) },
+      ]}
       chartTopContent={
         <div className="flex flex-wrap justify-center gap-4 text-xs text-[#1E3D73]">
           {[
@@ -1817,18 +1672,20 @@ const FinanceCashflow = ({ financialSeries, now }) => {
         </div>
       }
       chartId="finance1-cashflow"
-      chartHeight={360}
+      chartHeight={300}
       currentYear={fiscalYear}
       minFiscalYear={earliestFiscalYear}
       onYearChange={setFiscalYear}
       refreshOnDataChange
       sectionBorderColor="#1E3D73"
       sectionBodyBorderColor="#9FB2CF"
+      sharedDashboardBarChart
+      sharedDashboardBarChartProps={cashflowChartProps}
     />
   );
 };
 
-const FinanceDashboard1 = () => {
+const FinanceDashboard1 = ({ entity: entityProp = null } = {}) => {
   const [payoutDetails, setPayoutDetails] = useState(null);
   const payoutInvoiceFiles =
     Array.isArray(payoutDetails?.invoices) &&
@@ -1857,7 +1714,7 @@ const FinanceDashboard1 = () => {
 
   const location = useLocation();
   const navigate = useFinanceNavigate();
-  const financeEntity = getFinanceEntity(location.pathname);
+  const financeEntity = entityProp || getFinanceEntity(location.pathname);
   const currentFiscalYearLabel = useMemo(() => {
     const today = dayjs();
     const startYear = today.month() >= 3 ? today.year() : today.year() - 1;
@@ -2099,6 +1956,23 @@ const FinanceDashboard1 = () => {
       description: "Configure finance policies",
     },
   };
+  const heroMenuCards = settingsCards.map((card) => ({
+    title: card.title,
+    icon: card.icon,
+    openRoute: card.title === "Mix-Bag" ? card.route : undefined,
+    items: (menuSections[card.title] || []).map(([label, route]) => ({
+      label,
+      route,
+      icon: menuItemMeta[label]?.icon,
+      description: menuItemMeta[label]?.description,
+    })),
+  }));
+  const financeHeroTabs = [
+    { label: "Annual KPA" },
+    { label: "KRA" },
+    { label: "Handbook" },
+    { label: "Performance Summary" },
+  ];
   //------------------------PAGE ACCESS CARD END-------------------//
 
   const axios = useAxiosPrivate();
@@ -2160,7 +2034,7 @@ const FinanceDashboard1 = () => {
 
   const { data: simpleRevenue = {}, isLoading: isSimpleRevenueLoading } =
     useQuery({
-      queryKey: ["finance-dashboard1-simpleRevenue"],
+      queryKey: ["finance-dashboard1-simpleRevenue", financeEntity || "overall"],
       queryFn: async () => {
         try {
           const response = await axios.get(
@@ -2172,6 +2046,7 @@ const FinanceDashboard1 = () => {
           return {};
         }
       },
+      select: (revenue) => filterFinanceRevenue(revenue || {}, financeEntity),
       staleTime: 0,
       refetchOnMount: "always",
       refetchOnWindowFocus: true,
@@ -2238,9 +2113,12 @@ const FinanceDashboard1 = () => {
 
   const testIncome = revenueExpenseData.filter((item) => item.income);
 
-  const testUnits = revenueExpenseData
-    .filter((item) => item.units)
-    .flatMap((item) => item.units);
+  const testUnits = filterBillingRows(
+    revenueExpenseData
+      .filter((item) => item.units)
+      .flatMap((item) => item.units),
+    financeEntity,
+  );
 
   const totalSqft = testUnits.reduce(
     (sum, item) => sum + (Number(item?.sqft) || 0),
@@ -2889,6 +2767,50 @@ const FinanceDashboard1 = () => {
     },
   };
 
+  const incomeExpenseChartProps = {
+    chartId: "bargraph-finance-income",
+    stacked: false,
+    showTotals: false,
+    showDataLabels: true,
+    formatDataLabel: incomeExpenseOptions.dataLabels.formatter,
+    dataLabelPosition: "top",
+    dataLabelOffsetY: incomeExpenseOptions.dataLabels.offsetY,
+    dataLabelColor: "#1E3D73",
+    dataLabelFontSize: "10px",
+    columnWidth: incomeExpenseOptions.plotOptions.bar.columnWidth,
+    barStrokeWidth: incomeExpenseOptions.stroke.width,
+    barStrokeColor: "#ffffff",
+    barBorderRadius: incomeExpenseOptions.plotOptions.bar.borderRadius,
+    barBorderRadiusApplication: "around",
+    yAxisMax: incomeExpenseOptions.yaxis.max,
+    yAxisTickAmount: incomeExpenseOptions.yaxis.tickAmount,
+    yTitle: incomeExpenseOptions.yaxis.title.text,
+    formatAxis: incomeExpenseOptions.yaxis.labels.formatter,
+    formatTooltip: incomeExpenseOptions.tooltip.y.formatter,
+    colors: incomeExpenseOptions.colors,
+    showLegend: false,
+    chartEvents: {
+      mounted: applyFinanceProjectionGradients,
+      updated: applyFinanceProjectionGradients,
+    },
+    onBarClick: () =>
+      startTransition(() => {
+        navigate("/app/dashboard/finance-dashboard1/monthly-profit-loss");
+      }),
+    expandBars:
+      hiddenFinanceLegendItems.includes("Income") !==
+      hiddenFinanceLegendItems.includes("Expense")
+        ? {
+            seriesName: hiddenFinanceLegendItems.includes("Income")
+              ? "Expense"
+              : "Income",
+            dataPointIndexes: projectionFlags.flatMap((isProjected, index) =>
+              isProjected ? [] : [index],
+            ),
+          }
+        : undefined,
+  };
+
   //-----------------------------------------------------Graph------------------------------------------------------//
   //-----------------------------------------------------DataCards------------------------------------------------------//
   const incomeCardData = {
@@ -3448,14 +3370,7 @@ const FinanceDashboard1 = () => {
     {
       layout: 1,
       key: "financePayouts",
-      Title: (
-        <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap text-[0.82em] leading-none text-[#1E3D73] min-[1800px]:gap-2 min-[1800px]:text-[1em]">
-          <InvestorHeaderLogo />
-          <span className="inline-flex items-baseline whitespace-nowrap leading-none">
-            {`PAYMENTS - ${dayjs().format("MMMM YYYY").toUpperCase()}`}
-          </span>
-        </span>
-      ),
+      Title: `PAYMENTS - ${dayjs().format("MMMM YYYY").toUpperCase()}`,
       columns: marchPaymentColumns,
       rows: payoutMonthPayments.map((item, index) => ({
         srNo: index + 1,
@@ -3484,12 +3399,8 @@ const FinanceDashboard1 = () => {
       data: visibleIncomeExpenseData,
       options: incomeExpenseOptions,
       chartId: "bargraph-finance-income",
-      title: (
-        <span className="inline-flex flex-wrap items-baseline gap-2 leading-none text-[#1E3D73]">
-          <InvestorHeaderLogo />
-          <span>FINANCE INCOME V/S EXPENSE - {selectedFiscalYear}</span>
-        </span>
-      ),
+      sharedDashboardBarChartProps: incomeExpenseChartProps,
+      title: `FINANCE INCOME V/S EXPENSE - ${selectedFiscalYear}`,
       onYearChange: setSelectedFiscalYear,
 
       permission: PERMISSIONS.FINANCE1_INCOME_EXPENSE_YEARLY_GRAPH.value,
@@ -3651,9 +3562,11 @@ const FinanceDashboard1 = () => {
           data={item.data}
           options={item.options}
           chartId={item.chartId}
-          chartHeight={360}
+          chartHeight={300}
           chartTopContent={financeProjectionLegend}
           title={item.title}
+          sharedDashboardBarChart
+          sharedDashboardBarChartProps={item.sharedDashboardBarChartProps}
           sectionBorderColor="#1E3D73"
           sectionBodyBorderColor="#9FB2CF"
           headerRightContent={
@@ -3837,34 +3750,32 @@ const FinanceDashboard1 = () => {
       layout: allowedMuiTables.length,
       compactTop: true,
       widgets: allowedMuiTables.map((item) => (
-        <WidgetSection
+        <DashboardSection
           key={item.key}
           title={item.Title}
-          border
-          normalCase
-          borderColor="#1E3D73"
-          bodyBorderColor="#9FB2CF"
-          headerContentClassName="min-h-[42px]"
-          headerRightContent={
-            <div className="flex flex-wrap items-center justify-end gap-1.5 lg:flex-nowrap min-[1800px]:gap-2">
-              <span className="inline-flex items-center whitespace-nowrap rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-2 py-1.5 text-xs font-pmedium uppercase text-[#274784] min-[1800px]:px-3 min-[1800px]:py-2 min-[1800px]:text-sm">
-                TOTAL: {payoutSummary.total.count} |{" "}
-                {inrFormat(payoutSummary.total.amount)}
-              </span>
-              <span className="inline-flex items-center whitespace-nowrap rounded-lg border border-[#9bd8ba] bg-[#eafbf3] px-2 py-1.5 text-xs font-pmedium uppercase text-[#16875d] min-[1800px]:px-3 min-[1800px]:py-2 min-[1800px]:text-sm">
-                APPROVAL: {payoutSummary.approved.count} |{" "}
-                {inrFormat(payoutSummary.approved.amount)}
-              </span>
-              <span className="inline-flex items-center whitespace-nowrap rounded-lg border border-[#f2cf83] bg-[#fff7df] px-2 py-1.5 text-xs font-pmedium uppercase text-[#b7791f] min-[1800px]:px-3 min-[1800px]:py-2 min-[1800px]:text-sm">
-                PENDING: {payoutSummary.pending.count} |{" "}
-                {inrFormat(payoutSummary.pending.amount)}
-              </span>
-              <span className="inline-flex items-center whitespace-nowrap rounded-lg border border-[#f3aaaa] bg-[#fff0f0] px-2 py-1.5 text-xs font-pmedium uppercase text-[#d64545] min-[1800px]:px-3 min-[1800px]:py-2 min-[1800px]:text-sm">
-                REJECTED: {payoutSummary.rejected.count} |{" "}
-                {inrFormat(payoutSummary.rejected.amount)}
-              </span>
-            </div>
-          }
+          headerClassName="min-h-[42px]"
+          chips={[
+            {
+              label: "TOTAL",
+              value: `${payoutSummary.total.count} | ${inrFormat(payoutSummary.total.amount)}`,
+              tone: "blue",
+            },
+            {
+              label: "APPROVAL",
+              value: `${payoutSummary.approved.count} | ${inrFormat(payoutSummary.approved.amount)}`,
+              tone: "green",
+            },
+            {
+              label: "PENDING",
+              value: `${payoutSummary.pending.count} | ${inrFormat(payoutSummary.pending.amount)}`,
+              tone: "amber",
+            },
+            {
+              label: "REJECTED",
+              value: `${payoutSummary.rejected.count} | ${inrFormat(payoutSummary.rejected.amount)}`,
+              tone: "red",
+            },
+          ]}
         >
           <div
             className="text-[#1E3D73] [&_.ag-cell]:!text-[#1E3D73] [&_.ag-header-cell-text]:!text-[#1E3D73] [&_.ag-icon]:!text-[#1E3D73] [&_.ag-paging-panel]:!text-[#1E3D73] [&_.MuiChip-label]:!text-[#1E3D73] [&_.MuiInputBase-input]:!text-[#1E3D73] [&_.MuiInputLabel-root]:!text-[#1E3D73] [&_button]:!text-[#1E3D73]"
@@ -3909,7 +3820,7 @@ const FinanceDashboard1 = () => {
               showDateControls={false}
             />
           </div>
-        </WidgetSection>
+        </DashboardSection>
       )),
     },
   ];
@@ -3920,7 +3831,9 @@ const FinanceDashboard1 = () => {
 
   const extraGraphPage = finance1ExtraGraphs.find(
     (graph) =>
-      location.pathname === `/app/dashboard/finance-dashboard1/${graph.path}`,
+      new RegExp(
+        `^/app/dashboard/finance-dashboard1(?:/(?:mustaro|dempo|stc|dtc))?/${graph.path}$`,
+      ).test(location.pathname),
   );
   if (extraGraphPage) {
     return userPermissions.includes(extraGraphPage.permission) ? (
@@ -4173,68 +4086,17 @@ const FinanceDashboard1 = () => {
           )
         )}
       </MuiModal>
-      <div className="flex flex-col gap-4 px-4">
-        <div className="overflow-hidden rounded-lg">
-          <div className="relative h-56 w-full md:h-[17rem] xl:h-[19rem]">
-            <img
-              src={financeBanner}
-              alt="Finance dashboard banner"
-              className="absolute inset-y-0 right-0 h-full w-full object-cover object-center sm:w-[75%] lg:w-[68%]"
-              style={{
-                WebkitMaskImage:
-                  "linear-gradient(to right, transparent 0%, black 20%, black 100%)",
-                maskImage:
-                  "linear-gradient(to right, transparent 0%, black 20%, black 100%)",
-              }}
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-y-0 left-0 w-[61%] bg-white/75"
-              style={{
-                WebkitMaskImage:
-                  "linear-gradient(to right, black 0%, black 74%, transparent 100%)",
-                maskImage:
-                  "linear-gradient(to right, black 0%, black 74%, transparent 100%)",
-              }}
-            />
-            <div className="absolute inset-y-0 left-0 flex w-[61%] flex-col py-4 sm:py-6">
-              <p className="font-pregular text-xs uppercase tracking-[0.02em] text-[#1E3D73] sm:text-base lg:text-[15px]">
-                Finance Dashboard
-              </p>
-              <h1 className="mt-6 max-w-full whitespace-nowrap font-serif text-3xl font-semibold leading-[0.88] text-[#1E3D73] drop-shadow-sm sm:mt-10 sm:text-5xl lg:text-5xl min-[1800px]:text-[56px]">
-                FINANCE <span className="text-[#E64B4B]">DASHBOARD</span>
-              </h1>
-              <p className="mt-5 max-w-full font-pmedium text-xl leading-[0.94] text-[#1E3D73] sm:mt-8 sm:text-3xl md:whitespace-nowrap lg:text-[36px] min-[1800px]:text-[42px]">
-                Finance, Performance &amp; Insights
-              </p>
-            </div>
-            {settingsCards.length > 0 && (
-              <nav
-                aria-label="Finance dashboard navigation"
-                className="absolute bottom-0 left-0 z-10 flex w-fit max-w-[61%] items-end gap-6 overflow-x-auto px-3 sm:gap-8 sm:px-4 lg:w-[50%] lg:max-w-none lg:justify-between lg:gap-2 min-[1700px]:w-fit min-[1700px]:max-w-[61%] min-[1700px]:justify-start min-[1700px]:gap-10"
-              >
-                {["Annual KPA", "KRA", "Handbook", "Performance Summary"].map(
-                  (label) => (
-                    <button
-                      key={label}
-                      type="button"
-                      className="group relative inline-flex shrink-0 items-center pb-0 pt-6 font-pmedium text-xs text-[#1E3D73] focus-visible:outline-none sm:text-sm min-[1700px]:text-base"
-                    >
-                      {label}
-                      <span className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-[#E64B4B] transition-transform duration-200 group-hover:scale-x-100 group-focus-visible:scale-x-100" />
-                    </button>
-                  ),
-                )}
-                <FinanceDashboardMenu
-                  cards={settingsCards}
-                  sections={menuSections}
-                  itemMeta={menuItemMeta}
-                />
-              </nav>
-            )}
-          </div>
-        </div>
+      <div className="flex flex-col gap-4 px-4 pt-4">
+        <DashboardHero
+          name="Finance"
+          subtitle="Finance, Performance & Revenue Growth Insights"
+          image={financeBanner}
+          tabs={settingsCards.length > 0 ? financeHeroTabs : []}
+          menuCards={heroMenuCards}
+          onMenuNavigate={navigate}
+        />
         <FinanceDashboard1Summary
+          useSharedKpiCards
           assetValueOwned={
             APPRECIATION_BASE_VALUATION +
             APPRECIATION_MONTHLY_INCREMENT *

@@ -1196,6 +1196,20 @@ export const PERMISSIONS = {
     access: "page",
     route: "/app/dashboard/finance-dashboard1",
   },
+  FINANCE1_MUSTARO: {
+    value: "finance1_mustaro_dashboard",
+    title: "MUSTARO FINANCE DASHBOARD",
+    type: "read",
+    access: "page",
+    route: "/app/dashboard/finance-dashboard1/mustaro",
+  },
+  FINANCE1_DEMPO: {
+    value: "finance1_dempo_dashboard",
+    title: "DEMPO FINANCE DASHBOARD",
+    type: "read",
+    access: "page",
+    route: "/app/dashboard/finance-dashboard1/dempo",
+  },
 
   // Finance Module
   FINANCE_CASHFLOW: {
@@ -5450,7 +5464,7 @@ LEGAL_FINANCE: {
   title: "FINANCE",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/finance",
+  route: "/app/dashboard/legal-dashboard/finance",
 },
 
 LEGAL_AGREEMENTS: {
@@ -5466,7 +5480,7 @@ LEGAL_LANDLORD_AGREEMENTS: {
   title: "LANDLORD AGREEMENTS",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/agreements/landlord-agreements",
+  route: "/app/dashboard/legal-dashboard/agreements/landlord-agreements",
 },
 
 LEGAL_CLIENT_AGREEMENTS: {
@@ -5474,7 +5488,7 @@ LEGAL_CLIENT_AGREEMENTS: {
   title: "CLIENT AGREEMENTS",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/agreements/client-agreements",
+  route: "/app/dashboard/legal-dashboard/agreements/client-agreements",
 },
 
 LEGAL_GENERAL_AGREEMENTS: {
@@ -5482,7 +5496,7 @@ LEGAL_GENERAL_AGREEMENTS: {
   title: "GENERAL AGREEMENTS",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/agreements/general-agreements",
+  route: "/app/dashboard/legal-dashboard/agreements/general-agreements",
 },
 
 LEGAL_COMPLIANCE_AGREEMENTS: {
@@ -5490,7 +5504,7 @@ LEGAL_COMPLIANCE_AGREEMENTS: {
   title: "COMPLIANCE AGREEMENTS",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/agreements/compliance-agreements",
+  route: "/app/dashboard/legal-dashboard/agreements/compliance-agreements",
 },
 
 LEGAL_MIX_BAG: {
@@ -5498,7 +5512,7 @@ LEGAL_MIX_BAG: {
   title: "MIX BAG",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/mix-bag",
+  route: "/app/dashboard/legal-dashboard/mix-bag",
 },
 
 LEGAL_MIX_BAG_APPROVAL: {
@@ -5506,7 +5520,7 @@ LEGAL_MIX_BAG_APPROVAL: {
   title: "APPROVAL",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/approvals",
+  route: "/app/dashboard/legal-dashboard/finance",
 },
 
 LEGAL_MIX_BAG_DOCUMENTS: {
@@ -5514,7 +5528,7 @@ LEGAL_MIX_BAG_DOCUMENTS: {
   title: "DOCUMENTS",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/documents",
+  route: "/app/dashboard/legal-dashboard/data",
 },
 
 LEGAL_MIX_BAG_REPORT: {
@@ -5522,7 +5536,7 @@ LEGAL_MIX_BAG_REPORT: {
   title: "REPORT",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/reports",
+  route: "/app/dashboard/legal-dashboard/data/monthly-budget-report",
 },
 
 LEGAL_DATA: {
@@ -5530,7 +5544,7 @@ LEGAL_DATA: {
   title: "DATA",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/data",
+  route: "/app/dashboard/legal-dashboard/data",
 },
 
 LEGAL_BUDGET: {
@@ -5538,7 +5552,7 @@ LEGAL_BUDGET: {
   title: "BUDGET",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/finance/budget",
+  route: "/app/dashboard/legal-dashboard/finance/budget",
 },
 
 LEGAL_BUDGET_HISTORY: {
@@ -5546,7 +5560,7 @@ LEGAL_BUDGET_HISTORY: {
   title: "BUDGET HISTORY",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/finance/budget-history",
+  route: "/app/dashboard/legal-dashboard/finance/budget-history",
 },
 
 LEGAL_REQUEST_BUDGET_BUTTON: {
@@ -5554,7 +5568,7 @@ LEGAL_REQUEST_BUDGET_BUTTON: {
   title: "REQUEST BUDGET BUTTON",
   type: "write",
   access: "button",
-  route: "/app/dashboard/legal-dashboard2/finance/budget",
+  route: "/app/dashboard/legal-dashboard/finance/budget",
 },
 
 LEGAL_PAYMENT_SCHEDULE: {
@@ -5562,7 +5576,7 @@ LEGAL_PAYMENT_SCHEDULE: {
   title: "PAYMENT SCHEDULE",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/finance/payment-schedule",
+  route: "/app/dashboard/legal-dashboard/finance/payment-schedule",
 },
 
 LEGAL_VOUCHER: {
@@ -5570,7 +5584,7 @@ LEGAL_VOUCHER: {
   title: "VOUCHER",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/finance/voucher",
+  route: "/app/dashboard/legal-dashboard/finance/voucher",
 },
 
 LEGAL_REJECT_VOUCHER: {
@@ -5578,7 +5592,7 @@ LEGAL_REJECT_VOUCHER: {
   title: "REJECT VOUCHER",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/finance/reject-voucher",
+  route: "/app/dashboard/legal-dashboard/finance/reject-voucher",
 },
 
 LEGAL_VOUCHER_HISTORY: {
@@ -5586,7 +5600,7 @@ LEGAL_VOUCHER_HISTORY: {
   title: "VOUCHER HISTORY",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/finance/voucher-history",
+  route: "/app/dashboard/legal-dashboard/finance/voucher-history",
 },
 
 LEGAL_ASSET_LIST: {
@@ -5594,7 +5608,7 @@ LEGAL_ASSET_LIST: {
   title: "ASSET LIST",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/data/asset-list",
+  route: "/app/dashboard/legal-dashboard/data/asset-list",
 },
 
 LEGAL_MONTHLY_BUDGET_REPORT: {
@@ -5602,7 +5616,7 @@ LEGAL_MONTHLY_BUDGET_REPORT: {
   title: "MONTHLY BUDGET REPORT",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/data/monthly-budget-report",
+  route: "/app/dashboard/legal-dashboard/data/monthly-budget-report",
 },
 
 LEGAL_MONTHLY_INVOICE_REPORTS: {
@@ -5610,7 +5624,7 @@ LEGAL_MONTHLY_INVOICE_REPORTS: {
   title: "MONTHLY INVOICE REPORTS",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/data/monthly-invoice-reports",
+  route: "/app/dashboard/legal-dashboard/data/monthly-invoice-reports",
 },
 
 LEGAL_VENDOR: {
@@ -5618,7 +5632,7 @@ LEGAL_VENDOR: {
   title: "VENDOR",
   type: "read",
   access: "page",
-  route: "/app/dashboard/legal-dashboard2/data/vendor",
+  route: "/app/dashboard/legal-dashboard/data/vendor",
 },
 
   SIDEBAR_TICKETS: {

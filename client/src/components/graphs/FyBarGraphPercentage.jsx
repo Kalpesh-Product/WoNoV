@@ -5,6 +5,9 @@ import { inrFormat } from "../../utils/currencyFormat";
 import SecondaryButton from "../SecondaryButton";
 import { MdNavigateBefore, MdNavigateNext } from "react-icons/md";
 import WidgetSection from "../WidgetSection";
+import DashboardBarChart from "../dashboard/DashboardBarChart";
+import DashboardSection from "../dashboard/DashboardSection";
+import PeriodPager from "../dashboard/PeriodPager";
 import { useCurrency } from "../../context/CurrencyContext";
 
 const getCurrentFinancialYearStart = () => {
@@ -185,6 +188,7 @@ const FyBarGraphPercentage = ({
   totalValue,
   chartOptions = {},
   graphTitle = "",
+  chartHeight = 350,
   tooltipBuilder,
   hideYearNavigation = false,
   investorVariant = false,
@@ -204,6 +208,7 @@ const FyBarGraphPercentage = ({
   containerStyle,
   titleClassName = "",
   totalHeaderChip = false,
+  sharedDashboardChart = false,
 }) => {
   const { convert, format } = useCurrency();
   const formatTooltipAmount = useCallback(
@@ -465,7 +470,7 @@ const FyBarGraphPercentage = ({
       chart: {
         type: "bar",
         stacked: true,
-        height: 350,
+        height: chartHeight,
         toolbar: { show: false },
         fontFamily: "Poppins-Regular",
         ...(investorVariant
@@ -713,6 +718,7 @@ const FyBarGraphPercentage = ({
     chartOptions,
     displayedRawDataMap,
     displayedStackedSeries,
+    chartHeight,
     tooltipBuilder,
     investorVariant,
     formatTooltipAmount,
@@ -741,7 +747,7 @@ const FyBarGraphPercentage = ({
       )}
     </>
   ) : (
-    `${graphTitle}${showFiscalYearInTitle ? ` ${selectedFY}` : ""}`
+    `${graphTitle}${showFiscalYearInTitle ? `${sharedDashboardChart ? " - " : " "}${selectedFY}` : ""}`
   );
   const totalHeaderAmount = `INR ${inrFormat(
     Object.values(monthlyTotals).reduce((sum, val) => sum + val, 0)
@@ -774,25 +780,28 @@ const FyBarGraphPercentage = ({
           }
         : { TitleAmount: totalHeaderAmount }),
     };
+  const sectionProps = sharedDashboardChart
+    ? { title, chips: [], headerClassName: "min-h-[66px]" }
+    : {
+        border: true,
+        borderColor: investorVariant ? "#1E3D73" : sectionBorderColor,
+        bodyBorderColor: investorVariant ? "#9FB2CF" : sectionBodyBorderColor,
+        ...(!investorVariant && {
+          headerStyle,
+          bodyStyle,
+          containerStyle,
+          titleClassName,
+        }),
+        title,
+        ...headerProps,
+      };
+  const SectionWrapper = sharedDashboardChart ? DashboardSection : WidgetSection;
 
   return (
-    <WidgetSection
-      border
-      borderColor={investorVariant ? "#1E3D73" : undefined}
-      bodyBorderColor={
-        investorVariant ? "#9FB2CF" : sectionBodyBorderColor
-      }
-      {...(!investorVariant && {
-        borderColor: sectionBorderColor,
-        headerStyle,
-        bodyStyle,
-        containerStyle,
-        titleClassName,
-      })}
-      title={title}
-      {...headerProps}
+    <SectionWrapper {...sectionProps}>
+    <div
+      className={`flex flex-col rounded-md ${sharedDashboardChart ? "gap-2" : "gap-4"}`}
     >
-      <div className="flex flex-col gap-4 rounded-md">
         {investorVariant && (
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-3 text-xs text-[#1E3D73]">
             {(includeWorkation && (rawDataMap.Workation || []).some((value) => value > 0)
@@ -846,37 +855,85 @@ const FyBarGraphPercentage = ({
         )}
 
         <div className="fy-percentage-chart">
-          <Chart
-            options={mergedChartOptions}
-            series={displayedStackedSeries}
-            type="bar"
-            height={350}
-          />
+          {sharedDashboardChart ? (
+            <DashboardBarChart
+              categories={monthsWithLabels.map((month) => month.label)}
+              series={displayedStackedSeries}
+              height={chartHeight}
+              chartId="investor-monthly-income-breakdown"
+              chartEvents={{
+                ...mergedChartOptions.chart.events,
+                animationEnd: roundInvestorStackedBars,
+              }}
+              colors={mergedChartOptions.colors}
+              customTooltip={mergedChartOptions.tooltip.custom}
+              stacked
+              showTotals={false}
+              showDataLabels
+              dataLabelPosition="center"
+              dataLabelOffsetY={-1}
+              dataLabelColor="#ffffff"
+              dataLabelFontSize="12px"
+              columnWidth="38%"
+              barBorderRadius={0}
+              barBorderRadiusApplication="around"
+              showLegend={false}
+              yTitle=""
+              formatAxis={(value) => `${Math.round(value)}%`}
+              yAxisMax={100}
+              yAxisTickAmount={5}
+              formatDataLabel={(value) => {
+                const numericValue =
+                  typeof value === "number" ? value : Number(value?.y ?? value);
+                const roundedValue = Math.round(numericValue);
+                return roundedValue >= 4 ? `${roundedValue}%` : "";
+              }}
+            />
+          ) : (
+            <Chart
+              options={mergedChartOptions}
+              series={displayedStackedSeries}
+              type="bar"
+              height={chartHeight}
+            />
+          )}
         </div>
 
         {!hideYearNavigation && (
-          <div className="flex justify-center items-center gap-4 mt-4">
-            <SecondaryButton
-              title={<MdNavigateBefore />}
-              handleSubmit={() =>
-                setSelectedFYStartYear((prevYear) => prevYear - 1)
+          sharedDashboardChart ? (
+            <PeriodPager
+              label={selectedFY || "N/A"}
+              unit="financial year"
+              compact
+              onPrevious={() =>
+                setSelectedFYStartYear((year) => year - 1)
               }
+              onNext={() => setSelectedFYStartYear((year) => year + 1)}
             />
+          ) : (
+            <div className="flex justify-center items-center gap-4 mt-4">
+              <SecondaryButton
+                title={<MdNavigateBefore />}
+                handleSubmit={() =>
+                  setSelectedFYStartYear((prevYear) => prevYear - 1)
+                }
+              />
 
-            <span className="text-primary text-content font-semibold">
-              {selectedFY || "N/A"}
-            </span>
+              <span className="text-primary text-content font-semibold">
+                {selectedFY || "N/A"}
+              </span>
 
-            <SecondaryButton
-              handleSubmit={() =>
-                setSelectedFYStartYear((prevYear) => prevYear + 1)
-              }
-              title={<MdNavigateNext />}
-            />
-          </div>
+              <SecondaryButton
+                handleSubmit={() =>
+                  setSelectedFYStartYear((prevYear) => prevYear + 1)
+                }
+                title={<MdNavigateNext />}
+              />
+            </div>
+          )
         )}
       </div>
-    </WidgetSection>
+    </SectionWrapper>
   );
 };
 

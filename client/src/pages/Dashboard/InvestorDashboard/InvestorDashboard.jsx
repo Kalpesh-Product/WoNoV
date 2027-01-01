@@ -1,5 +1,9 @@
 import AgTable from "../../../components/AgTable";
 import WidgetSection from "../../../components/WidgetSection";
+import DashboardSection from "../../../components/dashboard/DashboardSection";
+import ChartFrame from "../../../components/dashboard/ChartFrame";
+import DashboardMetricCard from "../../../components/dashboard/DashboardMetricCard";
+import KpiCard from "../../../components/dashboard/KpiCard";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import YearlyGraph from "../../../components/graphs/YearlyGraph";
@@ -193,7 +197,6 @@ const InvestorBarsIcon = ({ className = "" }) => (
 const InvestorDashboardCards = ({
   format,
   hasPermission,
-  navigate,
   totalInventory = 0,
   occupiedInventory = 0,
   inventoryOccupancyPercent = 0,
@@ -206,7 +209,6 @@ const InvestorDashboardCards = ({
   projectedExpense = 0,
   projectedProfitLoss = 0,
   projectedRevenueGrowth = 0,
-  compactPercentageChips = false,
 }) => {
   const cards = [
     {
@@ -324,17 +326,6 @@ const InvestorDashboardCards = ({
     },
   ];
 
-  const toneClasses = {
-    blue: "bg-[#eaf4ff] text-[#1d7ed0]",
-    pink: "bg-[#fff0f6] text-[#e63875]",
-    red: "bg-[#fff0f0] text-[#f04a4a]",
-    green: "bg-[#eafbf3] text-[#12a573]",
-    sky: "bg-[#ecf9ff] text-[#13a9e8]",
-    indigo: "bg-[#edf1ff] text-[#244ad8]",
-    navy: "bg-[#eaf0f8] text-[#1E3D73]",
-    lightNavy: "bg-[#eaf0f8] text-[#3F6291]",
-  };
-
   const visibleCards = cards.filter((card) => hasPermission(card.permission));
 
   if (visibleCards.length === 0) return null;
@@ -342,123 +333,55 @@ const InvestorDashboardCards = ({
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {visibleCards.map((card) => {
-        const Icon = card.icon;
-        const CardElement = card.clickable === false ? "div" : "button";
-
-        return (
-          <CardElement
-            key={card.title}
-            {...(card.clickable === false
-              ? {}
-              : {
-                  type: "button",
-                  onClick: () =>
-                    startTransition(() => {
-                      navigate(card.route);
-                    }),
-                })}
-            className={`relative flex min-h-[92px] items-center rounded-lg border border-[#e8ecf4] bg-white px-5 py-4 text-left shadow-sm ${
-              card.suffix ? "gap-2" : "gap-4"
+        const iconTone =
+          card.tone === "green" ? "green" : card.tone === "red" ? "red" : "blue";
+        const valueTone = card.valueTone?.includes("f04a4a")
+          ? "red"
+          : card.valueTone?.includes("12a573")
+            ? "green"
+            : "navy";
+        const badge = card.suffix ? (
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+              card.trendValue >= 0
+                ? "bg-[#e8f8ed] text-[#169b4d]"
+                : "bg-[#fdeaea] text-[#d64545]"
             }`}
           >
-            <span
-              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${
-                toneClasses[card.tone]
-              }`}
-            >
-              <Icon size={34} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex w-full items-center gap-2">
-                <span
-                  className={`block leading-tight text-[#1E3D73] ${
-                    card.titleClassName ||
-                    (card.swapTitleValueStyle
-                      ? "text-base font-semibold"
-                      : "text-sm font-pmedium")
-                  }`}
-                >
-                  {card.title}
-                </span>
-                {card.suffix && (
-                  <span
-                    className={`flex shrink-0 items-center font-semibold ${
-                      compactPercentageChips
-                        ? "gap-0.5 text-[10px]"
-                        : "ml-auto gap-1 text-sm"
-                    } ${
-                      card.suffixChip
-                        ? card.trendValue >= 0
-                          ? `rounded-full bg-[#e8f8ed] text-[#169b4d] ${
-                              compactPercentageChips
-                                ? "px-1.5 py-0.5"
-                                : "px-2.5 py-1"
-                            }`
-                          : `rounded-full bg-[#fdeaea] text-[#d64545] ${
-                              compactPercentageChips
-                                ? "px-1.5 py-0.5"
-                                : "px-2.5 py-1"
-                            }`
-                        : card.suffixTone || "text-[#13a573]"
-                    }`}
-                  >
-                    {card.suffixChip &&
-                      (card.trendValue >= 0 ? (
-                        <MdTrendingUp
-                          size={compactPercentageChips ? 12 : 18}
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <MdTrendingDown
-                          size={compactPercentageChips ? 12 : 18}
-                          aria-hidden="true"
-                        />
-                      ))}
-                    {card.suffix}
-                  </span>
-                )}
-              </span>
-              {card.period && (
-                <span
-                  className={`block text-xs text-[#58709A] ${
-                    card.periodSemibold ? "font-semibold" : "font-pregular"
-                  } ${card.periodClassName || ""}`}
-                >
-                  {card.period}
-                </span>
-              )}
-              {card.metrics ? (
-                <span
-                  className={
-                    card.metricsClassName ||
-                    "mt-2 flex items-center gap-2 text-sm font-semibold"
-                  }
-                >
-                  {card.metrics.map((metric, index) => (
-                    <span key={metric.label} className="flex items-center gap-2">
-                      {index > 0 && (
-                        <span className="h-4 w-px bg-[#d7dce8]" aria-hidden="true" />
-                      )}
-                      <span className={metric.tone}>{metric.label}</span>
-                    </span>
-                  ))}
-                </span>
+            {card.suffixChip &&
+              (card.trendValue >= 0 ? (
+                <MdTrendingUp size={12} aria-hidden="true" />
               ) : (
-                <span
-                  className={`mt-1 block ${
-                    card.valueClassName ||
-                    (card.swapTitleValueStyle
-                      ? "text-sm font-pmedium"
-                      : "text-xl font-pbold")
-                  } ${
-                    card.valueTone || "text-[#1E3D73]"
-                  }`}
-                >
-                  {card.value}
-                </span>
-              )}
-            </span>
-          </CardElement>
+                <MdTrendingDown size={12} aria-hidden="true" />
+              ))}
+            {card.suffix}
+          </span>
+        ) : null;
+        const value = card.metrics ? (
+          <span className="inline-flex flex-wrap gap-x-2 text-[11px]">
+            {card.metrics.map((metric) => (
+              <span key={metric.label} className={metric.tone}>
+                {metric.label}
+              </span>
+            ))}
+          </span>
+        ) : (
+          card.value
+        );
+        return (
+          <KpiCard
+            key={card.title}
+            label={card.title}
+            subLabel={card.period}
+            value={value}
+            icon={card.icon}
+            iconTone={iconTone}
+            valueTone={valueTone}
+            valueClassName={card.metrics ? "!text-[11px]" : ""}
+            badge={badge}
+            hoverEffect={false}
+            to={card.clickable === false ? undefined : card.route}
+          />
         );
       })}
     </div>
@@ -476,6 +399,8 @@ const InvestorSnapshotSection = ({
   actualFinancialsByYear = {},
   snapshotFinancialsByYear,
   snapshotRoute,
+  useSharedSection = true,
+  disableCardHoverMovement = false,
 }) => {
   const snapshotNavigate = useNavigate();
   const [calendarAnchorEl, setCalendarAnchorEl] = useState(null);
@@ -608,14 +533,19 @@ const InvestorSnapshotSection = ({
     return null;
   }
 
-  return (
-    <WidgetSection
-      border
-      normalCase
-      borderColor="#1E3D73"
-      bodyBorderColor="#9FB2CF"
-      title={
-        <button type="button" onClick={() => snapshotRoute && snapshotNavigate(snapshotRoute)} className="inline-flex items-baseline gap-2 whitespace-nowrap text-left leading-none text-[#1E3D73]">
+  const SnapshotSectionWrapper = useSharedSection
+    ? DashboardSection
+    : WidgetSection;
+  const snapshotTitle = useSharedSection ? (
+    <button
+      type="button"
+      onClick={() => snapshotRoute && snapshotNavigate(snapshotRoute)}
+      className="inline-flex items-baseline whitespace-nowrap text-left font-pmedium text-[15px] uppercase leading-snug tracking-[0.01em] text-[#1E3D73]"
+    >
+      3 YEARS SNAPSHOT - FY 2024-25 TO FY 2026-27
+    </button>
+  ) : (
+    <button type="button" onClick={() => snapshotRoute && snapshotNavigate(snapshotRoute)} className="inline-flex items-baseline gap-2 whitespace-nowrap text-left leading-none text-[#1E3D73]">
           <span
             aria-label="BIZNest"
             className="inline-flex shrink-0 items-baseline whitespace-nowrap leading-none text-[#2a2525]"
@@ -628,76 +558,104 @@ const InvestorSnapshotSection = ({
             3 YEARS SNAPSHOT - FY 2024-25 TO FY 2026-27
           </span>
         </button>
-      }
+  );
+
+  return (
+    <SnapshotSectionWrapper
+      {...(useSharedSection
+        ? { headerClassName: "min-h-[66px]" }
+        : {
+            border: true,
+            normalCase: true,
+            borderColor: "#1E3D73",
+            bodyBorderColor: "#9FB2CF",
+          })}
+      title={snapshotTitle}
     >
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {cards.map((card) => {
           const Icon = card.icon;
+          const renderRows = (rows) => (
+            <div className="flex flex-col divide-y divide-[#edf1f6]">
+              {rows.map((row) => (
+                <div
+                  key={row.label}
+                  className="flex items-center justify-between gap-4 py-2 text-sm"
+                >
+                  <span className="text-sm font-pregular text-[#1E3D73]">
+                    {row.label}
+                  </span>
+                  <span className={`text-sm font-pregular ${row.tone}`}>
+                    {row.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          );
+          const calendarAction = card.hasCalendar ? (
+            <button
+              type="button"
+              aria-label="Open FY 2025-26 calendar"
+              onClick={(event) => {
+                event.stopPropagation();
+                setCalendarAnchorEl(event.currentTarget);
+              }}
+              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${card.tone}`}
+            >
+              <Icon size={28} />
+            </button>
+          ) : null;
 
           return (
             <div key={card.title} className="flex flex-col gap-3">
-              <div className="rounded-lg border border-[#e8ecf4] bg-white p-5 text-left shadow-sm">
-                <div className="mb-4 flex items-center gap-4">
-                  {card.hasCalendar ? (
-                    <button
-                      type="button"
-                      aria-label="Open FY 2025-26 calendar"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setCalendarAnchorEl(event.currentTarget);
-                      }}
-                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${card.tone}`}
-                    >
-                      <Icon size={28} />
-                    </button>
-                  ) : (
-                    <span
-                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${card.tone}`}
-                    >
-                      <Icon size={28} />
-                    </span>
-                  )}
-                  <span className="text-base font-pmedium text-[#1E3D73]">
-                    {card.title}
-                  </span>
-                </div>
-                <div className="flex flex-col divide-y divide-[#edf1f6]">
-                  {card.rows.map((row) => (
-                    <div
-                      key={row.label}
-                      className="flex items-center justify-between gap-4 py-2 text-sm"
-                    >
-                      <span className="text-sm font-pregular text-[#1E3D73]">
-                        {row.label}
-                      </span>
-                      <span className={`text-sm font-pregular ${row.tone}`}>
-                        {row.value}
+              {useSharedSection ? (
+                <>
+                  <DashboardMetricCard
+                    title={card.title}
+                    icon={card.hasCalendar ? undefined : Icon}
+                    iconClassName={card.tone}
+                    leadingAction={calendarAction}
+                    liftOnHover={!disableCardHoverMovement}
+                  >
+                    {renderRows(card.rows)}
+                  </DashboardMetricCard>
+                  <DashboardMetricCard
+                    title={card.perSqFtTitle}
+                    headerRight={card.perSqFtTotal}
+                    compact
+                    liftOnHover={!disableCardHoverMovement}
+                  >
+                    {renderRows(card.perSqFtRows)}
+                  </DashboardMetricCard>
+                </>
+              ) : (
+                <>
+                  <div className="rounded-lg border border-[#e8ecf4] bg-white p-5 text-left shadow-sm">
+                    <div className="mb-4 flex items-center gap-4">
+                      {card.hasCalendar ? (
+                        calendarAction
+                      ) : (
+                        <span
+                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${card.tone}`}
+                        >
+                          <Icon size={28} />
+                        </span>
+                      )}
+                      <span className="text-base font-pmedium text-[#1E3D73]">
+                        {card.title}
                       </span>
                     </div>
-                  ))}
-                </div>
-              </div>
-              <div className="rounded-lg border border-[#e8ecf4] bg-white px-5 py-3 text-left shadow-sm">
-                <div className="mb-4 flex items-center justify-between gap-4 text-base font-pmedium text-[#1E3D73]">
-                  <span>{card.perSqFtTitle}</span>
-                  <span className="shrink-0">{card.perSqFtTotal}</span>
-                </div>
-                <div className="flex flex-col divide-y divide-[#edf1f6]">
-                  {card.perSqFtRows.map((row) => (
-                  <div
-                    key={row.label}
-                    className="flex items-center justify-between gap-4 py-2 text-sm"
-                  >
-                    <span className="text-sm font-pregular text-[#1E3D73]">
-                      {row.label}
-                    </span>
-                    <span className={`text-sm font-pregular ${row.tone}`}>
-                      {row.value}
-                    </span>
+                    {renderRows(card.rows)}
                   </div>
-                  ))}
-                </div>
-              </div>
+                  <div className="rounded-lg border border-[#e8ecf4] bg-white px-5 py-3 text-left shadow-sm">
+                    <div className="mb-4 flex items-center justify-between gap-4 text-base font-pmedium text-[#1E3D73]">
+                      <span>{card.perSqFtTitle}</span>
+                      <span className="shrink-0">{card.perSqFtTotal}</span>
+                    </div>
+                    {renderRows(card.perSqFtRows)}
+                  </div>
+                </>
+              )}
             </div>
           );
         })}
@@ -716,7 +674,7 @@ const InvestorSnapshotSection = ({
           />
         </LocalizationProvider>
       </Popover>
-    </WidgetSection>
+    </SnapshotSectionWrapper>
   );
 };
 
@@ -833,17 +791,12 @@ const InvestorAnnualMonthlyMixIncome = ({ hasPermission }) => {
       data={investorMixIncomeData}
       dateKey="date"
       valueKey="revenue"
-      graphTitle={
-        <span className="inline-flex items-baseline gap-2 leading-none text-[#1E3D73]">
-          <InvestorHeaderLogo />
-          <span className="inline-flex items-baseline leading-none">
-            {`Monthly Income Breakdown Distribution - ${fiscalYearLabel(dayjs())}`}
-          </span>
-        </span>
-      }
+      graphTitle={`Monthly Income Breakdown Distribution - ${fiscalYearLabel(dayjs())}`}
       chartOptions={options}
       hideYearNavigation
       investorVariant
+      chartHeight={300}
+      sharedDashboardChart
       hideHeaderAmounts
       includeWorkation
       balanceTooltipPercentages
@@ -926,7 +879,7 @@ const InvestorOccupiedInventoryGraph = ({ hasPermission, className = "" }) => {
                 ?.total || "",
             style: {
               color: "#1E3D73",
-              fontSize: "12px",
+              fontSize: "10px",
               fontWeight: 700,
             },
           },
@@ -944,7 +897,7 @@ const InvestorOccupiedInventoryGraph = ({ hasPermission, className = "" }) => {
       },
       style: {
         colors: ["#ffffff"],
-        fontSize: "12px",
+        fontSize: "10px",
         fontWeight: 700,
       },
     },
@@ -1005,33 +958,20 @@ const InvestorOccupiedInventoryGraph = ({ hasPermission, className = "" }) => {
   return (
     <div className={`flex flex-col gap-4 ${className}`}>
       {/* Live API-based CheckAvailability graph is temporarily disabled for the Investor Dashboard. */}
-      <WidgetSection
-        border
-        borderColor="#1E3D73"
-        bodyBorderColor="#9FB2CF"
-        normalCase
-        title={
-          <span className="inline-flex items-baseline gap-2 leading-none text-[#1E3D73]">
-            <InvestorHeaderLogo />
-            <span className="inline-flex items-baseline leading-none">
-              - INVENTORY VS OCCUPANCY
-            </span>
-          </span>
-        }
-        headerRightContent={
-          <span className="rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
-            AVERAGE OCCUPANCY - {averageOccupancyPercent}%
-          </span>
-        }
+      <DashboardSection
+        title="- INVENTORY VS OCCUPANCY"
+        chips={[
+          { label: "Average Occupancy", value: `${averageOccupancyPercent}%` },
+        ]}
       >
-        <div className="w-full min-w-0 overflow-hidden">
+        <ChartFrame height={300} className="w-full min-w-0 overflow-hidden">
           <NormalBarGraph
             data={inventorySeries}
             options={inventoryOptions}
-            height={390}
+            height={300}
           />
-        </div>
-      </WidgetSection>
+        </ChartFrame>
+      </DashboardSection>
 
       {visibleOccupancyGraphs.length > 0 && (
         <InvestorOperationalCharts
@@ -1321,7 +1261,7 @@ const InvestorAppreciationCenter = () => {
     plotOptions: {
       bar: {
         borderRadius: 5,
-        columnWidth: "38%",
+        columnWidth: "40%",
         dataLabels: {
           position: "top",
         },
@@ -1350,7 +1290,7 @@ const InvestorAppreciationCenter = () => {
       offsetY: -20,
       style: {
         colors: ["#1E3D73"],
-        fontSize: "12px",
+        fontSize: "10px",
         fontWeight: 600,
       },
     },
@@ -1407,12 +1347,7 @@ const InvestorAppreciationCenter = () => {
     >
       <YearlyGraph
         title={
-          <span className="inline-flex items-baseline gap-2 leading-none text-[#1E3D73]">
-            <InvestorHeaderLogo />
-            <span className="inline-flex items-baseline leading-none">
-              {`REAL ESTATE OWNED — ${currentFiscalYear.replace("-", "–")}`}
-            </span>
-          </span>
+          `REAL ESTATE OWNED — ${currentFiscalYear.replace("-", "–")}`
         }
         data={graphData}
         options={options}
@@ -1429,7 +1364,39 @@ const InvestorAppreciationCenter = () => {
           ) : null
         }
         hideYearNavigation
-        chartHeight={360}
+        chartHeight={270}
+        chartFrameHeight={360}
+        sharedDashboardBarChart
+        sharedDashboardBarChartProps={{
+          chartId: "investor-real-estate-owned",
+          stacked: false,
+          showTotals: false,
+          showDataLabels: true,
+          formatDataLabel: (_value, { dataPointIndex }) => {
+            const amount = valuationMonths[dataPointIndex]?.amount || 0;
+            return formatGraphScaleAmount(
+              amount,
+              convert,
+              valuationDisplayScale,
+              2,
+            );
+          },
+          dataLabelPosition: "top",
+          dataLabelOffsetY: -20,
+          dataLabelColor: "#1E3D73",
+          dataLabelFontSize: "10px",
+          columnWidth: "40%",
+          barBorderRadius: 5,
+          colors: ["#0BDA51"],
+          showLegend: false,
+          yTitle: `Property Owned ${valuationScaleLabel} (${currency})`,
+          formatAxis: (value) => Number(value).toFixed(0),
+          yAxisMax: valuationScaleMaximum,
+          yAxisTickAmount: 4,
+          customTooltip: () => "",
+          animationsEnabled: false,
+        }}
+        sharedSectionFrame
         sectionBorderColor="#1E3D73"
         sectionBodyBorderColor="#9FB2CF"
       />
@@ -1580,14 +1547,7 @@ const InvestorUniqueClientsGraph = () => {
     <LeadsLayout
       data={clientsByMonth}
       hideAccordion
-      title={
-        <span className="inline-flex items-baseline gap-2 leading-none text-[#1E3D73]">
-          <InvestorHeaderLogo />
-          <span className="inline-flex items-baseline leading-none">
-            ACTIVE UNIQUE CLIENTS
-          </span>
-        </span>
-      }
+      title="ACTIVE UNIQUE CLIENTS"
       titleAmount={averageMonthlyUniqueClientTitle}
       hideMonthAxisTitle
       noOuterPadding
@@ -1595,6 +1555,7 @@ const InvestorUniqueClientsGraph = () => {
       investorTitleAmountChip
       hideFinancialYearControls
       showAllInvestorClientVerticals
+      sharedDashboardBarChart
     >
       {/*
       <div className="border-b border-borderGray px-4 pb-4">
@@ -1639,6 +1600,7 @@ const InvestorIncomeExpenseGraph = ({
   snapshotOnly = false,
   snapshotFinancialsByYear,
   snapshotRoute,
+  sharedSnapshotSection = false,
   totalInventory,
 }) => {
   const { currency, convert, format } = useCurrency();
@@ -2153,6 +2115,34 @@ const InvestorIncomeExpenseGraph = ({
     },
   };
 
+  const projectionChartProps = {
+    chartId: "bargraph-investor-income-expense",
+    stacked: false,
+    showTotals: false,
+    showDataLabels: true,
+    formatDataLabel: options.dataLabels.formatter,
+    dataLabelPosition: "top",
+    dataLabelOffsetY: options.dataLabels.offsetY,
+    dataLabelColor: "#1E3D73",
+    dataLabelFontSize: "10px",
+    columnWidth: options.plotOptions.bar.columnWidth,
+    barStrokeWidth: options.stroke.width,
+    barStrokeColor: "#ffffff",
+    barBorderRadius: options.plotOptions.bar.borderRadius,
+    barBorderRadiusApplication: "around",
+    yAxisMax: options.yaxis.max,
+    yAxisTickAmount: options.yaxis.tickAmount,
+    yTitle: options.yaxis.title.text,
+    formatAxis: options.yaxis.labels.formatter,
+    formatTooltip: options.tooltip.y.formatter,
+    colors: options.colors,
+    showLegend: false,
+    chartEvents: {
+      mounted: applyProjectionGradients,
+      updated: applyProjectionGradients,
+    },
+  };
+
   const projectionLegend = (
     <div className="flex items-center justify-center gap-4 text-xs">
       {[
@@ -2186,6 +2176,7 @@ const InvestorIncomeExpenseGraph = ({
       currentAssetValueOwned={snapshotAssetValueOwned} currentExitInventory={totalInventory}
       currentProjectedFinancials={projectedFinancials} actualFinancialsByYear={actualFinancialsByYear}
       snapshotFinancialsByYear={snapshotFinancialsByYear} snapshotRoute={snapshotRoute}
+      useSharedSection={sharedSnapshotSection}
     />;
   }
   return (
@@ -2194,29 +2185,20 @@ const InvestorIncomeExpenseGraph = ({
         data={displayedProjectionSeries}
         options={options}
         chartId="bargraph-investor-income-expense"
-        title={
-          <span className="inline-flex items-baseline gap-2 leading-none text-[#1E3D73]">
-            <InvestorHeaderLogo />
-            <span className="inline-flex items-baseline leading-none">
-              {`PROJECTIONS - ${selectedFiscalYear}`}
-            </span>
-          </span>
-        }
-        chartHeight={360}
+        title={`PROJECTIONS - ${selectedFiscalYear}`}
+        chartHeight={300}
         chartTopContent={projectionLegend}
-        headerRightContent={
-          <div className="flex items-center justify-center gap-2 rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
-            <span>Projection:</span>
-            <span>
-              {formatGraphAmount(projectedIncomeTotal, currency, convert)}
-            </span>
-          </div>
-        }
+        dashboardSectionChips={[
+          {
+            label: "Projection",
+            value: formatGraphAmount(projectedIncomeTotal, currency, convert),
+          },
+        ]}
         currentYear={selectedFiscalYear}
         onYearChange={setSelectedFiscalYear}
         hideYearNavigation
-        sectionBorderColor="#1E3D73"
-        sectionBodyBorderColor="#9FB2CF"
+        sharedDashboardBarChart
+        sharedDashboardBarChartProps={projectionChartProps}
       />
       <InvestorSnapshotSection
         format={(amount, options) =>
@@ -2229,6 +2211,7 @@ const InvestorIncomeExpenseGraph = ({
         currentExitInventory={totalInventory}
         currentProjectedFinancials={projectedFinancials}
         actualFinancialsByYear={actualFinancialsByYear}
+        disableCardHoverMovement
       />
       <InvestorAnnualMonthlyMixIncome hasPermission={hasPermission} />
       <InvestorOccupiedInventoryGraph hasPermission={hasPermission} />
@@ -2236,7 +2219,7 @@ const InvestorIncomeExpenseGraph = ({
   );
 };
 
-const InvestorDashboard = ({ snapshotOnly = false, snapshotRoute, snapshotFinancialsByYear }) => {
+const InvestorDashboard = ({ snapshotOnly = false, snapshotRoute, snapshotFinancialsByYear, sharedSnapshotSection = true }) => {
   const { currency, convert } = useCurrency();
   const axios = useAxiosPrivate();
   const location = useLocation();
@@ -2580,20 +2563,21 @@ const InvestorDashboard = ({ snapshotOnly = false, snapshotRoute, snapshotFinanc
 
 if (snapshotOnly) {
     return <InvestorIncomeExpenseGraph snapshotOnly snapshotFinancialsByYear={snapshotFinancialsByYear} snapshotRoute={snapshotRoute}
+      sharedSnapshotSection={sharedSnapshotSection}
       assetValueOwned={assetValueOwned} snapshotAssetValueOwned={assetValueOwned}
       projectedFinancials={projectedFinancials} totalInventory={INVESTOR_HARDCODED_DESKS} />;
   }
   return (
     <div className="flex flex-col gap-4 p-3 pt-3">
       {showDashboardHome && (
-        <div className="overflow-hidden rounded-lg">
-          <div className="relative h-44 w-full md:h-56 xl:h-64">
+        <div className="overflow-hidden rounded-lg border border-[#e8ecf4] bg-white shadow-sm">
+          <div className="relative h-56 w-full md:h-60">
             <img
               src={investorBanner}
               alt="Investor dashboard banner"
               className="h-full w-full object-cover object-left"
             />
-            <div className="absolute inset-y-0 left-0 flex w-[58%] flex-col justify-between px-0 py-2">
+            <div className="absolute inset-y-0 left-0 flex w-[58%] flex-col justify-between pl-4 pr-0 py-2">
               <p className="font-pregular text-xs uppercase tracking-[0.02em] text-[#58709A] sm:text-base lg:text-lg">
                 Investor Dashboard
               </p>
@@ -2631,7 +2615,6 @@ if (snapshotOnly) {
             formatGraphAmount(amount, currency, convert, options)
           }
           hasPermission={hasPermission}
-          navigate={navigate}
           totalInventory={INVESTOR_HARDCODED_DESKS}
           occupiedInventory={occupiedInventory}
           inventoryOccupancyPercent={inventoryOccupancyPercent}
@@ -2644,7 +2627,6 @@ if (snapshotOnly) {
           projectedExpense={projectedFinancials.expense}
           projectedProfitLoss={projectedFinancials.profitLoss}
           projectedRevenueGrowth={projectedFinancials.revenueGrowth}
-          compactPercentageChips={!isBrowserZoomedOut}
         />
       )}
       {(showDashboardHome || showIncomeExpensePage) && canViewIncomeExpenseGraph && (
@@ -2690,7 +2672,7 @@ if (snapshotOnly) {
       {visibleOperationalGraphs.some(
         (key) => !operationalGraphsBeforeMeeting.includes(key),
       ) && (
-        <div className={showDashboardHome ? "-mt-6" : "mt-0.5"}>
+        <div className={showDashboardHome ? "" : "mt-0.5"}>
           <InvestorOperationalCharts
             visibleCharts={visibleOperationalGraphs.filter(
               (key) => !operationalGraphsBeforeMeeting.includes(key),

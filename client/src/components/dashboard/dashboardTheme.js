@@ -41,6 +41,8 @@ export const VALUE_TONES = {
 // Hover effects: KPI cards lift with a soft glow, large sections only glow.
 export const CARD_HOVER =
   "transition duration-[180ms] ease-[ease] hover:-translate-y-0.5 hover:border-[#d8e5f7] hover:shadow-[0_10px_22px_rgba(30,61,115,0.10)] motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+export const CARD_HOVER_STATIC =
+  "transition duration-[180ms] ease-[ease] hover:border-[#d8e5f7] hover:shadow-[0_10px_22px_rgba(30,61,115,0.10)] motion-reduce:transition-none";
 export const SECTION_HOVER =
   "transition-shadow duration-[180ms] ease-[ease] hover:shadow-[0_6px_16px_rgba(30,61,115,0.08)]";
 

@@ -5,8 +5,16 @@ const buttonClass =
 
 // Arrows around a period such as "FY 2026-27" or "October 2026".
 // Leave out onPrevious / onNext to disable that arrow.
-const PeriodPager = ({ label, unit = "period", onPrevious, onNext }) => (
-  <div className="mt-2 flex items-center justify-center gap-3.5 font-pmedium text-[11.5px] text-[#1E3D73]">
+const PeriodPager = ({
+  label,
+  unit = "period",
+  onPrevious,
+  onNext,
+  compact = false,
+}) => (
+  <div
+    className={`${compact ? "mt-0 gap-3.5" : "mt-2 gap-3.5"} flex items-center justify-center font-pmedium text-[11.5px] text-[#1E3D73]`}
+  >
     <button
       type="button"
       aria-label={`Previous ${unit}`}

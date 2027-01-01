@@ -233,6 +233,20 @@ const Sidebar = ({ drawerOpen, onCloseDrawer }) => {
           route: "/app/dashboard/finance-dashboard1",
           icon: <PiHandCoinsFill />,
           permission: PERMISSIONS.SIDEBAR_FINANCE_DASHBOARD1.value,
+          submenus: [
+            {
+              id: 1201,
+              title: "Mustaro",
+              route: "/app/dashboard/finance-dashboard1/mustaro",
+              permission: PERMISSIONS.FINANCE1_MUSTARO.value,
+            },
+            {
+              id: 1202,
+              title: "Dempo",
+              route: "/app/dashboard/finance-dashboard1/dempo",
+              permission: PERMISSIONS.FINANCE1_DEMPO.value,
+            },
+          ],
         },
         {
           id: 4,

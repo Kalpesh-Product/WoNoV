@@ -1,6 +1,5 @@
 import { Breadcrumbs, Typography, Link } from "@mui/material";
 import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
-import CurrencySelector from "./CurrencySelector";
 import { useSelector } from "react-redux";
 import useAuth from "../hooks/useAuth";
 import { getModuleDisplayName } from "../utils/permissionModules";
@@ -72,7 +71,7 @@ const BreadCrumbComponent = () => {
       return "Sales Dashboard";
     }
 
-    if (location.pathname.toLowerCase().startsWith("/app/dashboard/finance-dashboard/")) {
+    if (/^\/app\/dashboard\/finance-dashboard1?\//.test(location.pathname.toLowerCase())) {
       if (["stc", "mustaro"].includes(value.toLowerCase())) return "Mustaro";
       if (["dtc", "dempo"].includes(value.toLowerCase())) return "Dempo";
     }
@@ -433,11 +432,6 @@ const BreadCrumbComponent = () => {
       >
         {breadcrumbs}
       </Breadcrumbs>
-      {location.pathname.includes("/investor-dashboard") && (
-        <div className="hidden md:block">
-          <CurrencySelector />
-        </div>
-      )}
     </div>
   );
 };

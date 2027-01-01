@@ -5,7 +5,8 @@ import { useNavigate } from "react-router-dom";
 import ReactApexChart from "react-apexcharts";
 import dayjs from "dayjs";
 import AgTable from "../../../components/AgTable";
-import PieChartMui from "../../../components/graphs/PieChartMui";
+import DashboardPieChart from "../../../components/dashboard/DashboardPieChart";
+import DashboardSection from "../../../components/dashboard/DashboardSection";
 import WidgetSection from "../../../components/WidgetSection";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import useResponsiveChart from "../../../hooks/useResponsiveChart";
@@ -59,17 +60,6 @@ const nonClickableOccupancyCharts = new Set([
   "age",
 ]);
 
-const InvestorHeaderLogo = () => (
-  <span
-    aria-label="BIZ NEST"
-    className="inline-flex items-baseline whitespace-nowrap text-[1em] normal-case leading-none text-[#2a2525]"
-  >
-    <span>BI</span>
-    <span className="text-[#e33434]">Z</span>
-    <span>&nbsp;N<span className="lowercase">est</span></span>
-  </span>
-);
-
 const legendFormatter = (seriesName) =>
   `<span title="${seriesName}" style="display:inline-block;max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;font-size:12px;line-height:1.2;">${seriesName}</span>`;
 
@@ -105,10 +95,12 @@ const pieOptions = (
   otherStates = [],
   sectorTooltip = false,
   otherSectors = [],
+  customScale = 1,
 ) => ({
   chart: { type: "pie", fontFamily: "Poppins-Regular" },
   labels,
   colors,
+  plotOptions: { pie: { customScale } },
   legend: {
     show: !singleLine,
     position: "bottom",
@@ -481,9 +473,6 @@ const InvestorOperationalCharts = ({
       ["age", "gender", "sector", "india"].includes(key) ||
       (investorInventoryStyle && ["sector", "india"].includes(key));
     const useNavyText = ["age", "gender", "sector", "india"].includes(key);
-    const useInvestorBorder = ["age", "gender", "sector", "india"].includes(
-      key,
-    );
     const customChartLegend = hasScrollableLegend && (
       <div className="w-full max-w-full px-2 pb-1 select-none">
         <div
@@ -519,29 +508,11 @@ const InvestorOperationalCharts = ({
     );
 
     return (
-      <WidgetSection
+      <DashboardSection
         key={key}
-        borderColor={useInvestorBorder ? "#1E3D73" : undefined}
-        bodyBorderColor={useInvestorBorder ? "#9FB2CF" : undefined}
-        title={
-          useBlueText ? (
-            <span
-              className={`inline-flex items-baseline gap-2 ${
-                useNavyText ? "text-[#1E3D73]" : "text-[#1234c9]"
-              }`}
-            >
-              {useNavyText ? (
-                <InvestorHeaderLogo />
-              ) : null}
-              <span>{chartTitle}</span>
-            </span>
-          ) : (
-            chartTitle
-          )
-        }
-        border
-        height={flushLayout ? "h-[433px]" : undefined}
-       // height={fillHeight}
+        title={chartTitle}
+        headerClassName="min-h-[58px]"
+        className={flushLayout ? "h-[433px]" : ""}
       >
         <div
           className={isClickable ? "cursor-pointer" : ""}
@@ -565,7 +536,7 @@ const InvestorOperationalCharts = ({
             : {})}
         >
           {isLoading ? (
-            <div className="flex h-80 items-center justify-center">
+            <div className="flex h-[270px] items-center justify-center">
               <CircularProgress />
             </div>
           ) : chart.donut ? (
@@ -586,7 +557,7 @@ const InvestorOperationalCharts = ({
                   : "w-full"
               }
             >
-              <PieChartMui
+              <DashboardPieChart
                 data={chart.data}
                 options={pieOptions(
                   labels,
@@ -600,19 +571,15 @@ const InvestorOperationalCharts = ({
                   chart.data.find((item) => item.label === "Other")?.states || [],
                   key === "sector" && sectorOtherTooltip,
                   chart.data.find((item) => item.label === "Other")?.sectors || [],
+                  nonClickableOccupancyCharts.has(key) ? 0.87 : 1,
                 )}
-                width={500}
-                height={350}
+                height={customChartLegend ? 308 : 270}
                 customLegend={customChartLegend}
-                customChartAreaHeight={
-                  key === "age" || key === "gender" ? 302 : undefined
-                }
-                centerAlign
               />
             </div>
           )}
         </div>
-      </WidgetSection>
+      </DashboardSection>
     );
   };
 
@@ -745,7 +712,7 @@ const InvestorOperationalCharts = ({
       {regularCharts.length > 0 && (
         <WidgetSection
           layout={2}
-          gridGap={investorInventoryStyle ? "gap-x-4 gap-y-4" : "gap-x-4 gap-y-6"}
+          gridGap="gap-x-4 gap-y-6"
           padding={investorInventoryStyle || noOuterPadding}
         >
           {regularCharts.map(renderChart)}

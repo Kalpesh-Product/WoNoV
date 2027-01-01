@@ -311,7 +311,6 @@ const SalesDashboard = () => {
   const allowedCards = cardsConfig.filter(
     (card) => !card.permission || userPermissions.includes(card.permission),
   );
-
   const managerByDepartmentName = useMemo(() => {
     const map = new Map();
 

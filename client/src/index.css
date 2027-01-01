@@ -29,8 +29,22 @@
 .content-reveal {
   animation: contentReveal 200ms ease-out both;
 }
+@keyframes dashboardSectionEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.dashboard-section-enter {
+  animation: dashboardSectionEnter 360ms ease-out both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .content-reveal {
+  .content-reveal,
+  .dashboard-section-enter {
     animation: none;
   }
 }
@@ -1404,6 +1418,16 @@ button[data-export-action="true"] {
 
 .fy-percentage-chart .apexcharts-canvas {
   overflow: visible !important;
+}
+
+.finance1-cashflow-chart .apexcharts-canvas,
+.finance1-cashflow-chart .apexcharts-svg,
+.finance1-cashflow-chart .apexcharts-tooltip {
+  overflow: visible !important;
+}
+
+.finance1-cashflow-chart .apexcharts-tooltip {
+  z-index: 20 !important;
 }
 
 .investor-unique-clients-chart .apexcharts-canvas {

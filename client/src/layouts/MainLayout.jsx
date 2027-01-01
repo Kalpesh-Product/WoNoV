@@ -95,8 +95,6 @@ const MainLayout = () => {
     return total + count;
   }, 0);
   const isMobile = useMediaQuery("(max-width: 768px)");
-  const isInvestorDashboard = location.pathname.includes("/investor-dashboard");
-
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -158,14 +156,7 @@ const MainLayout = () => {
 
         <div className="min-w-0 flex-1">
           <main className="w-full min-w-0 bg-[#F7F8FA] p-3 flex flex-col gap-2">
-            <div
-              aria-hidden={isInvestorDashboard || undefined}
-              className={`grid overflow-hidden rounded-t-md bg-white transition-[grid-template-rows,opacity] duration-200 ease-out ${
-                isInvestorDashboard
-                  ? "pointer-events-none grid-rows-[0fr] opacity-0"
-                  : "grid-rows-[1fr] opacity-100"
-              }`}
-            >
+            <div className="grid overflow-hidden rounded-t-md bg-white">
               <div className="min-h-0 overflow-hidden">
                 <div className="p-4">
                   <BreadCrumbComponent />

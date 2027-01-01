@@ -1,11 +1,16 @@
 import React, { useEffect, useState } from "react";
 import WidgetSection from "../WidgetSection";
 import BarGraph from "./BarGraph";
+import DashboardBarChart from "../dashboard/DashboardBarChart";
+import DashboardSection from "../dashboard/DashboardSection";
+import ChartFrame from "../dashboard/ChartFrame";
+import { chartAnimations } from "../dashboard/dashboardTheme";
+import PeriodPager from "../dashboard/PeriodPager";
 import SecondaryButton from "../SecondaryButton";
 import { MdNavigateBefore, MdNavigateNext } from "react-icons/md";
 
 const YearlyGraph = ({
-  options,
+  options = {},
   data,
   dataPoint,
   title,
@@ -27,6 +32,7 @@ const YearlyGraph = ({
   chartTopContent,
   secondParam = false,
   chartHeight,
+  chartFrameHeight,
   sectionHeight = "",
   
   currentYear,
@@ -48,6 +54,10 @@ const YearlyGraph = ({
   containerStyle,
   titleClassName = "",
   uniformNavigationButtons = false,
+  sharedDashboardBarChart = false,
+  sharedDashboardBarChartProps = {},
+  sharedSectionFrame = false,
+  dashboardSectionChips = [],
 }) => {
    const yearKey = dataPoint === "name" ? "name" : "group";
   const currentDate = new Date();
@@ -130,6 +140,7 @@ const YearlyGraph = ({
     ...options,
     chart: {
       ...options.chart,
+      ...(sharedSectionFrame ? { animations: chartAnimations(350) } : {}),
       zoom: {
         enabled: false,
       },
@@ -159,35 +170,45 @@ const YearlyGraph = ({
     setSelectedYearStart((prev) => prev + 1);
   };
 
-  return (
-    <div>
-      <WidgetSection
-        normalCase
-        border
-        title={title || "Title not given"}
-        TitleAmount={titleAmount || ""}
-        TitleAmountTotal={TitleAmountTotal}
-        TitleAmountGreen={TitleAmountGreen}
-        TitleAmountRed={TitleAmountRed}
-        totalTitle={totalTitle}
-        headerRightContent={headerRightContent}
-      
-         greenTitle={greenTitle}
-        redTitle={redTitle}
-        summaryChipVariant={summaryChipVariant}
-        summaryChipsClassName={summaryChipsClassName}
-        headerCenterContent={headerCenterContent}
-        headerCenterContentInline={headerCenterContentInline}
-        height={sectionHeight}
-        borderColor={sectionBorderColor}
-        bodyBorderColor={sectionBodyBorderColor}
-        headerStyle={headerStyle}
-        bodyStyle={bodyStyle}
-        containerStyle={containerStyle}
-        titleClassName={titleClassName}
-      >
-        <div className="flex flex-col gap-4">
-          {chartTopContent}
+  const sectionContent = (
+    <div className={`flex flex-col ${sharedDashboardBarChart ? "gap-2" : "gap-4"}`}>
+      {chartTopContent}
+      {sharedDashboardBarChart ? (
+        chartFrameHeight ? (
+          <ChartFrame height={chartFrameHeight}>
+            <DashboardBarChart
+              categories={updatedOptions.xaxis?.categories || []}
+              series={filteredData}
+              height={chartHeight || 300}
+              {...sharedDashboardBarChartProps}
+            />
+          </ChartFrame>
+        ) : (
+          <DashboardBarChart
+            categories={updatedOptions.xaxis?.categories || []}
+            series={filteredData}
+            height={chartHeight || 300}
+            {...sharedDashboardBarChartProps}
+          />
+        )
+      ) : (
+        sharedSectionFrame ? (
+          <ChartFrame height={chartFrameHeight || chartHeight || 300}>
+            <BarGraph
+              key={
+                refreshOnDataChange
+                  ? chartId || "yearly-graph"
+                  : navigationDisplayValue || selectedYear
+              }
+              data={filteredData}
+              options={updatedOptions}
+              chartId={chartId || ""}
+              responsiveResize={responsiveResize}
+              secondParam={secondParam}
+              height={chartHeight}
+            />
+          </ChartFrame>
+        ) : (
           <BarGraph
             key={
               refreshOnDataChange
@@ -201,29 +222,38 @@ const YearlyGraph = ({
             secondParam={secondParam}
             height={chartHeight}
           />
+        )
+      )}
 
-          {!hideYearNavigation && (
-          <div className="flex flex-col justify-center items-center gap-1">
-            {navigationLabel && (
-              <div className="text-black text-content font-semibold">
-                {navigationLabel}
-              </div>
-            )}
-            {/* <div className="flex items-center pb-2 gap-4 mt-4"> */}
-            <div className="flex items-center gap-4 mt-4">
+      {!hideYearNavigation && (
+        <div className="flex flex-col items-center justify-center gap-1">
+          {navigationLabel && (
+            <div className="text-black text-content font-semibold">
+              {navigationLabel}
+            </div>
+          )}
+          {sharedDashboardBarChart ? (
+            <PeriodPager
+              label={navigationDisplayValue || selectedYear}
+              unit="financial year"
+              compact
+              onPrevious={
+                minFiscalYear && selectedYearStart <= minFiscalYear
+                  ? undefined
+                  : goToPrevYear
+              }
+              onNext={goToNextYear}
+            />
+          ) : (
+            <div className="mt-4 flex items-center gap-4">
               <SecondaryButton
                 title={<MdNavigateBefore />}
                 handleSubmit={goToPrevYear}
                 disabled={Boolean(
                   minFiscalYear && selectedYearStart <= minFiscalYear,
                 )}
-                // externalStyles="min-w-24 px-6 py-2 bg-[#B8BDC6] text-primary font-semibold rounded-lg"
-               // disabled={selectedYearIndex === 0}
               />
-              {/* <div className="text-sm min-w-[120px] text-center">
-                {navigationDisplayValue || selectedYear}
-              </div> */}
-               <div className="min-w-[110px] text-center text-primary text-content font-semibold">
+              <div className="min-w-[110px] text-center text-primary text-content font-semibold">
                 {navigationDisplayValue || selectedYear}
               </div>
               <SecondaryButton
@@ -234,13 +264,52 @@ const YearlyGraph = ({
                     ? undefined
                     : "min-w-20 px-6 py-2 bg-[#9ca3af] text-black font-semibold rounded-lg"
                 }
-               // disabled={selectedYearIndex === fiscalYears.length - 1}
               />
             </div>
-          </div>
           )}
         </div>
-      </WidgetSection>
+      )}
+    </div>
+  );
+
+  return (
+    <div>
+      {sharedDashboardBarChart || sharedSectionFrame ? (
+        <DashboardSection
+          title={title || "Title not given"}
+          chips={dashboardSectionChips}
+          headerRightContent={headerRightContent}
+        >
+          {sectionContent}
+        </DashboardSection>
+      ) : (
+        <WidgetSection
+          normalCase
+          border
+          title={title || "Title not given"}
+          TitleAmount={titleAmount || ""}
+          TitleAmountTotal={TitleAmountTotal}
+          TitleAmountGreen={TitleAmountGreen}
+          TitleAmountRed={TitleAmountRed}
+          totalTitle={totalTitle}
+          headerRightContent={headerRightContent}
+          greenTitle={greenTitle}
+          redTitle={redTitle}
+          summaryChipVariant={summaryChipVariant}
+          summaryChipsClassName={summaryChipsClassName}
+          headerCenterContent={headerCenterContent}
+          headerCenterContentInline={headerCenterContentInline}
+          height={sectionHeight}
+          borderColor={sectionBorderColor}
+          bodyBorderColor={sectionBodyBorderColor}
+          headerStyle={headerStyle}
+          bodyStyle={bodyStyle}
+          containerStyle={containerStyle}
+          titleClassName={titleClassName}
+        >
+          {sectionContent}
+        </WidgetSection>
+      )}
     </div>
   );
 };

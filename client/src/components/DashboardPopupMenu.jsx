@@ -14,6 +14,9 @@ const DashboardPopupMenu = ({
   moduleLabel = "Dashboard",
   initialCardTitle = null,
   defaultOpen = false,
+  buttonIcon: ButtonIcon = FiGrid,
+  buttonClassName = "",
+  onNavigate = null,
 }) => {
   const navigate = useNavigate();
   const [anchor, setAnchor] = useState(null);
@@ -32,10 +35,11 @@ const DashboardPopupMenu = ({
     (route) => {
       setAnchor(null);
       startTransition(() => {
-        navigate(route);
+        if (onNavigate) onNavigate(route);
+        else navigate(route);
       });
     },
-    [navigate],
+    [navigate, onNavigate],
   );
 
   if (!cards.length) return null;
@@ -154,9 +158,9 @@ const DashboardPopupMenu = ({
         aria-haspopup="menu"
         aria-expanded={Boolean(anchor)}
         onClick={(event) => setAnchor(event.currentTarget)}
-        className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#C8DCFA] bg-[#EEF5FF] px-3 py-2 font-pmedium text-xs text-[#123B82] shadow-sm focus-visible:outline-none sm:text-sm"
+        className={`inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#C8DCFA] bg-[#EEF5FF] px-3 py-2 font-pmedium text-xs text-[#123B82] shadow-sm focus-visible:outline-none sm:text-sm ${buttonClassName}`}
       >
-        <FiGrid className="text-lg sm:text-xl" aria-hidden="true" />
+        <ButtonIcon className="text-lg sm:text-xl" aria-hidden="true" />
         <span>Menu</span>
         <MdKeyboardArrowDown className="text-lg" aria-hidden="true" />
       </button>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 // Holds the chart's space and draws it once it scrolls into view, so its
 // entry animation is seen and charts further down do not slow the first load.
-const ChartFrame = ({ height, children }) => {
+const ChartFrame = ({ height, children, className = "" }) => {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
 
@@ -21,7 +21,7 @@ const ChartFrame = ({ height, children }) => {
   }, []);
 
   return (
-    <div ref={ref} className="w-full" style={{ minHeight: height }}>
+    <div ref={ref} className={`w-full ${className}`} style={{ minHeight: height }}>
       {visible && children}
     </div>
   );

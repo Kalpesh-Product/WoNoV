@@ -1196,6 +1196,20 @@ module.exports = {
     access: "page",
     route: "/app/dashboard/finance-dashboard1",
   },
+  FINANCE1_MUSTARO: {
+    value: "finance1_mustaro_dashboard",
+    title: "MUSTARO FINANCE DASHBOARD",
+    type: "read",
+    access: "page",
+    route: "/app/dashboard/finance-dashboard1/mustaro",
+  },
+  FINANCE1_DEMPO: {
+    value: "finance1_dempo_dashboard",
+    title: "DEMPO FINANCE DASHBOARD",
+    type: "read",
+    access: "page",
+    route: "/app/dashboard/finance-dashboard1/dempo",
+  },
 
   // Finance Module
   FINANCE_CASHFLOW: {
