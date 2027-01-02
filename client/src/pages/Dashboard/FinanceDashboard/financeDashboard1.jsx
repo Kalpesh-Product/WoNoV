@@ -1081,7 +1081,7 @@ const InvestorAppreciationCenter = () => {
         categories={valuationMonths.map(({ month }) => month)}
         headerRightContent={
           currentValuation ? (
-            <div className="flex items-center justify-center gap-1 rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium text-[#274784]">
+            <div className="flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-1.5 font-pmedium text-sm uppercase leading-snug text-[#274784]">
               <span>REAL ESTATE VALUE :</span>
               <span>
                 {formatGraphAmount(currentValuation.amount, currency, convert)}
@@ -1090,7 +1090,7 @@ const InvestorAppreciationCenter = () => {
           ) : null
         }
         hideYearNavigation
-        chartHeight={360}
+        chartHeight={270}
         sharedSectionFrame
         sectionBorderColor="#1E3D73"
         sectionBodyBorderColor="#9FB2CF"

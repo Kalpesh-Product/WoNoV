@@ -616,6 +616,7 @@ const InvestorSnapshotSection = ({
                     iconClassName={card.tone}
                     leadingAction={calendarAction}
                     liftOnHover={!disableCardHoverMovement}
+                    hoverEffect={!disableCardHoverMovement}
                   >
                     {renderRows(card.rows)}
                   </DashboardMetricCard>
@@ -624,6 +625,7 @@ const InvestorSnapshotSection = ({
                     headerRight={card.perSqFtTotal}
                     compact
                     liftOnHover={!disableCardHoverMovement}
+                    hoverEffect={!disableCardHoverMovement}
                   >
                     {renderRows(card.perSqFtRows)}
                   </DashboardMetricCard>
@@ -1355,7 +1357,7 @@ const InvestorAppreciationCenter = () => {
         categories={valuationMonths.map(({ month }) => month)}
         headerRightContent={
           currentValuation ? (
-            <div className="flex items-center justify-center gap-1 rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium text-[#274784]">
+            <div className="flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-1.5 font-pmedium text-sm uppercase leading-snug text-[#274784]">
               <span>REAL ESTATE VALUE :</span>
               <span>
                 {formatGraphAmount(currentValuation.amount, currency, convert)}
@@ -1365,7 +1367,7 @@ const InvestorAppreciationCenter = () => {
         }
         hideYearNavigation
         chartHeight={270}
-        chartFrameHeight={360}
+        chartFrameHeight={270}
         sharedDashboardBarChart
         sharedDashboardBarChartProps={{
           chartId: "investor-real-estate-owned",

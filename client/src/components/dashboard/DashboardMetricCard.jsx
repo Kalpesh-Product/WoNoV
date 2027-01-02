@@ -10,9 +10,10 @@ const DashboardMetricCard = ({
   children,
   compact = false,
   liftOnHover = true,
+  hoverEffect = true,
 }) => (
   <section
-    className={`min-w-0 rounded-xl border border-[#d7e0ee] bg-white text-left shadow-[0_2px_8px_rgba(30,61,115,0.06)] ${liftOnHover ? CARD_HOVER : CARD_HOVER_STATIC} ${compact ? "px-5 py-3" : "p-5"}`}
+    className={`min-w-0 rounded-xl border border-[#d7e0ee] bg-white text-left shadow-[0_2px_8px_rgba(30,61,115,0.06)] ${hoverEffect ? (liftOnHover ? CARD_HOVER : CARD_HOVER_STATIC) : ""} ${compact ? "px-5 py-3" : "p-5"}`}
   >
     <header className="mb-4 flex items-center justify-between gap-4 text-base font-pmedium text-[#1E3D73]">
       <div className="flex min-w-0 items-center gap-4">

@@ -108,6 +108,7 @@ const FinanceDashboard1Summary = ({ income, expense, profitLoss, incomeGrowth = 
               iconTone={iconTone}
               valueTone={sharedValueTone}
               badge={percentageBadge}
+              hoverEffect
             />
           );
         })}
