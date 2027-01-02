@@ -1834,14 +1834,20 @@ module.exports = {
     access: "page",
     route: "/app/dashboard/sales-dashboard1/average-shortfall-surplus",
   },
-  SALES1_MONTHLY_INCOME_BREAKDOWN_GRAPH: {
-    value: "sales1_monthly_income_breakdown_graph",
-    title: "MONTHLY INCOME BREAKDOWN DISTRIBUTION",
+  SALES1_SALES_DEPARTMENT_REVENUES_GRAPH: {
+    value: "sales1_sales_department_revenues_graph",
+    title: "SALES DEPARTMENT REVENUES GRAPH",
     type: "read",
     access: "page",
-    route: "/app/dashboard/sales-dashboard1/monthly-income-breakdown",
+    route: "/app/dashboard/sales-dashboard1/sales-department-revenues",
   },
-
+  SALES1_ACTIVE_UNIQUE_CLIENTS_GRAPH: {
+    value: "sales1_active_unique_clients_graph",
+    title: "ACTIVE UNIQUE CLIENTS GRAPH",
+    type: "read",
+    access: "page",
+    route: "/app/dashboard/sales-dashboard1/active-unique-clients",
+  },
   SALES_VERTICAL_VIRTUAL_OFFICE: {
     value: "sales_vertical_virtual_office",
     title: "VIRTUAL OFFICE",

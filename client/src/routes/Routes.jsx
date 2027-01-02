@@ -2890,15 +2890,34 @@ export const routes = createBrowserRouter([
                         ),
                       },
                       {
-                        path: "monthly-income-breakdown",
+                        path: "sales-department-revenues",
                         element: (
                           <SidebarDropdown
                             permissions={[
                               PERMISSIONS.SALES_DASHBOARD1_ACCESS.value,
-                              PERMISSIONS.SALES1_MONTHLY_INCOME_BREAKDOWN_GRAPH.value,
+                              PERMISSIONS.SALES1_SALES_DEPARTMENT_REVENUES_GRAPH.value,
                             ]}
                           >
-                            <SalesDashboard1 graphOnly />
+                            <SalesDashboard1
+                              graphOnly
+                              graphView="salesDepartmentRevenues"
+                            />
+                          </SidebarDropdown>
+                        ),
+                      },
+                      {
+                        path: "active-unique-clients",
+                        element: (
+                          <SidebarDropdown
+                            permissions={[
+                              PERMISSIONS.SALES_DASHBOARD1_ACCESS.value,
+                              PERMISSIONS.SALES1_ACTIVE_UNIQUE_CLIENTS_GRAPH.value,
+                            ]}
+                          >
+                            <SalesDashboard1
+                              graphOnly
+                              graphView="activeUniqueClients"
+                            />
                           </SidebarDropdown>
                         ),
                       },

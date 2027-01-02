@@ -140,6 +140,7 @@ const LeadsLayout = ({
   children,
   title = "Unique Clients",
   titleAmount,
+  summaryChipLabel,
   hideMonthAxisTitle = false,
   noOuterPadding = false,
   investorBlueStyle = false,
@@ -366,9 +367,11 @@ const LeadsLayout = ({
         title,
         chips: [
           {
-            label: virtualOfficeOnly
-              ? "Total Unique Clients"
-              : "Average Monthly Unique Client",
+            label:
+              summaryChipLabel ||
+              (virtualOfficeOnly || focusedClientSeries
+                ? "Total Unique Clients"
+                : "Average Monthly Unique Client"),
             value: String(resolvedTitleAmount).split(":").at(-1)?.trim() || "0",
           },
         ],
@@ -429,10 +432,12 @@ const LeadsLayout = ({
   useEffect(() => {
     onSelectedFinancialYearClientsCountChange?.(
       selectedFinancialYearClientsCount,
+      currentFinancialYear,
     );
   }, [
     onSelectedFinancialYearClientsCountChange,
     selectedFinancialYearClientsCount,
+    currentFinancialYear,
   ]);
 
   const uniqueClientsData = useMemo(() => {

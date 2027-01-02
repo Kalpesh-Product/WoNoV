@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { FaChair, FaChartLine, FaFilter } from "react-icons/fa";
@@ -18,7 +18,8 @@ import {
 import DashboardHero from "../../../components/dashboard/DashboardHero";
 import KpiCard from "../../../components/dashboard/KpiCard";
 import KpiGrid from "../../../components/dashboard/KpiGrid";
-import FyBarGraphPercentage from "../../../components/graphs/FyBarGraphPercentage";
+import YearlyGraph from "../../../components/graphs/YearlyGraph";
+import LeadsLayout from "./ViewClients/LeadsLayout";
 import salesDashboardBanner from "../../../assets/sales-dashboard-banner.png";
 import useAxiosPrivate from "../../../hooks/useAxiosPrivate";
 import useUserPermissions from "../../../hooks/useUserPermissions";
@@ -41,7 +42,6 @@ const menuCards = [
   },
 ];
 
-const MONTHLY_REVENUE_PROJECTION = 500000;
 const TOTAL_INVENTORY = 750;
 const OCCUPIED_INVENTORY = 640;
 const OCCUPIED_INVENTORY_PERCENTAGE = 85;
@@ -80,58 +80,6 @@ const getReportingAmount = (row) => {
 };
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
-
-const getAverageUniqueClients = (revenueInvoices) => {
-  const clients = [];
-  const addClient = (date) => {
-    const invoiceDate = dayjs(date);
-    if (invoiceDate.isValid()) clients.push(invoiceDate);
-  };
-
-  asArray(revenueInvoices?.coworkingRevenues).forEach((invoice) =>
-    addClient(invoice?.rentDate),
-  );
-  asArray(revenueInvoices?.virtualOfficeRevenues).forEach((invoice) =>
-    addClient(invoice?.rentDate),
-  );
-  asArray(revenueInvoices?.meetingRevenue).forEach((invoice) =>
-    addClient(invoice?.date),
-  );
-
-  const currentDate = dayjs().startOf("month");
-  const currentFinancialYear =
-    currentDate.month() >= 3 ? currentDate.year() : currentDate.year() - 1;
-  const financialYears = clients.map((date) =>
-    date.month() >= 3 ? date.year() : date.year() - 1,
-  );
-  const financialYear = financialYears.length
-    ? Math.max(...financialYears)
-    : currentFinancialYear;
-  const count = clients.filter((date) => {
-    const year = date.month() >= 3 ? date.year() : date.year() - 1;
-    return (
-      year === financialYear &&
-      (financialYear !== currentFinancialYear ||
-        !currentDate.isBefore(date.startOf("month").add(2, "month"), "month"))
-    );
-  }).length;
-  const elapsedMonths =
-    financialYear === currentFinancialYear
-      ? Array.from({ length: 12 }, (_, index) =>
-          dayjs().year(financialYear).month(3 + index).startOf("month"),
-        ).filter(
-          (month) =>
-            !currentDate.isBefore(month.add(2, "month"), "month"),
-        ).length
-      : financialYear < currentFinancialYear
-        ? 12
-        : 1;
-
-  return {
-    value: Math.round(count / Math.max(elapsedMonths, 1)),
-    fiscalYear: `FY ${financialYear}-${String(financialYear + 1).slice(-2)}`,
-  };
-};
 
 const getNormalizedStatus = (value) => {
   if (typeof value === "string") return value.trim().toLowerCase();
@@ -388,21 +336,246 @@ const getMonthlyIncomeBreakdownData = (simpleRevenue) => {
   ];
 };
 
-const BizNestGraphTitle = () => (
-  <span className="inline-flex items-baseline gap-2 leading-none text-[#1E3D73]">
-    <span
-      aria-label="BIZ Nest"
-      className="inline-flex shrink-0 items-baseline whitespace-nowrap leading-none text-[#2a2525]"
-    >
-      <span>BI</span>
-      <span className="text-[#e33434]">Z</span>
-      <span>&nbsp;N<span className="lowercase">est</span></span>
-    </span>
-    <span className="inline-flex items-baseline leading-none">
-      Monthly Income Breakdown Distribution
-    </span>
-  </span>
-);
+const getSalesDepartmentRevenueByFiscalYear = (simpleRevenue = {}) => {
+  const revenueByYear = {};
+  const addRevenue = (dateValue, amountValue, statusValue) => {
+    if (getNormalizedStatus(statusValue) !== "paid") return;
+    if (dateValue === undefined || dateValue === null || dateValue === "") return;
+    const date = dayjs(dateValue);
+    if (!date.isValid()) return;
+
+    const startYear = date.month() >= 3 ? date.year() : date.year() - 1;
+    const yearKey = `${startYear}-${String((startYear + 1) % 100).padStart(2, "0")}`;
+    const monthIndex = date.month() >= 3 ? date.month() - 3 : date.month() + 9;
+    revenueByYear[yearKey] ||= new Array(12).fill(0);
+    revenueByYear[yearKey][monthIndex] += getNumericAmount(amountValue);
+  };
+
+  asArray(simpleRevenue.meetingRevenue).forEach((item) => {
+    const isDayPass = isDayPassRevenue(item);
+    const paymentReceived = getNormalizedStatus(item?.status) === "paid";
+    const financeVerified = getNormalizedStatus(item?.financeStatus) === "verified";
+    addRevenue(
+      item?.date,
+      item?.taxable,
+      financeVerified && (!isDayPass || paymentReceived) ? "paid" : "unpaid",
+    );
+  });
+  asArray(simpleRevenue.alternateRevenues).forEach((item) =>
+    addRevenue(item?.invoiceCreationDate, item?.taxableAmount, item?.status),
+  );
+  asArray(simpleRevenue.virtualOfficeRevenues).forEach((item) => {
+    const reportingDate = dayjs(
+      item?.rentDate || item?.invoiceUploadedAt || item?.createdAt,
+    );
+    const usesHistoricalRevenue =
+      reportingDate.isValid() &&
+      reportingDate.isBefore(dayjs("2026-09-01"), "month");
+    const amount = usesHistoricalRevenue
+      ? getNumericAmount(item?.revenue ?? item?.taxableAmount)
+      : getNumericAmount(
+          item?.reportingAmount ??
+            item?.receivedAmount ??
+            item?.revenue ??
+            item?.taxableAmount,
+        );
+    addRevenue(
+      item?.rentDate,
+      amount,
+      item?.rentStatus ?? item?.status,
+    );
+  });
+  asArray(simpleRevenue.workationRevenues).forEach((item) =>
+    addRevenue(item?.date, item?.taxableAmount, item?.status),
+  );
+  asArray(simpleRevenue.coworkingRevenues).forEach((item) =>
+    addRevenue(item?.rentDate, item?.revenue, item?.rentStatus),
+  );
+
+  const currentMonth = dayjs().startOf("month");
+  const currentFiscalYearStart =
+    currentMonth.month() >= 3 ? currentMonth.year() : currentMonth.year() - 1;
+  const currentFiscalMonths = Array.from({ length: 12 }, (_, index) =>
+    dayjs(`${currentFiscalYearStart}-04-01`).add(index, "month"),
+  );
+  const latestActualIndex = currentFiscalMonths.reduce(
+    (latestIndex, month, index) =>
+      !currentMonth.isBefore(month.startOf("month").add(2, "month"), "month")
+        ? index
+        : latestIndex,
+    -1,
+  );
+
+  return Object.entries(revenueByYear)
+    .sort(([yearA], [yearB]) => yearA.localeCompare(yearB))
+    .flatMap(([year, data]) => {
+      const startYear = Number(year.split("-")[0]);
+      const group = `FY ${year}`;
+      if (startYear < currentFiscalYearStart) {
+        return [
+          { name: "Revenue Booked", group, data },
+          { name: "Balance KRA Target", group, data: new Array(12).fill(0) },
+        ];
+      }
+      if (startYear > currentFiscalYearStart) return [];
+
+      const actualData = data.map((amount, index) =>
+        index <= latestActualIndex ? amount : 0,
+      );
+      const elapsedMonths = Math.max(latestActualIndex + 1, 0);
+      const averageActualRevenue = elapsedMonths
+        ? actualData.reduce((total, amount) => total + amount, 0) / elapsedMonths
+        : 0;
+      const projectedData = data.map((_, index) =>
+        index > latestActualIndex ? averageActualRevenue : 0,
+      );
+
+      return [
+        { name: "Revenue Booked", group, data: actualData },
+        { name: "Balance KRA Target", group, data: projectedData },
+      ];
+    });
+};
+
+const getSalesUniqueClientInvoicesByMonth = (revenueInvoices = {}) => {
+  const grouped = {};
+  const addInvoice = ({ invoice, typeOfClient, date, client }) => {
+    if (date === undefined || date === null || date === "") return;
+    const invoiceDate = dayjs(date);
+    if (!invoiceDate.isValid()) return;
+
+    const month = invoiceDate.format("MMMM");
+    grouped[month] ||= [];
+    grouped[month].push({
+      client: client || "Unknown",
+      typeOfClient,
+      date: invoiceDate.format("YYYY-MM-DD"),
+      invoiceId: invoice?._id || invoice?.id,
+    });
+  };
+
+  asArray(revenueInvoices.coworkingRevenues).forEach((invoice) =>
+    addInvoice({
+      invoice,
+      typeOfClient: isFlexyDeskRevenue(invoice) ? "Flexy Desk" : "Co-Working",
+      date: invoice?.rentDate,
+      client: invoice?.clientName || invoice?.clientInvoiceName,
+    }),
+  );
+  asArray(revenueInvoices.virtualOfficeRevenues).forEach((invoice) =>
+    addInvoice({
+      invoice,
+      typeOfClient: "Virtual Office",
+      date: invoice?.rentDate,
+      client:
+        invoice?.client?.clientName ||
+        invoice?.clientName ||
+        invoice?.clientInvoiceName,
+    }),
+  );
+  asArray(revenueInvoices.meetingRevenue).forEach((invoice) => {
+    const isDayPass = isDayPassRevenue(invoice);
+    const isCompletedDayPass =
+      getNormalizedStatus(invoice?.status) === "paid" &&
+      getNormalizedStatus(invoice?.financeStatus) === "verified";
+    if (isDayPass && !isCompletedDayPass) return;
+
+    addInvoice({
+      invoice,
+      typeOfClient: isDayPass ? "Day Pass" : "Meeting",
+      date: invoice?.date,
+      client: invoice?.clientName || invoice?.client,
+    });
+  });
+  asArray(revenueInvoices.alternateRevenues).forEach((invoice) =>
+    addInvoice({
+      invoice,
+      typeOfClient: "Alternate",
+      date: invoice?.invoiceCreationDate,
+      client: invoice?.clientName || invoice?.client || invoice?.particulars,
+    }),
+  );
+  asArray(revenueInvoices.workationRevenues).forEach((invoice) =>
+    addInvoice({
+      invoice,
+      typeOfClient: "Workation",
+      date: invoice?.date,
+      client: invoice?.clientName || invoice?.client || invoice?.particulars,
+    }),
+  );
+
+  return Object.entries(grouped).map(([month, clients]) => ({ month, clients }));
+};
+
+const getSalesMonthlyOverallClientCounts = (clientsByMonth, fiscalYearLabel) => {
+  const fiscalYearStart = Number(String(fiscalYearLabel).match(/\d{4}/)?.[0]);
+  if (!Number.isFinite(fiscalYearStart)) return [];
+
+  const currentMonth = dayjs().startOf("month");
+  const currentFiscalYearStart =
+    currentMonth.month() >= 3 ? currentMonth.year() : currentMonth.year() - 1;
+  const fiscalMonths = Array.from({ length: 12 }, (_, index) =>
+    dayjs(`${fiscalYearStart}-04-01`).add(index, "month"),
+  );
+  const actualCountsByMonth = fiscalMonths.map(() => ({}));
+
+  clientsByMonth.flatMap((month) => month.clients).forEach((client) => {
+    const date = dayjs(client?.date);
+    if (!date.isValid()) return;
+    const clientFiscalYearStart = date.month() >= 3 ? date.year() : date.year() - 1;
+    if (clientFiscalYearStart !== fiscalYearStart) return;
+
+    const monthIndex = date.month() >= 3 ? date.month() - 3 : date.month() + 9;
+    if (monthIndex < 0 || monthIndex >= 12) return;
+    const verticalCounts = actualCountsByMonth[monthIndex];
+    verticalCounts[client.typeOfClient] =
+      (verticalCounts[client.typeOfClient] || 0) + 1;
+  });
+
+  const isActualMonthAvailable = (month) =>
+    fiscalYearStart < currentFiscalYearStart ||
+    (fiscalYearStart === currentFiscalYearStart &&
+      !currentMonth.isBefore(month.startOf("month").add(2, "month"), "month"));
+  const elapsedMonths = fiscalMonths.filter(isActualMonthAvailable).length;
+  const actualVerticals = [
+    "Co-Working",
+    "Flexy Desk",
+    "Virtual Office",
+    "Meeting",
+    "Day Pass",
+    "Alternate",
+    "Workation",
+  ];
+  const projectedVerticals = actualVerticals.filter(
+    (vertical) => vertical !== "Workation",
+  );
+
+  return fiscalMonths.map((month, monthIndex) => {
+    const verticalCounts = actualCountsByMonth[monthIndex];
+    if (isActualMonthAvailable(month)) {
+      return actualVerticals.reduce(
+        (total, vertical) => total + (verticalCounts[vertical] || 0),
+        0,
+      );
+    }
+    if (!elapsedMonths) return 0;
+
+    return projectedVerticals.reduce((total, vertical) => {
+      const actualTotal = actualCountsByMonth.reduce(
+        (sum, monthCounts, index) =>
+          sum +
+          (isActualMonthAvailable(fiscalMonths[index])
+            ? monthCounts[vertical] || 0
+            : 0),
+        0,
+      );
+      return total + Math.round(actualTotal / elapsedMonths);
+    }, 0);
+  });
+};
+
+const getTotalUniqueClientTitle = ({ count }) =>
+  `TOTAL UNIQUE CLIENTS : ${count.toLocaleString("en-IN")}`;
 
 const SalesBarsIcon = () => (
   <span className="flex h-8 w-8 items-end justify-center gap-1" aria-hidden="true">
@@ -412,11 +585,27 @@ const SalesBarsIcon = () => (
   </span>
 );
 
-const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
+const SalesDashboard1 = ({ cardView = null, graphOnly = false, graphView = null }) => {
   const axios = useAxiosPrivate();
   const { hasPermission } = useUserPermissions();
   const currentMonth = dayjs().startOf("month");
   const fiscalYear = getFiscalYearLabel(currentMonth);
+  const [selectedRevenueFiscalYear, setSelectedRevenueFiscalYear] = useState(fiscalYear);
+  const [activeUniqueClientSummary, setActiveUniqueClientSummary] = useState({
+    count: 0,
+    financialYearStart: Number(fiscalYear.match(/\d{4}/)?.[0]),
+  });
+  const handleActiveUniqueClientCountChange = useCallback(
+    (count, financialYearStart) => {
+      setActiveUniqueClientSummary((previous) =>
+        previous.count === count &&
+        previous.financialYearStart === financialYearStart
+          ? previous
+          : { count, financialYearStart },
+      );
+    },
+    [],
+  );
 
   const { data: virtualOfficeRevenue = [], isLoading } = useQuery({
     queryKey: ["virtualOfficeRevenue", { useClientDetails: true }],
@@ -441,16 +630,90 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
       },
     });
 
-  const averageUniqueClients = useMemo(
-    () => getAverageUniqueClients(simpleRevenue),
-    [simpleRevenue],
-  );
   const monthlyIncomeBreakdownData = useMemo(
     () => getMonthlyIncomeBreakdownData(simpleRevenue),
     [simpleRevenue],
   );
+  const salesUniqueClientsByMonth = useMemo(
+    () => getSalesUniqueClientInvoicesByMonth(simpleRevenue),
+    [simpleRevenue],
+  );
+  const salesMonthlyOverallClientCounts = useMemo(
+    () =>
+      getSalesMonthlyOverallClientCounts(
+        salesUniqueClientsByMonth,
+        selectedRevenueFiscalYear,
+      ),
+    [salesUniqueClientsByMonth, selectedRevenueFiscalYear],
+  );
+  const salesDepartmentRevenueData = useMemo(
+    () => getSalesDepartmentRevenueByFiscalYear(simpleRevenue),
+    [simpleRevenue],
+  );
+  const selectedBookedRevenue = salesDepartmentRevenueData.find(
+    (series) =>
+      series.group === selectedRevenueFiscalYear &&
+      series.name === "Revenue Booked",
+  );
+  const selectedProjectedRevenue = salesDepartmentRevenueData.find(
+    (series) =>
+      series.group === selectedRevenueFiscalYear &&
+      series.name === "Balance KRA Target",
+  );
+  const selectedRevenueTotal = (selectedBookedRevenue?.data || []).reduce(
+    (total, amount) => total + amount,
+    0,
+  );
+  const selectedProjectionTotal =
+    selectedRevenueTotal +
+    (selectedProjectedRevenue?.data || []).reduce(
+      (total, amount) => total + amount,
+      0,
+    );
+  const selectedRevenueMax = Math.max(
+    ...(selectedBookedRevenue?.data || []),
+    ...(selectedProjectedRevenue?.data || []),
+    0,
+  );
+  const revenueAxisMax = selectedRevenueMax > 0
+    ? Math.ceil((selectedRevenueMax * 1.15) / 400000) * 400000
+    : 100000;
+  const selectedRevenueFiscalYearStart = Number(
+    selectedRevenueFiscalYear.match(/\d{4}/)?.[0],
+  );
+  const currentFiscalYearStart = Number(fiscalYear.match(/\d{4}/)?.[0]);
+  const selectedFiscalMonths = Array.from({ length: 12 }, (_, index) =>
+    dayjs(`${selectedRevenueFiscalYearStart}-04-01`).add(index, "month"),
+  );
+  const latestActualRevenueMonthIndex =
+    selectedRevenueFiscalYearStart < currentFiscalYearStart
+      ? 11
+      : selectedRevenueFiscalYearStart === currentFiscalYearStart
+        ? selectedFiscalMonths.reduce(
+            (latestIndex, month, index) =>
+              !currentMonth.isBefore(month.startOf("month").add(2, "month"), "month")
+                ? index
+                : latestIndex,
+            -1,
+          )
+        : -1;
+  const latestActualMonthRevenue =
+    latestActualRevenueMonthIndex >= 0
+      ? selectedBookedRevenue?.data?.[latestActualRevenueMonthIndex] || 0
+      : 0;
+  const monthlyRevenueProjection =
+    selectedProjectedRevenue?.data?.find((amount) => amount > 0) ??
+    (latestActualRevenueMonthIndex >= 0
+      ? selectedRevenueTotal / (latestActualRevenueMonthIndex + 1)
+      : 0);
 
   const canViewPerSqFt = hasPermission(PERMISSIONS.SALES1_PER_SQ_FT_CARD.value);
+  const canViewSalesDepartmentRevenues = hasPermission(
+    PERMISSIONS.SALES1_SALES_DEPARTMENT_REVENUES_GRAPH.value,
+  );
+  const canViewActiveUniqueClients = hasPermission(
+    PERMISSIONS.SALES1_ACTIVE_UNIQUE_CLIENTS_GRAPH.value,
+  );
   const { data: budgetData = [], isLoading: isBudgetLoading } = useQuery({
     queryKey: ["budgetData", "sales-dashboard1"],
     queryFn: async () => {
@@ -574,69 +837,25 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
   }, [fiscalYear, leadsData]);
 
   const summary = useMemo(() => {
-    const currentYearRevenue = virtualOfficeRevenue.filter(
-      (row) => getFiscalYearLabel(getRevenueDate(row)) === fiscalYear,
-    );
-    const actualRevenueRows = currentYearRevenue.filter((row) => {
-      const revenueDate = dayjs(getRevenueDate(row));
-      const isAvailableWithReportingLag =
-        revenueDate.isValid() &&
-        !currentMonth.isBefore(
-          revenueDate.startOf("month").add(2, "month"),
-          "month",
-        );
-
-      return (
-        isAvailableWithReportingLag &&
-        (row?.isHistoricalBilling === true || getPaymentStatus(row) === "paid")
-      );
-    });
-    const revenueBooked = actualRevenueRows.reduce(
-      (total, row) => total + getReportingAmount(row),
-      0,
-    );
-    const fiscalYearStart = Number(fiscalYear.match(/\d{4}/)?.[0]);
-    const fiscalMonths = Array.from({ length: 12 }, (_, index) =>
-      dayjs().year(fiscalYearStart).month(3 + index).startOf("month"),
-    );
-    const latestActualMonthIndex = fiscalMonths.reduce(
-      (latest, month, index) =>
-        !currentMonth.isBefore(month.add(2, "month"), "month")
-          ? index
-          : latest,
-      -1,
-    );
-    const latestActualMonthRevenue = actualRevenueRows.reduce((total, row) => {
-      const revenueDate = dayjs(getRevenueDate(row));
-      if (!revenueDate.isValid()) return total;
-      return getFiscalMonthIndex(revenueDate) === latestActualMonthIndex
-        ? total + getReportingAmount(row)
-        : total;
-    }, 0);
-    const revenueDue =
-      MONTHLY_REVENUE_PROJECTION * Math.max(11 - latestActualMonthIndex, 0);
-    const activeCustomers = currentYearRevenue.filter((row) => {
-      const revenueMonth = dayjs(getRevenueDate(row)).startOf("month");
-      return (
-        revenueMonth.isValid() &&
-        !currentMonth.isBefore(
-          revenueMonth.add(2, "month"),
-          "month",
-        )
-      );
-    }).length;
-
     return {
-      annualRevenueTarget: revenueBooked + revenueDue,
-      revenueBooked,
-      revenueDue,
+      annualRevenueTarget: selectedProjectionTotal,
+      revenueBooked: selectedRevenueTotal,
+      revenueDue: Math.max(selectedProjectionTotal - selectedRevenueTotal, 0),
       averagePrice:
-        activeCustomers > 0 ? Math.round(revenueBooked / activeCustomers) : 0,
+        activeUniqueClientSummary.count > 0
+          ? Math.round(selectedRevenueTotal / activeUniqueClientSummary.count)
+          : 0,
       averageShortfallSurplus: Math.round(
-        latestActualMonthRevenue - MONTHLY_REVENUE_PROJECTION,
+        latestActualMonthRevenue - monthlyRevenueProjection,
       ),
     };
-  }, [currentMonth, fiscalYear, virtualOfficeRevenue]);
+  }, [
+    activeUniqueClientSummary.count,
+    latestActualMonthRevenue,
+    monthlyRevenueProjection,
+    selectedProjectionTotal,
+    selectedRevenueTotal,
+  ]);
 
   const cards = [
     {
@@ -647,6 +866,7 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
       icon: MdTrendingUp,
       tone: "bg-[#eafbf3] text-[#12a573]",
       valueTone: "text-[#1E3D73]",
+      isLoading: isUniqueClientsLoading,
     },
     {
       key: "revenueBooked",
@@ -656,6 +876,7 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
       icon: SalesBarsIcon,
       tone: "bg-[#ecf9ff] text-[#13a573]",
       valueTone: "text-[#13a573]",
+      isLoading: isUniqueClientsLoading,
     },
     {
       key: "revenueDue",
@@ -665,6 +886,7 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
       icon: ChartNoAxesCombined,
       tone: "bg-[#fff0f5] text-[#f04a4a]",
       valueTone: "text-[#f04a4a]",
+      isLoading: isUniqueClientsLoading,
     },
     {
       key: "averagePrice",
@@ -674,6 +896,7 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
       icon: ChartPie,
       tone: "bg-[#eaf0f8] text-[#3F6291]",
       valueTone: "text-[#1E3D73]",
+      isLoading: isUniqueClientsLoading,
     },
     {
       key: "averageUniqueClients",
@@ -683,8 +906,10 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
       icon: MdGroups,
       tone: "bg-sky-50 text-[#13a9e8]",
       valueTone: "text-[#1E3D73]",
-      value: averageUniqueClients.value,
-      period: averageUniqueClients.fiscalYear,
+      value: activeUniqueClientSummary.count,
+      period: `FY ${activeUniqueClientSummary.financialYearStart}-${String(
+        activeUniqueClientSummary.financialYearStart + 1,
+      ).slice(-2)}`,
       isLoading: isUniqueClientsLoading,
     },
     {
@@ -792,10 +1017,6 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
       hasPermission(card.permission) &&
       (!cardView || card.key === cardView),
   );
-  const canViewMonthlyIncomeBreakdown = hasPermission(
-    PERMISSIONS.SALES1_MONTHLY_INCOME_BREAKDOWN_GRAPH.value,
-  );
-
   return (
     <div className="flex min-w-0 flex-col gap-4 p-3 pt-4">
       <DashboardHero
@@ -844,14 +1065,8 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
               .filter(Boolean)
               .join(" | ");
             const value = card.perSqFt ? (
-              <span className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap text-[11px] leading-tight">
-                <span className="text-[#12a573]">
-                  Revenue - {"\u20B9 "}{inrFormat(card.perSqFt.revenue)}
-                </span>
-                <span className="h-4 w-px shrink-0 bg-[#d7dce8]" aria-hidden="true" />
-                <span className="text-[#f04a4a]">
-                  Expense - {"\u20B9 "}{inrFormat(card.perSqFt.expense)}
-                </span>
+              <span className="whitespace-nowrap text-[11px] leading-tight text-[#12a573]">
+                Revenue - {"\u20B9 "}{inrFormat(card.perSqFt.revenue)}
               </span>
             ) : (
               card.valueDisplay || inrFormat(card.value ?? summary[card.key])
@@ -874,28 +1089,91 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
           })}
         </KpiGrid>
       )}
-      {canViewMonthlyIncomeBreakdown && !cardView && (
-        isUniqueClientsLoading ? (
-          <div className="flex h-72 items-center justify-center rounded-lg border border-[#e8ecf4] bg-white text-sm text-[#58709A]">
-            Loading monthly income breakdown...
-          </div>
-        ) : (
-          <FyBarGraphPercentage
-            data={monthlyIncomeBreakdownData}
-            dateKey="date"
-            valueKey="revenue"
-            graphTitle={<BizNestGraphTitle />}
-            chartOptions={{}}
-            investorVariant
-            sharedDashboardChart
-            chartHeight={300}
-            hideHeaderAmounts
-            includeWorkation
-            balanceTooltipPercentages
-            showFiscalYearInTitle
-          />
-        )
+      {canViewSalesDepartmentRevenues &&
+        !cardView &&
+        (!graphOnly || graphView === "salesDepartmentRevenues") && (
+        <YearlyGraph
+          chartId="sales1-department-revenues"
+          data={salesDepartmentRevenueData}
+          options={{}}
+          title={`SALES DEPARTMENT REVENUES ${selectedRevenueFiscalYear}`}
+          currentYear={selectedRevenueFiscalYear}
+          onYearChange={setSelectedRevenueFiscalYear}
+          chartHeight={300}
+          dashboardSectionChips={[
+            {
+              label: "Projection",
+              value: `INR ${inrFormat(selectedProjectionTotal)}`,
+              tone: "blue",
+            },
+          ]}
+          sharedDashboardBarChart
+          sharedDashboardBarChartProps={{
+            chartId: "sales1-department-revenues",
+            stacked: true,
+            showTotals: false,
+            showDataLabels: true,
+            formatDataLabel: (value) => (Number(value) / 100000).toFixed(2),
+            dataLabelPosition: "top",
+            dataLabelOffsetY: -20,
+            dataLabelColor: "#1E3D73",
+            dataLabelFontSize: "10px",
+            columnWidth: "40%",
+            barBorderRadius: 5,
+            colors: ["#3cb37180", "#787878"],
+            showLegend: true,
+            yTitle: "Amount In Lakhs (INR)",
+            formatAxis: (value) =>
+              Number(value / 100000).toLocaleString("en-IN", {
+                maximumFractionDigits: 0,
+              }),
+            formatTooltip: (value) => `INR ${inrFormat(value)}`,
+            yAxisMax: revenueAxisMax,
+            yAxisTickAmount: 4,
+            customTooltip: ({ series, dataPointIndex, w }) => {
+              const monthLabel =
+                w?.globals?.categoryLabels?.[dataPointIndex] ||
+                w?.config?.xaxis?.categories?.[dataPointIndex] ||
+                "";
+              const revenueBooked = series?.[0]?.[dataPointIndex] || 0;
+              const overallClientCount =
+                salesMonthlyOverallClientCounts[dataPointIndex] || 0;
+
+              return `<div style="min-width:210px;background:#fff;border:1px solid #dbe1e8;border-radius:8px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,.18);font-family:Poppins-Regular,Arial,sans-serif;font-size:12px;color:#111827;">
+                <div style="padding:8px 12px;background:#eef1f4;border-bottom:1px solid #dbe1e8;">${monthLabel}</div>
+                <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;">
+                  <span style="width:11px;height:11px;border-radius:50%;background:#3cb37180;display:inline-block;"></span>
+                  <span>Revenue Booked:</span><strong>INR ${inrFormat(revenueBooked)}</strong>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;padding:0 12px 10px;">
+                  <span style="width:11px;height:11px;border-radius:50%;background:#787878;display:inline-block;"></span>
+                  <span>Overall Client:</span><strong>${overallClientCount.toLocaleString("en-IN")}</strong>
+                </div>
+              </div>`;
+            },
+          }}
+        />
       )}
+      {canViewActiveUniqueClients &&
+        !cardView &&
+        (!graphOnly || graphView === "activeUniqueClients") && (
+          <LeadsLayout
+            data={salesUniqueClientsByMonth}
+            hideAccordion
+            title="ACTIVE UNIQUE CLIENTS"
+            titleAmount={getTotalUniqueClientTitle}
+            summaryChipLabel="Total Unique Clients"
+            onSelectedFinancialYearClientsCountChange={
+              handleActiveUniqueClientCountChange
+            }
+            hideMonthAxisTitle
+            noOuterPadding
+            investorBlueStyle
+            investorTitleAmountChip
+            showAllInvestorClientVerticals
+            sharedDashboardBarChart
+          />
+        )}
     </div>
   );
 };
