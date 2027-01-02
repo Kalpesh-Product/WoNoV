@@ -15,7 +15,11 @@ import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 const DashboardHero = ({
   name,
   subtitle,
+  headingClassName = "",
+  subtitleClassName = "",
   image,
+  extendedImageFade = false,
+  compactHeading = false,
   headline = null,
   footer = null,
   tabs = [],
@@ -38,9 +42,13 @@ const DashboardHero = ({
           alt=""
           className="absolute inset-y-0 right-0 hidden h-full w-[64%] object-cover object-right opacity-40 md:block lg:opacity-100"
           style={{
-            maskImage: "linear-gradient(to right, transparent 0%, black 20%)",
+            maskImage: extendedImageFade
+              ? "linear-gradient(to right, transparent 0%, black 30%)"
+              : "linear-gradient(to right, transparent 0%, black 20%)",
             WebkitMaskImage:
-              "linear-gradient(to right, transparent 0%, black 20%)",
+              extendedImageFade
+                ? "linear-gradient(to right, transparent 0%, black 30%)"
+                : "linear-gradient(to right, transparent 0%, black 20%)",
           }}
         />
       )}
@@ -49,7 +57,9 @@ const DashboardHero = ({
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(90deg, rgba(255,255,255,0.99) 0%, rgba(255,255,255,0.97) 30%, rgba(255,255,255,0.88) 42%, rgba(255,255,255,0.62) 54%, rgba(255,255,255,0.28) 66%, rgba(255,255,255,0.06) 76%, rgba(255,255,255,0) 82%)",
+            extendedImageFade
+              ? "linear-gradient(90deg, rgba(255,255,255,0.99) 0%, rgba(255,255,255,0.97) 35%, rgba(255,255,255,0.88) 49%, rgba(255,255,255,0.62) 61%, rgba(255,255,255,0.28) 73%, rgba(255,255,255,0.06) 84%, rgba(255,255,255,0) 90%)"
+              : "linear-gradient(90deg, rgba(255,255,255,0.99) 0%, rgba(255,255,255,0.97) 30%, rgba(255,255,255,0.88) 42%, rgba(255,255,255,0.62) 54%, rgba(255,255,255,0.28) 66%, rgba(255,255,255,0.06) 76%, rgba(255,255,255,0) 82%)",
         }}
       />
       <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-between">
@@ -58,10 +68,10 @@ const DashboardHero = ({
           alt="BIZ Nest logo"
           className="h-4 w-20 object-contain object-left"
         />
-        <h1 className="w-full max-w-full whitespace-nowrap font-serif text-3xl font-semibold uppercase leading-[0.88] tracking-tight text-[#1E3D73] drop-shadow-sm md:w-[50%] sm:text-[52px] lg:text-[52px] min-[1800px]:text-[60px]">
+        <h1 className={`w-full max-w-full whitespace-nowrap font-serif text-3xl font-semibold uppercase leading-[0.88] tracking-tight text-[#1E3D73] drop-shadow-sm md:w-[50%] ${compactHeading ? "sm:text-[40px] lg:text-[40px] min-[1800px]:text-[48px]" : "sm:text-[52px] lg:text-[52px] min-[1800px]:text-[60px]"} ${headingClassName}`}>
           {headline || <>{name} <span className="text-[#E64B4B]">Dashboard</span></>}
         </h1>
-        <p className="w-full max-w-full whitespace-nowrap font-pmedium text-base leading-tight text-[#1E3D73] md:w-[50%] sm:text-lg lg:text-2xl min-[1800px]:text-[26px]">
+        <p className={`w-full max-w-full whitespace-nowrap font-pmedium text-base leading-tight text-[#1E3D73] md:w-[50%] sm:text-lg lg:text-2xl min-[1800px]:text-[26px] ${compactHeading ? "lg:!text-[28px] min-[1800px]:!text-[30px]" : ""} ${subtitleClassName}`}>
           {subtitle}
         </p>
         {footer}

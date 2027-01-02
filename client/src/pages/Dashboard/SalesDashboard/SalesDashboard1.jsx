@@ -801,6 +801,7 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
       <DashboardHero
         name="Sales"
         subtitle="Sales, Performance & Revenue Growth Insights"
+        headingClassName="md:!w-full sm:!text-[60px] lg:!text-[60px] min-[1800px]:!text-[68px]"
         image={salesDashboardBanner}
         tabs={dashboardLinks.map((label) => ({ label }))}
         menuCards={menuCards}
@@ -886,6 +887,8 @@ const SalesDashboard1 = ({ cardView = null, graphOnly = false }) => {
             graphTitle={<BizNestGraphTitle />}
             chartOptions={{}}
             investorVariant
+            sharedDashboardChart
+            chartHeight={300}
             hideHeaderAmounts
             includeWorkation
             balanceTooltipPercentages

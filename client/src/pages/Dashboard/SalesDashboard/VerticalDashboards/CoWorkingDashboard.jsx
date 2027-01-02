@@ -22,20 +22,21 @@ import {
 } from "react-icons/lu";
 import { SiGoogleadsense } from "react-icons/si";
 import coWorkingBanner from "../../../../assets/co-working-banner.png";
+import DashboardHero from "../../../../components/dashboard/DashboardHero";
+import KpiCard from "../../../../components/dashboard/KpiCard";
+import KpiGrid from "../../../../components/dashboard/KpiGrid";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
-import useBannerMenuAlignment from "../../../../hooks/useBannerMenuAlignment";
 import useUserPermissions from "../../../../hooks/useUserPermissions";
 import { PERMISSIONS } from "../../../../constants/permissions";
 import { inrFormat } from "../../../../utils/currencyFormat";
 import FyBarGraph from "../../../../components/graphs/FyBarGraph";
-import PieChartMui from "../../../../components/graphs/PieChartMui";
-import WidgetSection from "../../../../components/WidgetSection";
+import DashboardPieChart from "../../../../components/dashboard/DashboardPieChart";
+import DashboardSection from "../../../../components/dashboard/DashboardSection";
 import AgTable from "../../../../components/AgTable";
 import StatusChip from "../../../../components/StatusChip";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
 import MuiModal from "../../../../components/MuiModal";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
-import DashboardPopupMenu from "../../../../components/DashboardPopupMenu";
 import LeadsLayout from "../ViewClients/LeadsLayout";
 import { setSelectedClient } from "../../../../redux/slices/clientSlice";
 
@@ -255,19 +256,6 @@ const getFiscalYear = () => {
       .startOf("month"),
   };
 };
-
-const BiznestTitle = () => (
-  <span
-    aria-label="BIZNest"
-    className="inline-flex shrink-0 items-baseline whitespace-nowrap leading-none text-[#2a2525]"
-  >
-    <span>BI</span>
-    <span className="text-[#e33434]">Z</span>
-    <span>
-      &nbsp;N<span className="lowercase">est</span>
-    </span>
-  </span>
-);
 
 const buildCoworkingRevenueGraphData = (revenueRows, fiscalYear) => {
   const currentMonth = dayjs().startOf("month");
@@ -503,8 +491,7 @@ const CoworkingRevenueGraph = ({
     <FyBarGraph
       chartId="coworking-dashboard-revenues"
       graphTitle={
-        <div className="inline-flex items-baseline gap-2 whitespace-nowrap leading-none text-[#1E3D73]">
-          <BiznestTitle />
+        <div className="inline-flex items-baseline whitespace-nowrap leading-none text-[#1E3D73]">
           <span>CO-WORKING REVENUES - {fiscalYear.label}</span>
         </div>
       }
@@ -512,13 +499,14 @@ const CoworkingRevenueGraph = ({
       dateKey="graphDate"
       valueKey="reportingAmount"
       chartOptions={chartOptions}
+      sharedDashboardBarChart
       selectedFY={fiscalYear.label}
       disableHoverCrosshair
       hideYearNavigation
       borderColor="#1E3D73"
       bodyBorderColor="#9FB2CF"
       headerRightContent={
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
+        <div className="flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-1.5 font-pmedium text-sm uppercase leading-snug text-[#274784]">
           <span>Projection:</span>
           <span>{inrFormat(projectionTotal)}</span>
         </div>
@@ -565,7 +553,6 @@ const CoworkingUniqueClientsGraph = ({ revenueRows }) => {
       hideAccordion
       title={
         <div className="inline-flex items-baseline gap-2 whitespace-nowrap leading-none text-[#1E3D73]">
-          <BiznestTitle />
           <span>CO-WORKING UNIQUE CLIENT COUNT - {fiscalYear.label}</span>
         </div>
       }
@@ -573,6 +560,7 @@ const CoworkingUniqueClientsGraph = ({ revenueRows }) => {
       hideMonthAxisTitle
       noOuterPadding
       investorBlueStyle
+      sharedDashboardBarChart
       investorTitleAmountChip
       hideFinancialYearControls
       focusedClientSeries="Co-Working"
@@ -720,39 +708,30 @@ const CoworkingOccupancyCharts = ({
       }`}
     >
       {charts.map((chart) => (
-        <WidgetSection
+        <DashboardSection
           key={chart.key}
-          layout={charts.length > 1 ? 2 : 1}
-          autoHeight
-          border
-          borderColor="#1E3D73"
-          bodyBorderColor="#9FB2CF"
           title={
             <div className="inline-flex min-w-0 flex-wrap items-baseline justify-center gap-x-2 gap-y-1 leading-tight text-[#1E3D73] lg:justify-start">
-              <BiznestTitle />
               <span className="min-w-0">{chart.title}</span>
             </div>
           }
         >
           {isLoading ? (
-            <Skeleton height={360} width="100%" />
+            <Skeleton height={290} width="100%" />
           ) : (
-            <PieChartMui
+            <DashboardPieChart
               data={chart.data}
               options={chart.options}
-              width={500}
-              height={340}
-              customChartAreaHeight={280}
+              height={270}
               customLegend={
                 <SingleLineChartLegend
                   labels={chart.options.labels}
                   colors={chart.options.colors}
                 />
               }
-              centerAlign
             />
           )}
-        </WidgetSection>
+        </DashboardSection>
       ))}
     </div>
   );
@@ -890,29 +869,21 @@ const CoworkingBusinessCharts = ({
       }`}
     >
       {charts.map((chart) => (
-        <WidgetSection
+        <DashboardSection
           key={chart.key}
-          layout={charts.length > 1 ? 2 : 1}
-          autoHeight
-          border
-          borderColor="#1E3D73"
-          bodyBorderColor="#9FB2CF"
           title={
             <div className="inline-flex min-w-0 flex-wrap items-baseline justify-center gap-x-2 gap-y-1 leading-tight text-[#1E3D73] lg:justify-start">
-              <BiznestTitle />
               <span className="min-w-0">{chart.title}</span>
             </div>
           }
         >
           {areClientsLoading ? (
-            <Skeleton height={360} width="100%" />
+            <Skeleton height={290} width="100%" />
           ) : chart.key === "activeStatus" ? (
-            <PieChartMui
+            <DashboardPieChart
               data={activeStatusData}
               options={activeStatusOptions}
-              width={500}
-              height={350}
-              customChartAreaHeight={300}
+              height={270}
               customLegend={
                 <SingleLineChartLegend
                   labels={activeStatusOptions.labels}
@@ -920,16 +891,13 @@ const CoworkingBusinessCharts = ({
                   truncateLabels={false}
                 />
               }
-              centerAlign
             />
           ) : (
-            <PieChartMui
+            <DashboardPieChart
               key={`coworking-client-type-${clientTypeCounts.monthly}-${clientTypeCounts.yearly}`}
               data={clientTypeData}
               options={clientTypeOptions}
-              height={350}
-              width={500}
-              customChartAreaHeight={300}
+              height={270}
               customLegend={
                 <SingleLineChartLegend
                   labels={clientTypeOptions.labels}
@@ -937,10 +905,9 @@ const CoworkingBusinessCharts = ({
                   truncateLabels={false}
                 />
               }
-              centerAlign
             />
           )}
-        </WidgetSection>
+        </DashboardSection>
       ))}
     </div>
   );
@@ -1308,15 +1275,9 @@ const CoworkingRenewalTable = ({ clients, revenues = [] }) => {
 
   return (
     <>
-      <WidgetSection
-        autoHeight
-        border
-        normalCase
-        borderColor="#1E3D73"
-        bodyBorderColor="#9FB2CF"
+      <DashboardSection
         title={
           <div className="inline-flex flex-wrap items-baseline gap-2 leading-none text-[#1E3D73]">
-            <BiznestTitle />
             <span>
               CO-WORKING FY {renewalFiscalYear} - RENEWALS IN{" "}
               {renewalStartMonth.format("MMMM").toUpperCase()} -{" "}
@@ -1324,18 +1285,10 @@ const CoworkingRenewalTable = ({ clients, revenues = [] }) => {
             </span>
           </div>
         }
-        headerRightContent={
-          <div className="flex flex-wrap items-center justify-end gap-3 text-sm font-pmedium uppercase">
-            <span className="rounded-lg border border-[#a9ddba] bg-[#d8f0df] px-3 py-2 text-[#16784d]">
-              {renewalStartMonth.format("MMM").toUpperCase()}:{" "}
-              {inrFormat(previousMonthRenewalRevenue)}
-            </span>
-            <span className="rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-[#274784]">
-              {renewalEndMonth.format("MMM").toUpperCase()}:{" "}
-              {inrFormat(currentMonthRenewalRevenue)}
-            </span>
-          </div>
-        }
+        chips={[
+          { label: renewalStartMonth.format("MMM"), value: inrFormat(previousMonthRenewalRevenue), tone: "green" },
+          { label: renewalEndMonth.format("MMM"), value: inrFormat(currentMonthRenewalRevenue) },
+        ]}
       >
         <div
           className="text-[#1E3D73] [&_.ag-cell]:!text-[#1E3D73] [&_.ag-header-cell-text]:!text-[#1E3D73] [&_.ag-icon]:!text-[#1E3D73] [&_.ag-paging-panel]:!text-[#1E3D73] [&_.MuiChip-label]:!text-[#1E3D73] [&_.MuiInputBase-input]:!text-[#1E3D73] [&_.MuiInputLabel-root]:!text-[#1E3D73] [&_button]:!text-[#1E3D73]"
@@ -1350,17 +1303,19 @@ const CoworkingRenewalTable = ({ clients, revenues = [] }) => {
             data={renewalRows}
             columns={columns}
             search
+            searchAlignment="left"
+            gridHeight={434}
             hideFilter
             showDateControls={false}
             useMeetingTableCard={false}
           />
         </div>
-      </WidgetSection>
+      </DashboardSection>
       <MuiModal
         open={Boolean(viewClient)}
         onClose={() => setViewClient(null)}
         title={<span className="text-[#1E3D73]">View Client Details</span>}
-        widthClass="w-[min(92vw,820px)]"
+        widthClass="w-[min(92vw,650px)]"
       >
         <CoworkingRenewalClientView client={viewClient} />
       </MuiModal>
@@ -1375,8 +1330,6 @@ const CoWorkingDashboard = ({
   businessView = null,
   pipelineRenewalOnly = false,
 }) => {
-  const { headingRef, navigationRef, navigationStyle } =
-    useBannerMenuAlignment();
   const axios = useAxiosPrivate();
   const { hasPermission } = useUserPermissions();
   const menuCards = [
@@ -1780,89 +1733,25 @@ const CoWorkingDashboard = ({
 
   return (
     <div className="flex flex-col gap-4 p-3 pt-3">
-      <div className="overflow-hidden rounded-lg bg-white shadow-sm">
-        <div className="relative h-56 w-full md:h-[17rem] xl:h-[19rem]">
-          <img
-            src={coWorkingBanner}
-            alt="BIZNest Co-Working dashboard banner"
-            className="h-full w-full object-cover object-center"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-[55%]"
-            style={{
-              background:
-                "linear-gradient(to right, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.95) 86%, rgba(255,255,255,0) 100%)",
-            }}
-          />
-          <div className="absolute inset-y-0 left-0 flex w-[55%] flex-col px-1 py-4 sm:py-6">
-            <p className="font-pregular text-xs uppercase tracking-[0.02em] text-[#1E3D73] sm:text-base lg:text-[15px] min-[1700px]:text-base min-[1900px]:text-lg">
-              Co-Working Dashboard
-            </p>
-            <h1 className="mt-6 max-w-full whitespace-nowrap font-serif text-3xl font-semibold leading-[0.9] text-[#1E3D73] drop-shadow-sm sm:mt-10 sm:text-5xl lg:origin-left lg:scale-x-90 lg:text-[38px] xl:text-[42px] min-[1700px]:text-[46px] min-[1900px]:scale-x-100 min-[1900px]:text-[50px]">
-              <span ref={headingRef} className="inline-block whitespace-nowrap">
-                CO-WORKING <span className="text-[#E64B4B]">DASHBOARD</span>
-              </span>
-            </h1>
-            <p className="mt-5 max-w-full font-pmedium text-xl leading-[0.94] text-[#1E3D73] sm:mt-8 sm:text-3xl md:whitespace-nowrap lg:text-[35px] min-[1700px]:text-[39px] min-[1900px]:text-[46px]">
-              Co-Working Customers
-            </p>
-          </div>
-          <nav
-            ref={navigationRef}
-            aria-label="Co-Working dashboard navigation"
-            className="absolute bottom-0 left-0 z-10 flex w-fit max-w-[61%] items-end gap-6 overflow-x-auto px-1 sm:gap-8 lg:w-[47.5%] lg:max-w-none lg:justify-between lg:gap-2 min-[1700px]:w-fit min-[1700px]:max-w-[61%] min-[1700px]:gap-10"
-            style={navigationStyle}
-          >
-            {["Annual KPA", "KRA", "Handbook", "Performance Summary"].map(
-              (item) => (
-                <Link
-                  key={item}
-                  to=""
-                  className="group relative inline-flex shrink-0 items-center pb-0 pt-6 font-pmedium text-xs text-[#1E3D73] sm:text-sm min-[1700px]:text-base"
-                >
-                  {item}
-                  <span className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-[#E64B4B] transition-transform duration-200 group-hover:scale-x-100" />
-                </Link>
-              ),
-            )}
-            <DashboardPopupMenu cards={menuCards} moduleLabel="Co-Working" />
-          </nav>
-        </div>
-      </div>
+      <DashboardHero name="Co-Working" subtitle="Co-Working Customers" headingClassName="sm:!text-[44px] lg:!text-[44px] min-[1800px]:!text-[52px]" image={coWorkingBanner} extendedImageFade compactHeading tabs={["Annual KPA", "KRA", "Handbook", "Performance Summary"].map((label) => ({ label }))} menuCards={menuCards} />
+
 
       {visibleSummaryCards.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {visibleSummaryCards.map((card) => {
-            const Icon = card.icon;
-
-            return (
-              <div
-                key={card.title}
-                className="flex min-h-[108px] items-center gap-4 rounded-lg border border-[#e8ecf4] bg-white px-5 py-4 text-left shadow-sm"
-              >
-                <span
-                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${card.iconClass}`}
-                >
-                  <Icon size={34} aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="mb-1 block text-sm font-pregular leading-tight text-[#1E3D73]">
-                    {card.title}
-                  </span>
-                  <span className="mb-2 block text-xs font-semibold text-[#58709A]">
-                    {fiscalYear.label}
-                  </span>
-                  <span
-                    className={`mt-1 block text-lg font-pmedium ${card.valueClass}`}
-                  >
-                    {isRevenueLoading || areClientsLoading ? "—" : card.value}
-                  </span>
-                </span>
-              </div>
-            );
-          })}
-        </div>
+        <KpiGrid columns={4}>
+          {visibleSummaryCards.map((card) => (
+            <KpiCard
+              key={card.title}
+              to={card.route}
+              label={card.title}
+              subLabel={fiscalYear.label}
+              value={card.value}
+              icon={card.icon}
+              iconTone={card.iconClass?.includes("f04a4a") ? "red" : card.iconClass?.includes("12a573") ? "green" : "blue"}
+              valueTone={card.valueClass?.includes("f04a4a") ? "red" : card.valueClass?.includes("13a573") ? "green" : "navy"}
+              loading={isRevenueLoading || areClientsLoading}
+            />
+          ))}
+        </KpiGrid>
       )}
 
       {canViewRevenueGraph && (

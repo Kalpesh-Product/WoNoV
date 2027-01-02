@@ -42,17 +42,6 @@ const VIRTUAL_OFFICE_INVOICE_FILTERS = [
   { label: "Unpaid", value: "unpaid" },
 ];
 
-const BiznestHeaderLogo = () => (
-  <span
-    aria-label="BIZNest"
-    className="inline-flex shrink-0 items-baseline whitespace-nowrap leading-none text-[#2a2525]"
-  >
-    <span>BI</span>
-    <span className="text-[#e33434]">Z</span>
-    <span>&nbsp;N<span className="lowercase">est</span></span>
-  </span>
-);
-
 const getNormalizedPaymentStatus = (status) => {
   if (typeof status === "string") return status.trim().toLowerCase();
   return status ? "paid" : "unpaid";
@@ -1441,11 +1430,8 @@ const getUserDisplayName = (user) => {
           graphTitle={
             dashboardProjectionMode
               ? (
-                  <span className="inline-flex items-baseline gap-2 whitespace-nowrap leading-none text-[#1E3D73]">
-                    <BiznestHeaderLogo />
-                    <span className="inline-flex items-baseline leading-none">
-                      {`VIRTUAL OFFICE REVENUES - ${selectedFY}`}
-                    </span>
+                  <span className="inline-flex items-baseline whitespace-nowrap leading-none text-[#1E3D73]">
+                    {`VIRTUAL OFFICE REVENUES - ${selectedFY}`}
                   </span>
                 )
               : useTaxableAmountForGraph
@@ -1456,6 +1442,7 @@ const getUserDisplayName = (user) => {
           dateKey="graphDate"
           valueKey="reportingAmount"
           chartOptions={options}
+          sharedDashboardBarChart={dashboardProjectionMode}
           selectedFY={selectedFY}
           onSelectedFYChange={setSelectedFY}
           disableHoverCrosshair
@@ -1486,7 +1473,7 @@ const getUserDisplayName = (user) => {
           } : undefined}
           headerRightContent={
             dashboardProjectionMode ? (
-              <div className="flex items-center justify-center gap-2 rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
+              <div className="flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-1.5 font-pmedium text-sm uppercase leading-snug text-[#274784]">
                 <span>Projection:</span>
                 <span>
                   {inrFormat(

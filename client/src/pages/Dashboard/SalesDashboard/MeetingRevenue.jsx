@@ -1262,11 +1262,8 @@ const DayPassInvoiceFields = ({ revenue }) => {
               valueKey="taxable"
               graphTitle={
                 dashboardView ? (
-                  <span className="inline-flex items-baseline gap-2 whitespace-nowrap leading-none text-[#1E3D73]">
-                    <BiznestHeaderLogo />
-                    <span className="inline-flex items-baseline leading-none">
-                      {`${dashboardTitle} - ${selectedFY}`}
-                    </span>
+                  <span className="inline-flex items-baseline whitespace-nowrap leading-none text-[#1E3D73]">
+                    {`${dashboardTitle} - ${selectedFY}`}
                   </span>
                 ) : (
                   revenueKind === "day-pass"
@@ -1275,6 +1272,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
                 )
               }
               chartOptions={dashboardView ? dashboardOptions : options}
+              sharedDashboardBarChart={dashboardView}
               selectedFY={selectedFY}
               onSelectedFYChange={setSelectedFY}
               disableHoverCrosshair
@@ -1305,7 +1303,7 @@ const DayPassInvoiceFields = ({ revenue }) => {
               } : undefined}
               headerRightContent={
                 dashboardView ? (
-                  <div className="flex items-center justify-center gap-2 rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
+                  <div className="flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-1.5 font-pmedium text-sm uppercase leading-snug text-[#274784]">
                     <span>Projection:</span>
                     <span>
                       {inrFormat(

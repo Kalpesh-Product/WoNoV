@@ -35,15 +35,17 @@ import {
 import dayjs from "dayjs";
 import { formatMeetingDateRange } from "../../../../utils/formatMeetingDateRange";
 import meetingRoomBanner from "../../../../assets/meeting-room-banner.png";
+import DashboardHero from "../../../../components/dashboard/DashboardHero";
+import KpiCard from "../../../../components/dashboard/KpiCard";
+import KpiGrid from "../../../../components/dashboard/KpiGrid";
 import { PERMISSIONS } from "../../../../constants/permissions";
 import useUserPermissions from "../../../../hooks/useUserPermissions";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
-import useBannerMenuAlignment from "../../../../hooks/useBannerMenuAlignment";
 import MeetingRevenue from "../MeetingRevenue";
-import DashboardPopupMenu from "../../../../components/DashboardPopupMenu";
 import LeadsLayout from "../ViewClients/LeadsLayout";
-import PieChartMui from "../../../../components/graphs/PieChartMui";
-import BarGraph from "../../../../components/graphs/BarGraph";
+import DashboardBarChart from "../../../../components/dashboard/DashboardBarChart";
+import DashboardPieChart from "../../../../components/dashboard/DashboardPieChart";
+import DashboardSection from "../../../../components/dashboard/DashboardSection";
 import HeatMap from "../../../../components/graphs/HeatMap";
 import WidgetSection from "../../../../components/WidgetSection";
 import AgTable from "../../../../components/AgTable";
@@ -574,105 +576,84 @@ const MeetingRoomSummaryCards = ({
     },
   ];
 
-  const toneClasses = {
-    green: "bg-[#eafbf3] text-[#12a573]",
-    booked: "bg-[#ecf9ff] text-[#13a573]",
-    pink: "bg-[#fff0f5] text-[#f00068]",
-    due: "bg-[#fff0f5] text-[#f04a4a]",
-    lightNavy: "bg-[#eaf0f8] text-[#3F6291]",
-    red: "bg-[#fff0f0] text-[#f04a4a]",
-  };
   const visibleCards = cards.filter((card) => hasPermission(card.permission));
 
   if (visibleCards.length === 0) return null;
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <KpiGrid columns={4}>
       {visibleCards.map((card) => {
         const Icon = card.icon;
+        const iconToneSource = card.iconClass || card.tone || "";
+        const iconTone = /red|f04a4a|fff0f0|fff0f5/i.test(iconToneSource)
+          ? "red"
+          : /12a573|13a573|eafbf3|green/i.test(iconToneSource)
+            ? "green"
+            : "blue";
+        const valueToneSource = card.valueTone || card.valueClass || "";
+        const valueTone = /f04a4a/i.test(valueToneSource)
+          ? "red"
+          : /12a573|13a573/i.test(valueToneSource)
+            ? "green"
+            : "navy";
+        const hasRightAlignedBreakdown = [
+          "Total Bookings",
+          "Total Meeting Room",
+        ].includes(card.title);
+        const value = hasRightAlignedBreakdown ? (
+          <span className="flex w-full flex-nowrap items-center gap-1 whitespace-nowrap text-[12px] leading-tight">
+            {card.bookingBreakdown.map((item, index) => (
+              <span key={item.label} className="inline-flex items-center gap-1">
+                {index > 0 && (
+                  <span className="h-3 border-l border-[#FF7A1A]" aria-hidden="true" />
+                )}
+                <span className={item.className}>
+                  {(/sunteck/i.test(item.label)
+                    ? "Mustaro"
+                    : /(demo|dempo)/i.test(item.label)
+                      ? "Dempo"
+                      : item.label)} - {item.value.toLocaleString("en-IN")}
+                </span>
+              </span>
+            ))}
+          </span>
+        ) : card.bookingBreakdown ? (
+          <span className="flex flex-col gap-1">
+            <span>{card.value}</span>
+            <span className="flex flex-wrap gap-x-2 text-[11px] text-[#58709A]">
+              {card.bookingBreakdown.map((item) => (
+                <span key={item.label}>{item.label}: {item.value}</span>
+              ))}
+            </span>
+          </span>
+        ) : card.value;
 
         return (
-          <div
-            key={card.title}
-            className={`flex min-h-[92px] items-center rounded-lg border border-[#e8ecf4] bg-white py-4 shadow-sm ${
-              card.bookingBreakdown
-                ? "gap-2 px-2 min-[1450px]:gap-2.5 min-[1450px]:px-3 min-[1700px]:gap-4 min-[1700px]:px-5"
-                : "gap-4 px-5"
-            }`}
-          >
-            <span
-              className={`flex shrink-0 items-center justify-center rounded-full ${
-                card.bookingBreakdown
-                  ? "h-10 w-10 min-[1450px]:h-12 min-[1450px]:w-12 min-[1700px]:h-14 min-[1700px]:w-14"
-                  : "h-14 w-14"
-              } ${toneClasses[card.tone]}`}
-            >
-              <Icon
-                size={card.bookingBreakdown ? 25 : 34}
-                className={
-                  card.bookingBreakdown
-                    ? "min-[1700px]:h-[34px] min-[1700px]:w-[34px]"
-                    : undefined
-                }
-                aria-hidden="true"
-              />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="mb-1 flex items-center justify-between gap-2 text-sm font-pregular leading-tight text-[#1E3D73]">
-                <span>{card.title}</span>
-                {card.bookingBreakdown && (
-                  <span className="shrink-0 font-pmedium text-[#1E3D73]">
+          <KpiCard
+            key={card.key || card.title}
+            to={card.route}
+            label={
+              hasRightAlignedBreakdown ? (
+                <span className="flex w-full min-w-0 items-center justify-between gap-2">
+                  <span className="truncate">{card.title}</span>
+                  <span className="shrink-0 font-pmedium text-[17px] text-[#1E3D73]">
                     {card.value}
                   </span>
-                )}
-              </span>
-              <span className="mb-1 block text-xs font-semibold text-[#58709A]">
-                {card.periodLabel || fiscalYear}
-              </span>
-              {card.bookingBreakdown ? (
-                <span className="mt-1 flex flex-nowrap items-center gap-0.5 whitespace-nowrap text-[9px] font-pmedium tracking-tight min-[1450px]:gap-1 min-[1450px]:text-[10px] min-[1700px]:gap-1.5 min-[1700px]:text-[13px]">
-                  {card.bookingBreakdown.map((item, index) => (
-                    <span
-                      key={item.label}
-                      className="inline-flex items-center gap-0.5 min-[1450px]:gap-1"
-                    >
-                      {index > 0 && (
-                        <span
-                          className="h-4 w-px bg-[#d7dce8]"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span className={item.className}>
-                        {item.label} - {item.value.toLocaleString("en-IN")}
-                      </span>
-                    </span>
-                  ))}
                 </span>
-              ) : (
-                <span className={`block text-lg font-pmedium ${card.valueTone}`}>
-                  {card.value}
-                </span>
-              )}
-            </span>
-          </div>
+              ) : card.title
+            }
+            subLabel={card.periodLabel || fiscalYear}
+            value={value}
+            valueClassName={hasRightAlignedBreakdown ? "!text-[12px] !leading-tight" : ""}
+            icon={Icon}
+            iconTone={iconTone}
+            valueTone={valueTone}
+          />
         );
       })}
-    </div>
+    </KpiGrid>
   );
 };
-
-const BiznestTitle = () => (
-  <span
-    aria-label="BIZNest"
-    className="inline-flex shrink-0 items-baseline whitespace-nowrap leading-none text-[#2a2525]"
-  >
-    <span>BI</span>
-    <span className="text-[#e33434]">Z</span>
-    <span>
-      &nbsp;N<span className="lowercase">est</span>
-    </span>
-  </span>
-);
 
 const MeetingRoomUniqueClientsGraph = ({ onUniqueClientCountChange }) => {
   const axios = useAxiosPrivate();
@@ -731,9 +712,9 @@ const MeetingRoomUniqueClientsGraph = ({ onUniqueClientCountChange }) => {
 
   if (revenuePending) {
     return (
-      <WidgetSection border title="MEETING ROOM UNIQUE CLIENT COUNT">
+      <DashboardSection title="MEETING ROOM UNIQUE CLIENT COUNT">
         <SalesDashboardChartSkeleton title="Meeting Room Unique Client Count" />
-      </WidgetSection>
+      </DashboardSection>
     );
   }
 
@@ -745,7 +726,6 @@ const MeetingRoomUniqueClientsGraph = ({ onUniqueClientCountChange }) => {
         <span
           className="inline-flex items-baseline gap-2 whitespace-nowrap leading-none text-[#1E3D73]"
         >
-          <BiznestTitle />
           <span className="inline-flex items-baseline leading-none">
             MEETING ROOM UNIQUE CLIENT COUNT - FY {financialYearLabel}
           </span>
@@ -755,6 +735,7 @@ const MeetingRoomUniqueClientsGraph = ({ onUniqueClientCountChange }) => {
       hideMonthAxisTitle
       noOuterPadding
       investorBlueStyle
+      sharedDashboardBarChart
       investorTitleAmountChip
       hideFinancialYearControls
       focusedClientSeries="External Meetings"
@@ -991,11 +972,11 @@ const MeetingRoomClientCharts = ({ visibleCharts }) => {
         const hasChartData = chartData.some((item) => item.value > 0);
         const legend = (
           <div className="w-full max-w-full select-none px-2 pb-1">
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-0">
               {labels.map((label, index) => (
                 <div
                   key={label}
-                  className="flex min-w-0 items-center gap-1 text-xs text-[#1E3D73]"
+                  className="flex min-w-0 items-center gap-1 text-[11px] leading-[14px] text-[#1E3D73]"
                 >
                   <span
                     className="h-2.5 w-2.5 rounded-full"
@@ -1014,42 +995,10 @@ const MeetingRoomClientCharts = ({ visibleCharts }) => {
         );
 
         return (
-          <WidgetSection
+          <DashboardSection
             key={chartKey}
-            title={
-              <span
-                className="inline-flex items-baseline gap-2 whitespace-nowrap text-[#1E3D73]"
-              >
-                <span
-                  aria-label="BIZ Nest"
-                  className="inline-flex items-baseline whitespace-nowrap normal-case leading-none text-[#2a2525]"
-                >
-                  <span>BI</span>
-                  <span className="text-[#e33434]">Z</span>
-                  <span>&nbsp;Nest</span>
-                </span>
-                <span>{chart.title}</span>
-              </span>
-            }
-            border
-            borderColor="#1E3D73"
-            bodyBorderColor="#9FB2CF"
-            titleClassName={
-              [
-                "internalExternalBookings",
-                "internalCommitmentUtilization",
-              ].includes(chartKey)
-                ? "!text-[17px] min-[1700px]:!text-widgetTitle"
-                : ""
-            }
-            headerContentClassName={
-              [
-                "internalExternalBookings",
-                "internalCommitmentUtilization",
-              ].includes(chartKey)
-                ? "lg:!h-10 !gap-2"
-                : "lg:!h-10"
-            }
+            title={chart.title}
+            headerClassName="min-h-[58px]"
           >
             {bookingCountsPending ||
             meetingsPending ||
@@ -1057,7 +1006,7 @@ const MeetingRoomClientCharts = ({ visibleCharts }) => {
             clientsPending ? (
               <SalesDashboardChartSkeleton circular title={chart.title} />
             ) : hasChartData ? (
-              <PieChartMui
+              <DashboardPieChart
                 key={`${chartKey}-${chartData
                   .map((item) => `${item.label}-${item.value}`)
                   .join("-")}`}
@@ -1076,17 +1025,15 @@ const MeetingRoomClientCharts = ({ visibleCharts }) => {
                     },
                   },
                 }}
-                width={500}
-                height={350}
+                height={270}
                 customLegend={legend}
-                centerAlign
               />
             ) : (
-              <div className="flex h-[350px] items-center justify-center text-sm text-[#1E3D73]">
+              <div className="flex h-[270px] items-center justify-center text-sm text-[#1E3D73]">
                 No chart data available
               </div>
             )}
-          </WidgetSection>
+          </DashboardSection>
         );
       })}
     </WidgetSection>
@@ -1267,16 +1214,8 @@ const calculateAverageRoomUtilisation = (
 
 const MeetingOperationalChartTitle = ({ chart, monthLabel }) => (
   <span
-    className="inline-flex items-baseline gap-2 whitespace-nowrap text-[#1E3D73]"
+    className="inline-flex items-baseline whitespace-nowrap text-[#1E3D73]"
   >
-    <span
-      aria-label="BIZ Nest"
-      className="inline-flex items-baseline whitespace-nowrap normal-case leading-none text-[#2a2525]"
-    >
-      <span>BI</span>
-      <span className="text-[#e33434]">Z</span>
-      <span>&nbsp;Nest</span>
-    </span>
     <span className="whitespace-nowrap">
       {chart.title}
       {monthLabel ? ` - ${monthLabel}` : ""}
@@ -1343,30 +1282,6 @@ const MeetingRoomOperationalCharts = ({ visibleCharts }) => {
     return [{ name: "External Guests", data: Array.from(counts.values()) }];
   }, [guestMonths, visitors]);
   const guestCategories = guestMonths.map((month) => month.format("MMM-YY"));
-  const externalGuestOptions = {
-    chart: { type: "bar", toolbar: { show: false }, fontFamily: "Poppins-Regular" },
-    colors: ["#19BFC5"],
-    xaxis: {
-      categories: guestCategories,
-      labels: { style: { ...navyTextStyle, fontSize: "10px" } },
-    },
-    yaxis: {
-      min: 0,
-      forceNiceScale: true,
-      title: { text: "Guest Count", style: { color: "#1E3D73" } },
-      labels: { style: navyTextStyle },
-    },
-    plotOptions: {
-      bar: { columnWidth: "65%", borderRadius: 5, dataLabels: { position: "top" } },
-    },
-    dataLabels: {
-      enabled: true,
-      offsetY: -20,
-      style: { fontSize: "11px", colors: ["#1E3D73"] },
-    },
-    tooltip: { y: { formatter: (value) => `${value} Guests` } },
-    grid: { borderColor: "#D8E1EE" },
-  };
   const activeRooms = useMemo(
     () => rooms.filter((room) => room?.isActive !== false),
     [rooms],
@@ -1410,34 +1325,6 @@ const MeetingRoomOperationalCharts = ({ visibleCharts }) => {
     () => calculateAverageRoomUtilisation(meetings, rooms, currentTime),
     [currentTime, meetings, rooms],
   );
-  const averageOccupancyOptions = {
-    chart: { type: "bar", toolbar: { show: false }, fontFamily: "Poppins-Regular" },
-    colors: ["#19BFC5"],
-    xaxis: {
-      categories: roomNames,
-      labels: { rotate: -45, style: { ...navyTextStyle, fontSize: "10px" } },
-    },
-    yaxis: {
-      min: 0,
-      max: 100,
-      title: { text: "Occupancy %", style: { color: "#1E3D73" } },
-      labels: {
-        formatter: (value) => `${Math.round(value)}%`,
-        style: navyTextStyle,
-      },
-    },
-    plotOptions: {
-      bar: { columnWidth: "45%", borderRadius: 4, dataLabels: { position: "top" } },
-    },
-    dataLabels: {
-      enabled: true,
-      formatter: (value) => `${value.toFixed(0)}%`,
-      offsetY: -20,
-      style: { fontSize: "10px", colors: ["#1E3D73"] },
-    },
-    tooltip: { y: { formatter: (value) => `${value.toFixed(1)}% Occupancy` } },
-    grid: { borderColor: "#D8E1EE" },
-  };
   const roomAvailability = useMemo(
     () =>
       activeRooms.map((room) => {
@@ -1572,7 +1459,7 @@ const MeetingRoomOperationalCharts = ({ visibleCharts }) => {
           : null;
 
         return (
-          <WidgetSection
+          <DashboardSection
             key={chartKey}
             title={
               <MeetingOperationalChartTitle
@@ -1580,18 +1467,16 @@ const MeetingRoomOperationalCharts = ({ visibleCharts }) => {
                 monthLabel={titleMonth}
               />
             }
-            border
-            borderColor="#1E3D73"
-            bodyBorderColor="#9FB2CF"
-            titleClassName={
-              chartKey === "averageOccupancy"
-                ? "!text-[16px] min-[1700px]:!text-widgetTitle"
+            headerClassName="min-h-[58px]"
+            className={
+              [
+                "availabilityStatus",
+                "busyTimeWeek",
+                "externalGuests",
+                "averageOccupancy",
+              ].includes(chartKey)
+                ? "h-full min-h-[380px]"
                 : ""
-            }
-            headerContentClassName={
-              chartKey === "averageOccupancy"
-                ? "lg:!h-10 !justify-start !gap-2 min-[1700px]:!justify-between"
-                : "lg:!h-10"
             }
             headerRightContent={
               chartKey === "averageOccupancy" ? (
@@ -1607,31 +1492,51 @@ const MeetingRoomOperationalCharts = ({ visibleCharts }) => {
             ) : (
               <>
             {chartKey === "externalGuests" && (
-              <BarGraph
-                data={externalGuestSeries}
-                options={externalGuestOptions}
-                height={350}
-                responsiveResize
+              <DashboardBarChart
+                categories={guestCategories}
+                series={externalGuestSeries}
+                colors={["#19BFC5"]}
+                stacked={false}
+                showTotals={false}
+                showDataLabels
+                yTitle="Guest Count"
+                formatTooltip={(value) => `${value} Guests`}
+                columnWidth="65%"
+                barBorderRadius={5}
+                height={270}
               />
             )}
             {chartKey === "averageOccupancy" && (
-              <BarGraph
-                data={averageOccupancySeries}
-                options={averageOccupancyOptions}
-                height={350}
-                responsiveResize
+              <DashboardBarChart
+                categories={roomNames}
+                series={[
+                  {
+                    name: "Average Occupancy",
+                    data: averageOccupancySeries[0].data.map((item) => item.y),
+                  },
+                ]}
+                colors={["#19BFC5"]}
+                stacked={false}
+                showTotals={false}
+                showDataLabels
+                formatDataLabel={(value) => `${value.toFixed(0)}%`}
+                formatAxis={(value) => `${Math.round(value)}%`}
+                formatTooltip={(value) => `${value.toFixed(1)}% Occupancy`}
+                yTitle="Occupancy %"
+                yAxisMax={100}
+                columnWidth="45%"
+                barBorderRadius={4}
+                height={270}
               />
             )}
             {chartKey === "availabilityStatus" && (
               roomAvailability.length > 0 ? (
-                <div className="flex min-h-[365px] w-full flex-col items-center justify-center gap-3 sm:flex-row">
+                <div className="flex min-h-[285px] w-full flex-col items-center justify-center gap-3 sm:flex-row">
                   <div className="min-w-0 flex-1">
-                    <PieChartMui
+                    <DashboardPieChart
                       data={availabilityData}
                       options={availabilityOptions}
-                      width={360}
-                      height={350}
-                      centerAlign
+                      height={250}
                     />
                   </div>
                   <div className="w-full shrink-0 sm:w-auto">
@@ -1639,17 +1544,17 @@ const MeetingRoomOperationalCharts = ({ visibleCharts }) => {
                   </div>
                 </div>
               ) : (
-                <div className="flex h-[350px] items-center justify-center text-sm text-[#1E3D73]">
+                <div className="flex h-[270px] items-center justify-center text-sm text-[#1E3D73]">
                   No room data available
                 </div>
               )
             )}
             {chartKey === "busyTimeWeek" && (
-              <HeatMap data={heatmapData} options={heatmapOptions} height={350} />
+              <HeatMap data={heatmapData} options={heatmapOptions} height={270} />
             )}
               </>
             )}
-          </WidgetSection>
+          </DashboardSection>
         );
       })}
     </WidgetSection>
@@ -1799,38 +1704,19 @@ const MeetingRoomOngoingUpcomingTable = () => {
 
   return (
     <>
-      <WidgetSection
+      <DashboardSection
         title={
         <Link
           to="/app/dashboard/sales-dashboard/meeting-room/ongoing-upcoming-meetings"
-          className="inline-flex items-baseline gap-2 text-[#1E3D73]"
+          className="text-[#1E3D73]"
         >
-          <span
-            aria-label="BIZ Nest"
-            className="inline-flex items-baseline whitespace-nowrap normal-case leading-none text-[#2a2525]"
-          >
-            <span>BI</span>
-            <span className="text-[#e33434]">Z</span>
-            <span>&nbsp;Nest</span>
-          </span>
           <span>MEETING ROOM ONGOING & UPCOMING INTERNAL & EXTERNAL CLIENTS</span>
         </Link>
       }
-      border
-      normalCase
-      borderColor="#1E3D73"
-      bodyBorderColor="#9FB2CF"
-      padding
-      headerRightContent={
-        <>
-          <span className="rounded-lg border border-[#BBDEFB] bg-[#E3F2FD] px-3 py-1.5 text-sm font-pmedium uppercase text-[#1565C0]">
-            Upcoming: {meetingStatusCounts.upcoming}
-          </span>
-          <span className="rounded-lg border border-[#FFCC80] bg-[#FFF3E0] px-3 py-1.5 text-sm font-pmedium uppercase text-[#E65100]">
-            Ongoing: {meetingStatusCounts.ongoing}
-          </span>
-        </>
-      }
+      chips={[
+        { label: "Upcoming", value: meetingStatusCounts.upcoming },
+        { label: "Ongoing", value: meetingStatusCounts.ongoing, tone: "amber" },
+      ]}
     >
       <div
         className="text-[#1E3D73] [&_.ag-cell]:!text-[#1E3D73] [&_.ag-header-cell-text]:!text-[#1E3D73] [&_.ag-icon]:!text-[#1E3D73] [&_.ag-paging-panel]:!text-[#1E3D73] [&_.MuiInputBase-input]:!text-[#1E3D73] [&_.MuiInputLabel-root]:!text-[#1E3D73] [&_button]:!text-[#1E3D73]"
@@ -1847,16 +1733,18 @@ const MeetingRoomOngoingUpcomingTable = () => {
           columns={columns}
           useMeetingTableCard={false}
           search
+          searchAlignment="left"
+          gridHeight={434}
           hideFilter
           showDateControls={false}
         />
       </div>
-      </WidgetSection>
+      </DashboardSection>
       <MuiModal
         open={Boolean(selectedMeeting)}
         onClose={() => setSelectedMeeting(null)}
         title={`${selectedMeeting?.meetingType || "Meeting"} Meeting Details`}
-        widthClass="w-[min(92vw,720px)]"
+        widthClass="w-[min(92vw,650px)]"
       >
         {selectedMeeting && (
           <div className="flex flex-col gap-4 text-[#1E3D73]">
@@ -2054,8 +1942,6 @@ const MeetingRoomDashboard = ({
   operationalChartView = null,
   meetingsTableOnly = false,
 }) => {
-  const { headingRef, navigationRef, navigationStyle } =
-    useBannerMenuAlignment();
   const { hasPermission } = useUserPermissions();
   const navigate = useNavigate();
   const [activeUniqueClientCount, setActiveUniqueClientCount] = useState(0);
@@ -2241,62 +2127,8 @@ const MeetingRoomDashboard = ({
 
   return (
     <div className="flex flex-col gap-4 p-3 pt-3">
-      <div className="overflow-hidden rounded-lg">
-        <div className="relative h-56 w-full md:h-[17rem] xl:h-[19rem]">
-          <img
-            src={meetingRoomBanner}
-            alt="Meeting Room dashboard banner"
-            className="h-full w-full object-cover"
-            style={{ objectPosition: "center 58%" }}
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-[61%] bg-white/95"
-            style={{
-              WebkitMaskImage:
-                "linear-gradient(to right, black 0%, black 84%, transparent 100%)",
-              maskImage:
-                "linear-gradient(to right, black 0%, black 84%, transparent 100%)",
-            }}
-          />
-          <div className="absolute inset-y-0 left-0 flex w-[55%] flex-col py-4 sm:py-6">
-            <p className="font-pregular text-xs uppercase tracking-[0.02em] text-[#1E3D73] sm:text-base lg:text-[15px] min-[1700px]:text-base min-[1900px]:text-lg">
-              Meeting Room Dashboard
-            </p>
-            <h1 className="mt-6 max-w-full whitespace-nowrap font-serif text-3xl font-semibold leading-[0.9] text-[#1E3D73] drop-shadow-sm sm:mt-10 sm:text-5xl lg:origin-left lg:scale-x-90 lg:text-[38px] xl:text-[42px] min-[1700px]:text-[46px] min-[1900px]:scale-x-100 min-[1900px]:text-[50px]">
-              <span ref={headingRef} className="inline-block whitespace-nowrap">
-                MEETING ROOM <span className="text-[#E64B4B]">DASHBOARD</span>
-              </span>
-            </h1>
-            <p className="mt-5 max-w-full font-pmedium text-xl leading-[0.94] text-[#1E3D73] sm:mt-8 sm:text-3xl md:whitespace-nowrap lg:text-[35px] min-[1700px]:text-[39px] min-[1900px]:text-[46px]">
-              Meeting Room Customers
-            </p>
-          </div>
-          <nav
-            ref={navigationRef}
-            aria-label="Meeting Room dashboard navigation"
-            className="absolute bottom-0 left-0 z-10 flex w-fit max-w-[61%] items-end gap-6 overflow-x-auto px-3 sm:gap-8 sm:px-4 lg:w-[51.5%] lg:max-w-none lg:justify-between lg:gap-2 min-[1700px]:w-fit min-[1700px]:max-w-[61%] min-[1700px]:gap-10"
-            style={navigationStyle}
-          >
-            {["Annual KPA", "KRA", "Handbook", "Performance Summary"].map(
-              (item) => (
-                <Link
-                  key={item}
-                  to=""
-                  className="group relative inline-flex shrink-0 items-center pb-0 pt-6 font-pmedium text-xs text-[#1E3D73] sm:text-sm min-[1700px]:text-base"
-                >
-                  {item}
-                  <span className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-[#E64B4B] transition-transform duration-200 group-hover:scale-x-100" />
-                </Link>
-              ),
-            )}
-            <DashboardPopupMenu
-              cards={menuCards}
-              moduleLabel="Meeting Room"
-            />
-          </nav>
-        </div>
-      </div>
+      <DashboardHero name="Meeting Room" subtitle="Meeting Room Customers" image={meetingRoomBanner} extendedImageFade compactHeading tabs={["Annual KPA", "KRA", "Handbook", "Performance Summary"].map((label) => ({ label }))} menuCards={menuCards} />
+
       <MeetingRoomSummaryCards
         hasPermission={hasPermission}
         activeUniqueClientCount={activeUniqueClientCount}

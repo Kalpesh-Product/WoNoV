@@ -17,12 +17,14 @@ import {
 } from "react-icons/md";
 import { LuChartNoAxesCombined as ChartNoAxesCombined } from "react-icons/lu";
 import dayPassBanner from "../../../../assets/day-pass-banner.png";
+import DashboardHero from "../../../../components/dashboard/DashboardHero";
+import KpiCard from "../../../../components/dashboard/KpiCard";
+import KpiGrid from "../../../../components/dashboard/KpiGrid";
 import { PERMISSIONS } from "../../../../constants/permissions";
 import useUserPermissions from "../../../../hooks/useUserPermissions";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
-import useBannerMenuAlignment from "../../../../hooks/useBannerMenuAlignment";
-import WidgetSection from "../../../../components/WidgetSection";
-import PieChartMui from "../../../../components/graphs/PieChartMui";
+import DashboardPieChart from "../../../../components/dashboard/DashboardPieChart";
+import DashboardSection from "../../../../components/dashboard/DashboardSection";
 import AgTable from "../../../../components/AgTable";
 import StatusChip from "../../../../components/StatusChip";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
@@ -35,21 +37,7 @@ import {
 } from "../../../../utils/dayPassRevenue";
 import MeetingRevenue from "../MeetingRevenue";
 import LeadsLayout from "../ViewClients/LeadsLayout";
-import DashboardPopupMenu from "../../../../components/DashboardPopupMenu";
 import SalesDashboardChartSkeleton from "../SalesDashboardChartSkeleton";
-
-const BiznestTitle = () => (
-  <span
-    aria-label="BIZNest"
-    className="inline-flex shrink-0 items-baseline whitespace-nowrap leading-none text-[#2a2525]"
-  >
-    <span>BI</span>
-    <span className="text-[#e33434]">Z</span>
-    <span>
-      &nbsp;N<span className="lowercase">est</span>
-    </span>
-  </span>
-);
 
 const DayPassUniqueClientsGraph = () => {
   const axios = useAxiosPrivate();
@@ -107,7 +95,6 @@ const DayPassUniqueClientsGraph = () => {
       hideAccordion
       title={
         <span className="inline-flex items-baseline gap-2 whitespace-nowrap leading-none text-[#1E3D73]">
-          <BiznestTitle />
           <span className="inline-flex items-baseline leading-none">
             DAY PASS UNIQUE CLIENT COUNT - FY {financialYearLabel}
           </span>
@@ -119,6 +106,7 @@ const DayPassUniqueClientsGraph = () => {
       hideMonthAxisTitle
       noOuterPadding
       investorBlueStyle
+      sharedDashboardBarChart
       investorTitleAmountChip
       hideFinancialYearControls
       focusedClientSeries="Day Pass"
@@ -207,24 +195,10 @@ const DayPassOperationalCharts = ({ chartView = null, visibleCharts: requestedCh
             ?.taxableAmount || 0;
 
         return (
-          <WidgetSection
+          <DashboardSection
             key={key}
-            title={
-              <span className="inline-flex items-baseline gap-2 whitespace-nowrap text-[#1E3D73]">
-                <BiznestTitle />
-                <span>{chart.title}</span>
-              </span>
-            }
-            border
-            borderColor="#1E3D73"
-            bodyBorderColor="#9FB2CF"
-            autoHeight
-            headerContentClassName="lg:!h-10"
-            titleClassName={
-              key === "paymentStatus"
-                ? "!text-[17px] min-[1700px]:!text-widgetTitle"
-                : ""
-            }
+            title={chart.title}
+            headerClassName="min-h-[58px]"
             headerRightContent={
               key === "booking" ? (
                 <span
@@ -253,7 +227,7 @@ const DayPassOperationalCharts = ({ chartView = null, visibleCharts: requestedCh
             }
           >
             {!bookingCountsLoading && hasChartData ? (
-              <PieChartMui
+              <DashboardPieChart
                 data={data}
                 options={{
                   chart: { type: "pie", fontFamily: "Poppins-Regular" },
@@ -281,18 +255,16 @@ const DayPassOperationalCharts = ({ chartView = null, visibleCharts: requestedCh
                           y: { formatter: (value) => String(value) },
                         },
                 }}
-                width={500}
-                height={350}
-                centerAlign
+                height={270}
               />
             ) : bookingCountsLoading ? (
-              <SalesDashboardChartSkeleton circular title={chart.title} />
+                <SalesDashboardChartSkeleton circular title={chart.title} />
             ) : (
-              <div className="flex h-[350px] items-center justify-center text-sm text-[#1E3D73]">
+              <div className="flex h-[270px] items-center justify-center text-sm text-[#1E3D73]">
                 No chart data available
               </div>
             )}
-          </WidgetSection>
+          </DashboardSection>
         );
       })}
     </div>
@@ -495,44 +467,19 @@ const DayPassClientDetailsToday = () => {
 
   return (
     <>
-      <WidgetSection
+      <DashboardSection
         title={
           <Link
             to="/app/dashboard/sales-dashboard/day-pass/client-details-today"
-            className="inline-flex items-baseline gap-2 whitespace-nowrap text-[#1E3D73]"
+            className="whitespace-nowrap text-[#1E3D73]"
           >
-            <BiznestTitle />
             <span>DAY PASS CLIENT DETAILS - TODAY</span>
           </Link>
         }
-        border
-        normalCase
-        borderColor="#1E3D73"
-        bodyBorderColor="#9FB2CF"
-        padding
-        autoHeight
-        headerRightContent={
-          <>
-            <span
-              className="rounded-lg border px-3 py-1.5 text-sm font-pmedium uppercase text-[#176b3a]"
-              style={{
-                backgroundImage: "linear-gradient(to right, #3cb37180, #3cb37145)",
-                borderColor: "#3cb37180",
-              }}
-            >
-              Paid: INR {formatRevenue(paidRevenue)}
-            </span>
-            <span
-              className="rounded-lg border px-3 py-1.5 text-sm font-pmedium uppercase text-[#9e0000]"
-              style={{
-                backgroundImage: "linear-gradient(to right, #ff000080, #ff000045)",
-                borderColor: "#ff000080",
-              }}
-            >
-              Unpaid: INR {formatRevenue(unpaidRevenue)}
-            </span>
-          </>
-        }
+        chips={[
+          { label: "Paid", value: `INR ${formatRevenue(paidRevenue)}`, tone: "green" },
+          { label: "Unpaid", value: `INR ${formatRevenue(unpaidRevenue)}`, tone: "red" },
+        ]}
       >
         <div
           className="text-[#1E3D73] [&_.ag-cell]:!text-[#1E3D73] [&_.ag-header-cell-text]:!text-[#1E3D73] [&_.ag-icon]:!text-[#1E3D73] [&_.ag-paging-panel]:!text-[#1E3D73] [&_.MuiInputBase-input]:!text-[#1E3D73] [&_.MuiInputLabel-root]:!text-[#1E3D73] [&_button]:!text-[#1E3D73]"
@@ -548,12 +495,13 @@ const DayPassClientDetailsToday = () => {
             columns={columns}
             useMeetingTableCard={false}
             search
+            searchAlignment="left"
             hideFilter
             showDateControls={false}
             gridHeight={420}
           />
         </div>
-      </WidgetSection>
+      </DashboardSection>
       <MuiModal
         open={Boolean(selectedVisit)}
         onClose={() => setSelectedVisit(null)}
@@ -887,55 +835,60 @@ const DayPassSummaryCards = ({ cardView, hasPermission }) => {
   if (visibleCards.length === 0) return null;
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <KpiGrid columns={4}>
       {visibleCards.map((card) => {
         const Icon = card.icon;
+        const iconToneSource = card.iconClass || card.tone || "";
+        const iconTone = /red|f04a4a|fff0f0|fff0f5/i.test(iconToneSource)
+          ? "red"
+          : /12a573|13a573|eafbf3|green/i.test(iconToneSource)
+            ? "green"
+            : "blue";
+        const valueToneSource = card.valueTone || card.valueClass || "";
+        const valueTone = /f04a4a/i.test(valueToneSource)
+          ? "red"
+          : /12a573|13a573/i.test(valueToneSource)
+            ? "green"
+            : "navy";
+        const value = card.bookingBreakdown ? (
+          <span className="flex w-full flex-nowrap items-center gap-1 whitespace-nowrap text-[12px] leading-tight">
+            {card.bookingBreakdown.map((item, index) => (
+              <span key={item.label} className="inline-flex items-center gap-1">
+                {index > 0 && (
+                  <span className="h-3 border-l border-[#d7dce8]" aria-hidden="true" />
+                )}
+                <span className={item.className}>
+                  {item.label} - {item.value}
+                </span>
+              </span>
+            ))}
+          </span>
+        ) : card.value;
 
         return (
-          <div
-            key={card.key}
-            className="flex min-h-[92px] items-center gap-4 rounded-lg border border-[#e8ecf4] bg-white px-5 py-4 text-left shadow-sm"
-          >
-            <span
-              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${card.tone}`}
-            >
-              <Icon size={34} aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="mb-1 flex items-start justify-between gap-2 text-sm font-pregular leading-tight text-[#1E3D73]">
-                <span>{card.title}</span>
-                {card.bookingBreakdown && (
-                  <span className="shrink-0 font-pmedium">{card.value}</span>
-                )}
-              </span>
-              <span className="mb-1 block text-xs font-semibold text-[#58709A]">
-                {card.subtitle || "FY 2024-25"}
-              </span>
-              {card.bookingBreakdown ? (
-                <span className="flex flex-wrap items-center gap-1 whitespace-nowrap text-[11px] font-pmedium text-[#1E3D73] min-[1450px]:text-xs">
-                  {card.bookingBreakdown.map((item, index) => (
-                    <span key={item.label} className="inline-flex items-center gap-1">
-                      {index > 0 && (
-                        <span className="text-[#9aa8bd]" aria-hidden="true">
-                          |
-                        </span>
-                      )}
-                      <span className={item.className || ""}>
-                        {item.label} - {item.value}
-                      </span>
-                    </span>
-                  ))}
+          <KpiCard
+            key={card.key || card.title}
+            to={card.route}
+            label={
+              card.bookingBreakdown ? (
+                <span className="flex w-full min-w-0 items-center justify-between gap-2">
+                  <span className="truncate">{card.title}</span>
+                  <span className="shrink-0 font-pmedium text-[17px] text-[#1E3D73]">
+                    {card.value}
+                  </span>
                 </span>
-              ) : (
-                <span className={`block text-lg font-pmedium ${card.valueTone}`}>
-                  {card.value}
-                </span>
-              )}
-            </span>
-          </div>
+              ) : card.title
+            }
+            subLabel={card.subtitle || "FY 2024-25"}
+            value={value}
+            valueClassName={card.bookingBreakdown ? "!text-[12px] !leading-tight" : ""}
+            icon={Icon}
+            iconTone={iconTone}
+            valueTone={valueTone}
+          />
         );
       })}
-    </div>
+    </KpiGrid>
   );
 };
 
@@ -946,8 +899,6 @@ const DayPassDashboard = ({
   clientDetailsTodayOnly = false,
   emptyView = false,
 }) => {
-  const { headingRef, navigationRef, navigationStyle } =
-    useBannerMenuAlignment();
   const { hasPermission } = useUserPermissions();
   const navigate = useNavigate();
   const menuCards = [
@@ -1040,58 +991,8 @@ const DayPassDashboard = ({
 
   return (
     <div className="flex flex-col gap-4 p-3 pt-3">
-      <div className="overflow-hidden rounded-lg">
-        <div className="relative h-56 w-full md:h-[17rem] xl:h-[19rem]">
-          <img
-            src={dayPassBanner}
-            alt="Day Pass dashboard banner"
-            className="h-full w-full object-cover object-center"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-[46%] bg-white/95"
-            style={{
-              WebkitMaskImage:
-                "linear-gradient(to right, black 0%, black 84%, transparent 100%)",
-              maskImage:
-                "linear-gradient(to right, black 0%, black 84%, transparent 100%)",
-            }}
-          />
-          <div className="absolute inset-y-0 left-0 flex w-[48%] flex-col px-1 py-4 sm:py-6">
-            <p className="font-pregular text-xs uppercase tracking-[0.02em] text-[#1E3D73] sm:text-base lg:text-[15px] min-[1700px]:text-base min-[1900px]:text-lg">
-              Day Pass Dashboard
-            </p>
-            <h1 className="mt-6 max-w-full whitespace-nowrap font-serif text-4xl font-semibold leading-[0.9] text-[#1E3D73] drop-shadow-sm sm:mt-10 sm:text-5xl lg:origin-left lg:scale-x-90 lg:text-[42px] xl:text-[46px] min-[1700px]:text-[50px] min-[1900px]:scale-x-100 min-[1900px]:text-[54px]">
-              <span ref={headingRef} className="inline-block whitespace-nowrap">
-                DAY PASS <span className="text-[#E64B4B]">DASHBOARD</span>
-              </span>
-            </h1>
-            <p className="mt-5 max-w-full font-pmedium text-xl leading-[0.94] text-[#1E3D73] sm:mt-8 sm:text-3xl md:whitespace-nowrap lg:text-[35px] min-[1700px]:text-[39px] min-[1900px]:text-[46px]">
-              Day Pass Customers
-            </p>
-          </div>
-          <nav
-            ref={navigationRef}
-            aria-label="Day Pass dashboard navigation"
-            className="absolute bottom-0 left-0 z-10 flex w-fit max-w-full items-end gap-6 overflow-x-auto px-1 sm:gap-8 lg:w-[44.5%] lg:max-w-none lg:justify-between lg:gap-0 lg:overflow-visible"
-            style={navigationStyle}
-          >
-            {["Annual KPA", "KRA", "Handbook", "Performance Summary"].map(
-              (item) => (
-                <Link
-                  key={item}
-                  to=""
-                  className="group relative inline-flex shrink-0 items-center pb-0 pt-6 font-pmedium text-xs text-[#1E3D73] sm:text-sm"
-                >
-                  {item}
-                  <span className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-[#E64B4B] transition-transform duration-200 group-hover:scale-x-100" />
-                </Link>
-              ),
-            )}
-            <DashboardPopupMenu cards={menuCards} moduleLabel="Day Pass" />
-          </nav>
-        </div>
-      </div>
+      <DashboardHero name="Day Pass" subtitle="Day Pass Customers" headingClassName="md:!w-full sm:!text-[48px] lg:!text-[52px] min-[1800px]:!text-[58px]" image={dayPassBanner} extendedImageFade compactHeading tabs={["Annual KPA", "KRA", "Handbook", "Performance Summary"].map((label) => ({ label }))} menuCards={menuCards} />
+
       <DayPassSummaryCards
         cardView={cardView}
         hasPermission={hasPermission}

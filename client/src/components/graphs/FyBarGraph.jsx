@@ -6,6 +6,8 @@ import { MdNavigateBefore, MdNavigateNext } from "react-icons/md";
 import WidgetSection from "../WidgetSection";
 import { inrFormat } from "../../utils/currencyFormat";
 import BarGraph from "./BarGraph";
+import DashboardBarChart from "../dashboard/DashboardBarChart";
+import DashboardSection from "../dashboard/DashboardSection";
 
 const getCurrentFinancialYearLabel = () => {
   const today = dayjs();
@@ -89,6 +91,7 @@ const FyBarGraph = ({
   containerStyle,
   titleClassName = "",
   totalHeaderChip = false,
+  sharedDashboardBarChart = false,
 }) => {
   const [internalSelectedFY, setInternalSelectedFY] = useState(
     getCurrentFinancialYearLabel(),
@@ -316,6 +319,41 @@ const FyBarGraph = ({
       : totalHeaderChip
         ? `INR ${inrFormat(fyTotal)}`
         : undefined;
+  if (sharedDashboardBarChart) {
+    return (
+      <DashboardSection
+        title={
+          React.isValidElement(graphTitle)
+            ? graphTitle
+            : `${graphTitle} ${selectedFY}`
+        }
+        headerRightContent={headerRightContent}
+      >
+        <DashboardBarChart
+          categories={monthsWithLabels.map((month) => month.label)}
+          series={stackedSeries}
+          height={300}
+          chartId={chartId}
+          colors={chartOptions?.colors}
+          stacked
+          showTotals={false}
+          showDataLabels={Boolean(chartOptions?.dataLabels?.enabled)}
+          formatDataLabel={chartOptions?.dataLabels?.formatter}
+          dataLabelOffsetY={-20}
+          columnWidth={chartOptions?.plotOptions?.bar?.columnWidth || "40%"}
+          barBorderRadius={chartOptions?.plotOptions?.bar?.borderRadius ?? 4}
+          yTitle={chartOptions?.yaxis?.title?.text}
+          formatAxis={chartOptions?.yaxis?.labels?.formatter || String}
+          yAxisMax={chartOptions?.yaxis?.max}
+          yAxisTickAmount={chartOptions?.yaxis?.tickAmount}
+          customTooltip={chartOptions?.tooltip?.custom}
+          showLegend={chartOptions?.legend?.show !== false}
+          animationsEnabled
+        />
+      </DashboardSection>
+    );
+  }
+
   const effectiveTotalTitle =
     totalTitle !== undefined ? totalTitle : totalHeaderChip ? "Total" : undefined;
   const effectiveSummaryChipVariant =

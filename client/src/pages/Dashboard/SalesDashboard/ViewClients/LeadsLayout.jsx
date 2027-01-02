@@ -366,7 +366,9 @@ const LeadsLayout = ({
         title,
         chips: [
           {
-            label: "Average Monthly Unique Client",
+            label: virtualOfficeOnly
+              ? "Total Unique Clients"
+              : "Average Monthly Unique Client",
             value: String(resolvedTitleAmount).split(":").at(-1)?.trim() || "0",
           },
         ],
@@ -1072,7 +1074,7 @@ const LeadsLayout = ({
               categories={financialYearMonths}
               series={investorRankedSeries}
               height={300}
-              chartId="finance1-active-unique-clients"
+              chartId={virtualOfficeOnly ? "virtual-office-unique-clients" : "finance1-active-unique-clients"}
               stacked
               showTotals
               formatTotal={(_value, options) =>

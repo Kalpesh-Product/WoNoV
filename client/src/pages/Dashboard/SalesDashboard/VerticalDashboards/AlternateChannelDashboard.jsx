@@ -20,18 +20,19 @@ import {
   LuChartPie as ChartPie,
 } from "react-icons/lu";
 import alternateChannelBanner from "../../../../assets/alternate-channel-banner.png";
+import DashboardHero from "../../../../components/dashboard/DashboardHero";
+import KpiCard from "../../../../components/dashboard/KpiCard";
+import KpiGrid from "../../../../components/dashboard/KpiGrid";
 import AgTable from "../../../../components/AgTable";
-import DashboardPopupMenu from "../../../../components/DashboardPopupMenu";
 import DetalisFormatted from "../../../../components/DetalisFormatted";
 import FyBarGraph from "../../../../components/graphs/FyBarGraph";
 import MuiModal from "../../../../components/MuiModal";
-import PieChartMui from "../../../../components/graphs/PieChartMui";
+import DashboardPieChart from "../../../../components/dashboard/DashboardPieChart";
+import DashboardSection from "../../../../components/dashboard/DashboardSection";
 import StatusChip from "../../../../components/StatusChip";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
-import WidgetSection from "../../../../components/WidgetSection";
 import LeadsLayout from "../ViewClients/LeadsLayout";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
-import useBannerMenuAlignment from "../../../../hooks/useBannerMenuAlignment";
 import useUserPermissions from "../../../../hooks/useUserPermissions";
 import { PERMISSIONS } from "../../../../constants/permissions";
 import { inrFormat } from "../../../../utils/currencyFormat";
@@ -63,19 +64,6 @@ const AlternateBarsIcon = () => (
     <span className="h-3 w-1.5 rounded-full bg-current" />
     <span className="h-5 w-1.5 rounded-full bg-current" />
     <span className="h-7 w-1.5 rounded-full bg-current" />
-  </span>
-);
-
-const BiznestTitle = () => (
-  <span
-    aria-label="BIZNest"
-    className="inline-flex shrink-0 items-baseline whitespace-nowrap leading-none text-[#2a2525]"
-  >
-    <span>BI</span>
-    <span className="text-[#e33434]">Z</span>
-    <span>
-      &nbsp;N<span className="lowercase">est</span>
-    </span>
   </span>
 );
 
@@ -295,8 +283,7 @@ const AlternateRevenueGraph = ({
     <FyBarGraph
       chartId="alternate-dashboard-revenues"
       graphTitle={
-        <div className="inline-flex items-baseline gap-2 whitespace-nowrap leading-none text-[#1E3D73]">
-          <BiznestTitle />
+        <div className="inline-flex items-baseline whitespace-nowrap leading-none text-[#1E3D73]">
           <span>ALTERNATE REVENUES - {fiscalYear.label}</span>
         </div>
       }
@@ -304,13 +291,14 @@ const AlternateRevenueGraph = ({
       dateKey="graphDate"
       valueKey="reportingAmount"
       chartOptions={chartOptions}
+      sharedDashboardBarChart
       selectedFY={fiscalYear.label}
       disableHoverCrosshair
       hideYearNavigation
       borderColor="#1E3D73"
       bodyBorderColor="#9FB2CF"
       headerRightContent={
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-body font-pmedium uppercase text-[#274784]">
+        <div className="flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-1.5 font-pmedium text-sm uppercase leading-snug text-[#274784]">
           <span>Projection:</span>
           <span>{inrFormat(projectionTotal)}</span>
         </div>
@@ -440,7 +428,6 @@ const AlternateUniqueClientsGraph = ({
       hideAccordion
       title={
         <div className="inline-flex items-baseline gap-2 whitespace-nowrap leading-none text-[#1E3D73]">
-          <BiznestTitle />
           <span>ALTERNATE UNIQUE CLIENT COUNT - {fiscalYear.label}</span>
         </div>
       }
@@ -450,6 +437,7 @@ const AlternateUniqueClientsGraph = ({
       hideMonthAxisTitle
       noOuterPadding
       investorBlueStyle
+      sharedDashboardBarChart
       investorTitleAmountChip
       hideFinancialYearControls
       focusedClientSeries="Workation"
@@ -576,20 +564,10 @@ const AlternateOperationalCharts = ({
     const chart = definitions[key];
     const data = chart.data.filter((item) => Number(item.value) > 0);
     return (
-      <WidgetSection
+      <DashboardSection
         key={key}
-        title={
-          <span className="inline-flex items-baseline gap-2 whitespace-nowrap text-[#1E3D73]">
-            <BiznestTitle />
-            <span>{chart.title}</span>
-          </span>
-        }
-        border
-        borderColor="#1E3D73"
-        bodyBorderColor="#9FB2CF"
-        autoHeight
-        titleClassName="!text-[17px] min-[1700px]:!text-widgetTitle"
-        headerContentClassName="lg:!h-10 !gap-4"
+        title={chart.title}
+        headerClassName="min-h-[58px]"
         headerRightContent={
           chart.chip ? (
             <span className="shrink-0 whitespace-nowrap rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-2 py-1.5 text-sm font-pmedium uppercase text-[#274784]">
@@ -599,7 +577,7 @@ const AlternateOperationalCharts = ({
         }
       >
         {data.length ? (
-          <PieChartMui
+          <DashboardPieChart
             data={data}
             options={{
               chart: { type: "pie", fontFamily: "Poppins-Regular" },
@@ -620,16 +598,14 @@ const AlternateOperationalCharts = ({
                 },
               },
             }}
-            width={500}
-            height={310}
-            centerAlign
+            height={270}
           />
         ) : (
-          <div className="flex h-[310px] items-center justify-center text-sm text-[#7084a4]">
+          <div className="flex h-[270px] items-center justify-center text-sm text-[#7084a4]">
             {chart.needsData ? "Data field is not available yet" : "No data available"}
           </div>
         )}
-      </WidgetSection>
+      </DashboardSection>
     );
   };
   const selectedCharts = visibleCharts.filter((key) => definitions[key]);
@@ -749,32 +725,21 @@ const AlternateUnpaidInvoices = ({ revenueRows, fiscalYear, isLoading }) => {
 
   return (
     <>
-      <WidgetSection
-        normalCase
+      <DashboardSection
         title={
           <Link
             to="/app/dashboard/sales-dashboard/alternate-channel/unpaid-invoices"
-            className="inline-flex items-baseline gap-2 leading-none text-[#1E3D73]"
+            className="leading-none text-[#1E3D73]"
           >
-            <BiznestTitle />
             <span>
               ALTERNATE {fiscalYear.label} - UNPAID INVOICES IN OCTOBER - NOVEMBER
             </span>
           </Link>
         }
-        border
-        borderColor="#1E3D73"
-        bodyBorderColor="#9FB2CF"
-        headerRightContent={
-          <div className="flex flex-wrap items-center justify-end gap-3 text-sm font-pmedium uppercase">
-            <span className="rounded-lg border border-[#a9ddba] bg-[#d8f0df] px-3 py-2 text-[#16784d]">
-              OCT: {inrFormat(octoberTaxableTotal)}
-            </span>
-            <span className="rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-[#274784]">
-              NOV: {inrFormat(novemberTaxableTotal)}
-            </span>
-          </div>
-        }
+        chips={[
+          { label: "OCT", value: inrFormat(octoberTaxableTotal), tone: "green" },
+          { label: "NOV", value: inrFormat(novemberTaxableTotal) },
+        ]}
       >
         <div
           className="text-[#1E3D73] [&_.ag-cell]:!text-[#1E3D73] [&_.ag-header-cell-text]:!text-[#1E3D73] [&_.ag-icon]:!text-[#1E3D73] [&_.ag-paging-panel]:!text-[#1E3D73] [&_.MuiChip-label]:!text-[#1E3D73] [&_.MuiInputBase-input]:!text-[#1E3D73] [&_.MuiInputLabel-root]:!text-[#1E3D73] [&_button]:!text-[#1E3D73]"
@@ -790,12 +755,14 @@ const AlternateUnpaidInvoices = ({ revenueRows, fiscalYear, isLoading }) => {
             columns={columns}
             useMeetingTableCard={false}
             search
+            searchAlignment="left"
+            gridHeight={434}
             hideFilter
             showDateControls={false}
             loading={isLoading}
           />
         </div>
-      </WidgetSection>
+      </DashboardSection>
 
       {viewRow && (
         <MuiModal
@@ -806,7 +773,7 @@ const AlternateUnpaidInvoices = ({ revenueRows, fiscalYear, isLoading }) => {
               View Alternate Invoice Details
             </span>
           }
-          widthClass="w-[min(92vw,820px)]"
+          widthClass="w-[min(92vw,650px)]"
         >
           <div className="flex flex-col gap-8 px-1 py-2 text-[#1E3D73]">
             <section className="space-y-3">
@@ -991,37 +958,46 @@ const AlternateSummaryCards = ({
   if (!visibleCards.length) return null;
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <KpiGrid columns={4}>
       {visibleCards.map((card) => {
         const Icon = card.icon;
+        const iconToneSource = card.iconClass || card.tone || "";
+        const iconTone = /red|f04a4a|fff0f0|fff0f5/i.test(iconToneSource)
+          ? "red"
+          : /12a573|13a573|eafbf3|green/i.test(iconToneSource)
+            ? "green"
+            : "blue";
+        const valueToneSource = card.valueTone || card.valueClass || "";
+        const valueTone = /f04a4a/i.test(valueToneSource)
+          ? "red"
+          : /12a573|13a573/i.test(valueToneSource)
+            ? "green"
+            : "navy";
+        const value = card.bookingBreakdown ? (
+          <span className="flex flex-col gap-1">
+            <span>{card.value}</span>
+            <span className="flex flex-wrap gap-x-2 text-[11px] text-[#58709A]">
+              {card.bookingBreakdown.map((item) => (
+                <span key={item.label}>{item.label}: {item.value}</span>
+              ))}
+            </span>
+          </span>
+        ) : card.value;
 
         return (
-          <div
-            key={card.key}
-            className="flex min-h-[108px] items-center gap-4 rounded-lg border border-[#e8ecf4] bg-white px-5 py-4 text-left shadow-sm"
-          >
-            <span
-              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${card.iconClass}`}
-            >
-              <Icon size={34} aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="mb-1 block text-sm font-pregular leading-tight text-[#1E3D73]">
-                {card.title}
-              </span>
-              <span className="mb-2 block text-xs font-semibold text-[#58709A]">
-                {fiscalYear.label}
-              </span>
-              <span
-                className={`mt-1 block text-lg font-pmedium ${card.valueClass}`}
-              >
-                {isLoading ? "—" : card.value}
-              </span>
-            </span>
-          </div>
+          <KpiCard
+            key={card.key || card.title}
+            to={card.route}
+            label={card.title}
+            subLabel={fiscalYear.label}
+            value={value}
+            icon={Icon}
+            iconTone={iconTone}
+            valueTone={valueTone}
+          />
         );
       })}
-    </div>
+    </KpiGrid>
   );
 };
 
@@ -1032,8 +1008,6 @@ const AlternateChannelDashboard = ({
   operationalChartView = null,
   unpaidInvoicesOnly = false,
 }) => {
-  const { headingRef, navigationRef, navigationStyle } =
-    useBannerMenuAlignment();
   const axios = useAxiosPrivate();
   const { hasPermission } = useUserPermissions();
   const fiscalYear = useMemo(() => getFiscalYear(), []);
@@ -1295,56 +1269,8 @@ const AlternateChannelDashboard = ({
 
   return (
     <div className="flex flex-col gap-4 p-3 pt-3">
-      <div className="overflow-hidden rounded-lg">
-        <div className="relative h-56 w-full bg-black md:h-[17rem] xl:h-[19rem]">
-          <img
-            src={alternateChannelBanner}
-            alt="Alternate Channel dashboard banner"
-            className="h-full w-full object-contain object-right"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-[52%]"
-            style={{
-              background:
-                "linear-gradient(to right, #fff 0%, #fff 76%, rgba(255,255,255,0.94) 82%, rgba(255,255,255,0.62) 89%, rgba(255,255,255,0.22) 95%, transparent 100%)",
-            }}
-          />
-          <div className="absolute inset-y-0 left-0 flex w-[58%] flex-col px-1 py-4 sm:py-6">
-            <p className="font-pregular text-xs uppercase tracking-[0.02em] text-[#1E3D73] sm:text-base lg:text-[15px] min-[1700px]:text-base min-[1900px]:text-lg">
-              Alternate Dashboard
-            </p>
-            <h1 className="mt-6 max-w-full whitespace-nowrap font-serif text-3xl font-semibold leading-[0.9] text-[#1E3D73] drop-shadow-sm sm:mt-10 sm:text-5xl lg:origin-left lg:scale-x-90 lg:text-[38px] xl:text-[42px] min-[1700px]:text-[46px] min-[1900px]:scale-x-100 min-[1900px]:text-[50px]">
-              <span ref={headingRef} className="inline-block whitespace-nowrap">
-                ALTERNATE <span className="text-[#E64B4B]">DASHBOARD</span>
-              </span>
-            </h1>
-            <p className="mt-5 max-w-full font-pmedium text-xl leading-[0.94] text-[#1E3D73] sm:mt-8 sm:text-3xl md:whitespace-nowrap lg:text-[35px] min-[1700px]:text-[39px] min-[1900px]:text-[46px]">
-              Alternate Customers
-            </p>
-          </div>
-          <nav
-            ref={navigationRef}
-            aria-label="Alternate Channel dashboard navigation"
-            className="absolute bottom-0 left-0 z-10 flex w-fit max-w-[61%] items-end gap-6 overflow-x-auto px-1 sm:gap-8 lg:w-[44%] lg:max-w-none lg:justify-between lg:gap-2 min-[1700px]:w-fit min-[1700px]:max-w-[61%] min-[1700px]:gap-10"
-            style={navigationStyle}
-          >
-            {["Annual KPA", "KRA", "Handbook", "Performance Summary"].map(
-              (item) => (
-                <Link
-                  key={item}
-                  to=""
-                  className="group relative inline-flex shrink-0 items-center pb-0 pt-6 font-pmedium text-xs text-[#1E3D73] sm:text-sm min-[1700px]:text-base"
-                >
-                  {item}
-                  <span className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-[#E64B4B] transition-transform duration-200 group-hover:scale-x-100" />
-                </Link>
-              ),
-            )}
-            <DashboardPopupMenu cards={menuCards} moduleLabel="Alternate" />
-          </nav>
-        </div>
-      </div>
+      <DashboardHero name="Alternate" subtitle="Alternate Customers" headingClassName="sm:!text-[47px] lg:!text-[47px] min-[1800px]:!text-[55px]" image={alternateChannelBanner} compactHeading tabs={["Annual KPA", "KRA", "Handbook", "Performance Summary"].map((label) => ({ label }))} menuCards={menuCards} />
+
       <AlternateSummaryCards
         cardView={cardView}
         fiscalYear={fiscalYear}

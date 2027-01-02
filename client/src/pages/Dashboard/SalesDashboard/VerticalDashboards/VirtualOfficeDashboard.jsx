@@ -22,12 +22,10 @@ import {
 import { SiGoogleadsense } from "react-icons/si";
 import virtualOfficeBanner from "../../../../assets/virtual-office-banner.png";
 import useAxiosPrivate from "../../../../hooks/useAxiosPrivate";
-import useBannerMenuAlignment from "../../../../hooks/useBannerMenuAlignment";
 import useUserPermissions from "../../../../hooks/useUserPermissions";
 import { PERMISSIONS } from "../../../../constants/permissions";
 import { inrFormat } from "../../../../utils/currencyFormat";
 import WidgetSection from "../../../../components/WidgetSection";
-import PieChartMui from "../../../../components/graphs/PieChartMui";
 import AgTable from "../../../../components/AgTable";
 import StatusChip from "../../../../components/StatusChip";
 import ThreeDotMenu from "../../../../components/ThreeDotMenu";
@@ -36,7 +34,11 @@ import DetalisFormatted from "../../../../components/DetalisFormatted";
 import humanDate from "../../../../utils/humanDateForamt";
 import InvestorOperationalCharts from "../../InvestorDashboard/InvestorOperationalCharts";
 import LeadsLayout from "../ViewClients/LeadsLayout";
-import DashboardPopupMenu from "../../../../components/DashboardPopupMenu";
+import DashboardHero from "../../../../components/dashboard/DashboardHero";
+import DashboardPieChart from "../../../../components/dashboard/DashboardPieChart";
+import DashboardSection from "../../../../components/dashboard/DashboardSection";
+import KpiCard from "../../../../components/dashboard/KpiCard";
+import KpiGrid from "../../../../components/dashboard/KpiGrid";
 import VirtualOffice from "../VirtualOffice";
 import { setSelectedClient } from "../../../../redux/slices/clientSlice";
 
@@ -350,101 +352,59 @@ const VirtualOfficeSummaryCards = ({
     },
   ];
 
-  const toneClasses = {
-    blue: "bg-[#eaf4ff] text-[#1d7ed0]",
-    green: "bg-[#eafbf3] text-[#12a573]",
-    sky: "bg-[#ecf9ff] text-[#13a9e8]",
-    booked: "bg-[#ecf9ff] text-[#13a573]",
-    indigo: "bg-[#edf1ff] text-[#244ad8]",
-    pink: "bg-[#fff0f5] text-[#f00068]",
-    due: "bg-[#fff0f5] text-[#f04a4a]",
-    purple: "bg-[#f3edff] text-[#6d28d9]",
-    average: "bg-[#f3edff] text-[#1E3D73]",
-    dead: "bg-[#fff0f5] text-[#f04a4a]",
-    lightNavy: "bg-[#eaf0f8] text-[#3F6291]",
-    red: "bg-[#fff0f0] text-[#f04a4a]",
-  };
-
   const visibleCards = cards.filter((card) => hasPermission(card.permission));
 
   if (visibleCards.length === 0) return null;
 
-  const gridColumnClass =
-    visibleCards.length === 1
-      ? "grid-cols-1"
-      : visibleCards.length === 2
-        ? "grid-cols-1 sm:grid-cols-2"
-        : visibleCards.length === 3
-          ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-          : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
-
   return (
-    <div className={`grid gap-3 ${gridColumnClass}`}>
+    <KpiGrid columns={4}>
       {visibleCards.map((card) => {
         const Icon = card.icon;
+        const iconTone =
+          card.tone === "green" || card.tone === "booked"
+            ? "green"
+            : card.tone === "due" || card.tone === "dead" || card.tone === "red"
+              ? "red"
+              : "blue";
+        const valueTone = card.valueTone?.includes("f04a4a")
+          ? "red"
+          : card.valueTone?.includes("12a573") || card.valueTone?.includes("13a573")
+            ? "green"
+            : "navy";
+        const badge = card.suffix ? (
+          <span
+            className={`ml-auto flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold ${
+              card.trendValue >= 0
+                ? "bg-[#e8f8ed] text-[#169b4d]"
+                : "bg-[#fdeaea] text-[#d64545]"
+            }`}
+          >
+            {card.trendValue >= 0 ? (
+              <MdTrendingUp size={18} aria-hidden="true" />
+            ) : (
+              <MdTrendingDown size={18} aria-hidden="true" />
+            )}
+            {card.suffix}
+          </span>
+        ) : null;
 
         return (
-          <div
+          <KpiCard
             key={card.title}
-            className="relative flex min-h-[92px] items-center gap-4 rounded-lg border border-[#e8ecf4] bg-white px-5 py-4 text-left shadow-sm"
-          >
-            <span
-              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${toneClasses[card.tone]}`}
-            >
-              <Icon size={34} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex w-full items-center gap-2">
-                <span className="mb-1 block whitespace-nowrap text-sm font-pregular leading-tight text-[#1E3D73]">
-                  {card.title}
-                </span>
-                {card.suffix && (
-                  <span
-                    className={`ml-auto flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold ${
-                      card.trendValue >= 0
-                        ? "bg-[#e8f8ed] text-[#169b4d]"
-                        : "bg-[#fdeaea] text-[#d64545]"
-                    }`}
-                  >
-                    {card.trendValue >= 0 ? (
-                      <MdTrendingUp size={18} aria-hidden="true" />
-                    ) : (
-                      <MdTrendingDown size={18} aria-hidden="true" />
-                    )}
-                    {card.suffix}
-                  </span>
-                )}
-              </span>
-              <span className="mb-2 block text-xs font-semibold text-[#58709A]">
-                {fiscalYear}
-              </span>
-              <span
-                className={`mt-1 block text-lg font-pmedium ${
-                  card.valueTone || "text-[#1E3D73]"
-                }`}
-              >
-                {card.value}
-              </span>
-            </span>
-          </div>
+            label={card.title}
+            subLabel={fiscalYear}
+            value={card.value}
+            icon={Icon}
+            iconTone={iconTone}
+            valueTone={valueTone}
+            loading={isLoading}
+            badge={badge}
+          />
         );
       })}
-    </div>
+    </KpiGrid>
   );
 };
-
-const BiznestTitle = () => (
-  <span
-    aria-label="BIZNest"
-    className="inline-flex shrink-0 items-baseline whitespace-nowrap leading-none text-[#2a2525]"
-  >
-    <span>BI</span>
-    <span className="text-[#e33434]">Z</span>
-    <span>
-      &nbsp;N<span className="lowercase">est</span>
-    </span>
-  </span>
-);
 
 const VirtualOfficeUniqueClientsGraph = ({ revenueRows }) => {
   const clientsByMonth = useMemo(() => {
@@ -491,12 +451,9 @@ const VirtualOfficeUniqueClientsGraph = ({ revenueRows }) => {
       title={
         <Link
           to="/app/dashboard/sales-dashboard/virtual-office/unique-client-count"
-          className="inline-flex items-baseline gap-2 whitespace-nowrap leading-none text-[#1E3D73]"
+          className="whitespace-nowrap leading-none text-[#1E3D73]"
         >
-          <BiznestTitle />
-          <span className="inline-flex items-baseline leading-none">
-            VIRTUAL OFFICE UNIQUE CLIENT COUNT - FY {financialYearLabel}
-          </span>
+          VIRTUAL OFFICE UNIQUE CLIENT COUNT - FY {financialYearLabel}
         </Link>
       }
       titleAmount={totalUniqueClientsTitle}
@@ -514,6 +471,7 @@ const VirtualOfficeUniqueClientsGraph = ({ revenueRows }) => {
       virtualOfficeProjectedClientCount={35}
       virtualOfficeTooltipLabel="Virtual Office Client"
       virtualOfficeDataLabelsAbove
+      sharedDashboardBarChart
     />
   );
 };
@@ -856,36 +814,28 @@ const VirtualOfficeRenewalTable = ({ clients, revenues = [] }) => {
 
   return (
     <>
-      <WidgetSection
-        border
-        normalCase
-        borderColor="#1E3D73"
-        bodyBorderColor="#9FB2CF"
+      <DashboardSection
         title={
           <Link
             to="/app/dashboard/sales-dashboard/virtual-office/pipeline-renewal"
-            className="inline-flex items-baseline gap-2 leading-none text-[#1E3D73]"
+            className="leading-none text-[#1E3D73]"
           >
-            <BiznestTitle />
-            <span>
-              VIRTUAL OFFICE FY {renewalFiscalYear} - RENEWALS IN{" "}
-              {renewalStartMonth.format("MMMM").toUpperCase()} -{" "}
-              {renewalEndMonth.format("MMMM").toUpperCase()}
-            </span>
+            VIRTUAL OFFICE FY {renewalFiscalYear} - RENEWALS IN{" "}
+            {renewalStartMonth.format("MMMM").toUpperCase()} -{" "}
+            {renewalEndMonth.format("MMMM").toUpperCase()}
           </Link>
         }
-        headerRightContent={
-          <div className="flex flex-wrap items-center justify-end gap-3 text-sm font-pmedium uppercase">
-            <span className="rounded-lg border border-[#a9ddba] bg-[#d8f0df] px-3 py-2 text-[#16784d]">
-              {renewalStartMonth.format("MMM").toUpperCase()}:{" "}
-              {inrFormat(previousMonthRenewalRevenue)}
-            </span>
-            <span className="rounded-lg border border-[#aec6fb] bg-[#dbe4ff] px-3 py-2 text-[#274784]">
-              {renewalEndMonth.format("MMM").toUpperCase()}:{" "}
-              {inrFormat(currentMonthRenewalRevenue)}
-            </span>
-          </div>
-        }
+        chips={[
+          {
+            label: renewalStartMonth.format("MMM"),
+            value: inrFormat(previousMonthRenewalRevenue),
+            tone: "green",
+          },
+          {
+            label: renewalEndMonth.format("MMM"),
+            value: inrFormat(currentMonthRenewalRevenue),
+          },
+        ]}
       >
         <div
           className="text-[#1E3D73] [&_.ag-cell]:!text-[#1E3D73] [&_.ag-header-cell-text]:!text-[#1E3D73] [&_.ag-icon]:!text-[#1E3D73] [&_.ag-paging-panel]:!text-[#1E3D73] [&_.MuiChip-label]:!text-[#1E3D73] [&_.MuiInputBase-input]:!text-[#1E3D73] [&_.MuiInputLabel-root]:!text-[#1E3D73] [&_button]:!text-[#1E3D73]"
@@ -900,17 +850,19 @@ const VirtualOfficeRenewalTable = ({ clients, revenues = [] }) => {
             data={renewalRows}
             columns={columns}
             search
+            searchAlignment="left"
+            gridHeight={434}
             hideFilter
             showDateControls={false}
             useMeetingTableCard={false}
           />
         </div>
-      </WidgetSection>
+      </DashboardSection>
       <MuiModal
         open={Boolean(viewClient)}
         onClose={() => setViewClient(null)}
         title={<span className="text-[#1E3D73]">View Client Details</span>}
-        widthClass="w-[min(92vw,820px)]"
+        widthClass="w-[min(92vw,650px)]"
       >
         <div className="text-[#1E3D73]">
           <VirtualOfficeRenewalClientView client={viewClient} />
@@ -1036,57 +988,35 @@ const VirtualOfficeChannelCharts = ({ visibleCharts, clients = [] }) => {
         );
 
         return (
-          <WidgetSection
-            key={key}
-            title={
-              <span className="inline-flex items-baseline gap-2 text-[#1E3D73]">
-                <span
-                  aria-label="BIZ Nest"
-                  className="inline-flex items-baseline whitespace-nowrap normal-case leading-none text-[#2a2525]"
-                >
-                  <span>BI</span>
-                  <span className="text-[#e33434]">Z</span>
-                  <span>&nbsp;Nest</span>
-                </span>
-                <span>{chart.title}</span>
-              </span>
-            }
-            border
-            borderColor="#1E3D73"
-            bodyBorderColor="#9FB2CF"
-          >
-            <div>
-              {chart.data.length > 0 ? (
-                <PieChartMui
-                  data={chart.data}
-                  options={{
-                    chart: { type: "pie", fontFamily: "Poppins-Regular" },
-                    labels,
-                    colors: chartColors,
-                    legend: {
-                      show: false,
-                      position: "bottom",
-                      horizontalAlign: "center",
+          <DashboardSection key={key} title={chart.title}>
+            {chart.data.length > 0 ? (
+              <DashboardPieChart
+                data={chart.data}
+                height={270}
+                customLegend={chartLegend}
+                options={{
+                  chart: { fontFamily: "Poppins-Regular" },
+                  labels,
+                  colors: chartColors,
+                  legend: {
+                    show: false,
+                    position: "bottom",
+                    horizontalAlign: "center",
+                  },
+                  tooltip: {
+                    y: {
+                      formatter: (value) =>
+                        `${value} ${Number(value) === 1 ? "Client" : "Clients"}`,
                     },
-                    tooltip: {
-                      y: {
-                        formatter: (value) =>
-                          `${value} ${Number(value) === 1 ? "Client" : "Clients"}`,
-                      },
-                    },
-                  }}
-                  width={500}
-                  height={350}
-                  customLegend={chartLegend}
-                  centerAlign
-                />
-              ) : (
-                <div className="flex h-[350px] items-center justify-center text-sm text-[#1E3D73]">
-                  No chart data available
-                </div>
-              )}
-            </div>
-          </WidgetSection>
+                  },
+                }}
+              />
+            ) : (
+              <div className="flex h-[270px] items-center justify-center text-sm text-[#1E3D73]">
+                No chart data available
+              </div>
+            )}
+          </DashboardSection>
         );
       })}
     </WidgetSection>
@@ -1100,8 +1030,6 @@ const VirtualOfficeDashboard = ({
   pipelineRenewalOnly = false,
   emptyView = false,
 }) => {
-  const { headingRef, navigationRef, navigationStyle } =
-    useBannerMenuAlignment();
   const axios = useAxiosPrivate();
   const { hasPermission } = useUserPermissions();
   const liveCurrentMonth = useLiveCurrentMonth();
@@ -1395,61 +1323,17 @@ const VirtualOfficeDashboard = ({
 
   return (
     <div className="flex flex-col gap-4 p-3 pt-3">
-      <div className="overflow-hidden rounded-lg">
-        <div className="relative h-56 w-full md:h-[17rem] xl:h-[19rem]">
-          <img
-            src={virtualOfficeBanner}
-            alt="Virtual Office dashboard banner"
-            className="h-full w-full object-cover object-center"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-[61%] bg-white/95"
-            style={{
-              WebkitMaskImage:
-                "linear-gradient(to right, black 0%, black 84%, transparent 100%)",
-              maskImage:
-                "linear-gradient(to right, black 0%, black 84%, transparent 100%)",
-            }}
-          />
-          <div className="absolute inset-y-0 left-0 flex w-[55%] flex-col px-1 py-4 sm:py-6">
-            <p className="font-pregular text-xs uppercase tracking-[0.02em] text-[#1E3D73] sm:text-base lg:text-[15px] min-[1700px]:text-base min-[1900px]:text-lg">
-              Virtual Office Dashboard
-            </p>
-            <h1 className="mt-6 max-w-full whitespace-nowrap font-serif text-3xl font-semibold leading-[0.9] text-[#1E3D73] drop-shadow-sm sm:mt-10 sm:text-5xl lg:origin-left lg:scale-x-90 lg:text-[38px] xl:text-[42px] min-[1700px]:text-[46px] min-[1900px]:scale-x-100 min-[1900px]:text-[50px]">
-              <span ref={headingRef} className="inline-block whitespace-nowrap">
-                VIRTUAL OFFICE <span className="text-[#E64B4B]">DASHBOARD</span>
-              </span>
-            </h1>
-            <p className="mt-5 max-w-full font-pmedium text-xl leading-[0.94] text-[#1E3D73] sm:mt-8 sm:text-3xl md:whitespace-nowrap lg:text-[35px] min-[1700px]:text-[39px] min-[1900px]:text-[46px]">
-              Virtual Office Customers
-            </p>
-          </div>
-          <nav
-            ref={navigationRef}
-            aria-label="Virtual Office dashboard navigation"
-            className="absolute bottom-0 left-0 z-10 flex w-fit max-w-[61%] items-end gap-6 overflow-x-auto px-1 sm:gap-8 lg:w-[52.5%] lg:max-w-none lg:justify-between lg:gap-2 min-[1700px]:w-fit min-[1700px]:max-w-[61%] min-[1700px]:gap-10"
-            style={navigationStyle}
-          >
-            {["Annual KPA", "KRA", "Handbook", "Performance Summary"].map(
-              (item) => (
-                <Link
-                  key={item}
-                  to=""
-                  className="group relative inline-flex shrink-0 items-center pb-0 pt-6 font-pmedium text-xs text-[#1E3D73] sm:text-sm min-[1700px]:text-base"
-                >
-                  {item}
-                  <span className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-[#E64B4B] transition-transform duration-200 group-hover:scale-x-100" />
-                </Link>
-              ),
-            )}
-            <DashboardPopupMenu
-              cards={menuCards}
-              moduleLabel="Virtual Office"
-            />
-          </nav>
-        </div>
-      </div>
+      <DashboardHero
+        name="Virtual Office"
+        extendedImageFade
+        subtitle="Virtual Office Customers"
+        image={virtualOfficeBanner}
+        compactHeading
+        tabs={["Annual KPA", "KRA", "Handbook", "Performance Summary"].map(
+          (label) => ({ label }),
+        )}
+        menuCards={menuCards}
+      />
       <VirtualOfficeSummaryCards
         fiscalYear={fiscalYear}
         {...summary}
